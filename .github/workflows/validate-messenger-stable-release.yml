@@ -141,7 +141,8 @@ jobs:
           assert.equal(testManifest.release.source_url, repo + testManifest.release.source_commit + '/' + testCorePath);
           assert.equal(testManifest.release.sha256, sha(testCore));
           assert.equal(testManifest.release.size_bytes, bytes(testCore));
-          assert.match(testCore, new RegExp("version:\\s*'" + testManifest.latest_version.replaceAll('.', '\\\\.') + "'"));
+          assert.ok(testCore.includes("version: '" + testManifest.latest_version + "'"));
+          assert.ok(testCore.includes('通讯侠 v' + testManifest.latest_version + ' 已启动'));
           assert.ok(testManifest.latest_version.localeCompare(coreManifest.latest_version, undefined, { numeric: true }) >= 0, 'Test channel must not be older than Stable');
           assert.equal(esmPkg.id, oldEsm.id, 'ESM import script ID must be preserved');
           assert.match(esmPkg.content, /core\/current\/Freesia-Messenger-ESM\.js/);
