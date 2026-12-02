@@ -15,6 +15,7 @@ assert.equal(record.memory.covered,20);assert.equal(saves,1);
 const original=record.memory,names={user:'User',char:'Char'};
 const context=h.buildPhoneMemoryContext(record,names);
 assert(context.includes('summary test'));assert(context.includes('message 29'));assert(!context.includes('message 0'));assert(context.includes('[30]'));
+const withoutLatest=h.buildPhoneMemoryContext(record,names,16,24000,'m29');assert(!withoutLatest.includes('message 29'));assert(withoutLatest.includes('message 28'));
 record.messages[0].content='edited';assert.equal(h.validPhoneMemory(record),null);assert(!h.buildPhoneMemoryContext(record,names).includes('summary test'));
 record.messages[0].content='message 0';assert(h.validPhoneMemory(record));
 const bridge={name1:'User',name2:'Char',chatMetadata:{test:record}};
