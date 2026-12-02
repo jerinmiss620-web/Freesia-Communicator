@@ -18,6 +18,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Test phone memory projection and stale-write guards
+        run: node scripts/test-phone-memory.mjs
       - name: Verify manifests, hashes, lengths and syntax
         run: node scripts/verify-release.mjs
 
