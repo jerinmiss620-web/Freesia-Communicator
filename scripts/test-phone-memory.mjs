@@ -43,7 +43,7 @@ state.realTimeEnabled=false;assert(!h.buildPhoneStoryContext(bridge).includes('[
 record.messages.push(...Array.from({length:10},(_,i)=>({id:'new'+i,sender:'char',content:'extra'+i,createdAt:31+i,status:'received'})));
 current.context.generateRaw=async()=>{throw Error('api failure')};await h.summarizePhoneMemory();assert.equal(record.memory,original);
 current.context.generateRaw=async()=> 'changed';mode='saveFail';await h.summarizePhoneMemory();assert.equal(record.memory,original);
-mode='ok';current.context.generateRaw=async()=>{zone='America/Denver';return 'stale timezone'};await h.summarizePhoneMemory({rebuild:true});assert.equal(record.memory,original);zone='America/Los_Angeles';assert(h.validPhoneMemory(record));
+mode='ok';current.context.generateRaw=async()=>{zone='America/Denver';return 'stale timezone'};await h.summarizePhoneMemory({rebuild:true});assert.equal(record.memory,original);assert.equal(state.memoryStatus,'时间设置或设备时区已变化，本次摘要未采用。');zone='America/Los_Angeles';assert(h.validPhoneMemory(record));
 current.context.generateRaw=async()=>{state.generationEpoch++;return 'stale'};await h.summarizePhoneMemory();assert.equal(record.memory,original);
 state.messageBusy=false;current.context.generateRaw=async()=>{record.messages[0].content='edited';return 'stale edit'};await h.summarizePhoneMemory({rebuild:true});assert.equal(record.memory,original);assert.equal(h.validPhoneMemory(record),null);
 console.log('PASS: phone memory projection, automatic threshold, opt-in timestamps, bridge isolation, failures, timezone changes and stale results');
