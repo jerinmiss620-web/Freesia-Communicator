@@ -696,10 +696,11 @@
     let zone='设备当地时区';try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||zone;}catch{}
     return '【时间说明】消息时间戳为设备现实时间（显示时区：'+zone+'），仅用于理解线上交流的日期、先后和间隔，不等同于剧情时间或 Char 所在地时间。';
   }
-  function buildPhoneMemoryContext(record,names,legacyCount=24,legacyBudget=3600) {
+  function buildPhoneMemoryContext(record,names,legacyCount=24,legacyBudget=3600,excludeMessageId='') {
     const messages=phoneMemoryMessages(record),memory=validPhoneMemory(record,messages);
     const expanded=!!memory||state.phoneMemory.auto;
-    const uncovered=messages.slice(memory?.covered||0),candidates=expanded?uncovered:uncovered.slice(-legacyCount);
+    const uncovered=messages.slice(memory?.covered||0),eligible=excludeMessageId?uncovered.filter(m=>m.id!==excludeMessageId):uncovered;
+    const candidates=expanded?eligible:eligible.slice(-legacyCount);
     const budget=expanded?24000:legacyBudget,lines=[];let length=0;
     for(let i=candidates.length-1;i>=0;i--){
       const line=phoneMemoryLine(candidates[i],names);
@@ -709,7 +710,7 @@
     return [phoneTimeBoundary(),
       memory?'【历史通讯记忆｜已总结 '+memory.covered+' 条】\n'+memory.text:'',
       lines.length?'【'+(expanded?'未总结通讯原文':'近期通讯原文')+'】\n'+lines.join('\n'):'',
-      lines.length<uncovered.length?'（较早未总结消息超出上下文预算；原始记录仍保留。）':'',
+      lines.length<eligible.length?'（较早未总结消息超出上下文预算；原始记录仍保留。）':'',
     ].filter(Boolean).join('\n\n');
   }
   function buildPhoneStoryContext(context) {
@@ -735,6 +736,7 @@
     }
     try{HOST_WIN.localStorage.setItem(PHONE_MEMORY_KEY,JSON.stringify(next));state.phoneMemory=next;state.memoryStatus='设置已保存';refreshPhoneStoryContext();}
     catch{state.memoryStatus='设置保存失败';}phoneMemoryStatusRefresh();
+    if(next.auto) void summarizePhoneMemory({automatic:true});
   }
   async function changePhoneMemory(action){
     const info=getMessageContext();
@@ -2253,7 +2255,7 @@
   }
 
   function buildPhoneReplyPrompt(info, record, latestMessage) {
-    const recent = buildPhoneMemoryContext(record, { user: info.userName, char: info.characterName }, 16, 24000);
+    const recent = buildPhoneMemoryContext(record, { user: info.userName, char: info.characterName }, 16, 24000, latestMessage?.id || '');
     return [
       '【通讯侠｜手机即时通讯回复】',
       `当前扮演角色：${info.characterName}`,
@@ -2553,13 +2555,15 @@
     sendPhoneMessage();
   }
 
+  function handleRootChange(event) {
+    const target = event.target;
+    if (!target.matches?.('[data-fm-memory-field]')) return;
+    const key = target.getAttribute('data-fm-memory-field');
+    if (['threshold','retain'].includes(key)) updatePhoneMemorySettings({ ...state.phoneMemory, [key]: Number(target.value) });
+  }
+
   function handleRootInput(event) {
     const target = event.target;
-    if (target.matches?.('[data-fm-memory-field]')) {
-      const key = target.getAttribute('data-fm-memory-field');
-      if (['threshold','retain'].includes(key)) updatePhoneMemorySettings({ ...state.phoneMemory, [key]: Number(target.value) });
-      return;
-    }
     if (target.matches?.('[data-fm-proactive-field]')) {
       const key = target.getAttribute('data-fm-proactive-field');
       setProactiveField(key, key === 'notify' ? target.checked : Number(target.value));
@@ -3526,7 +3530,8 @@
     const memoryInfo = getMessageContext();
     const memory = memoryInfo.ok ? validPhoneMemory(memoryInfo.record) : null;
     const memoryCount = memoryInfo.ok ? phoneMemoryMessages(memoryInfo.record).length : 0;
-    const memoryDisabled = !memoryInfo.ok || extensionBusy() || !!state.memoryRunning;
+    const memoryCanSummarize = memoryInfo.ok && memoryCount - (memory?.covered || 0) > state.phoneMemory.retain;
+    const memoryDisabled = !memoryCanSummarize || extensionBusy() || !!state.memoryRunning;
     detail.innerHTML = `
       <div class="fm-settings-page">
         <div class="fm-settings-heading"><span class="fm-app-english">PREFERENCES</span><h1>通讯侠设置</h1><p>调整 AI 行为与外观，不影响现有聊天记录。</p></div>
@@ -3556,7 +3561,7 @@
           <p class="fm-appearance-hint" data-fm-memory-status>${escapeHtml(state.memoryStatus || (memoryInfo.ok&&memoryInfo.record?.memory&&!memory?'旧摘要因原文或时间设置变化已失效，请重新总结。':''))}</p>
           ${memory?'<textarea class="fm-memory-text" data-fm-memory-text maxlength="6000" aria-label="通讯记忆">'+escapeHtml(memory.text)+'</textarea>':''}
           <div class="fm-appearance-options">
-            <button type="button" class="fm-appearance-option" data-fm-action="memory-summarize" ${memoryDisabled?'disabled':''}>立即总结</button>
+            <button type="button" class="fm-appearance-option" data-fm-action="memory-summarize" ${memoryDisabled?'disabled':''}>${memory?.covered?'继续总结':'立即总结'}</button>
             <button type="button" class="fm-appearance-option" data-fm-action="memory-rebuild" ${memoryDisabled?'disabled':''}>重新总结</button>
             <button type="button" class="fm-appearance-option" data-fm-action="memory-edit" ${memoryDisabled||!memory?'disabled':''}>保存记忆</button>
             <button type="button" class="fm-appearance-option" data-fm-action="memory-clear" ${memoryDisabled||!memoryInfo.record?.memory?'disabled':''}>清除记忆</button>
@@ -5406,6 +5411,7 @@
     state.root?.removeEventListener('click', handleRootClick);
     state.root?.removeEventListener('submit', handleRootSubmit);
     state.root?.removeEventListener('input', handleRootInput);
+    state.root?.removeEventListener('change', handleRootChange);
     state.root?.removeEventListener('keydown', handleRootKeydown);
     state.windowController?.cleanup();
     state.windowController = null;
@@ -5495,6 +5501,7 @@
   state.root.addEventListener('click', handleRootClick);
   state.root.addEventListener('submit', handleRootSubmit);
   state.root.addEventListener('input', handleRootInput);
+  state.root.addEventListener('change', handleRootChange);
   state.root.addEventListener('keydown', handleRootKeydown);
 
 
