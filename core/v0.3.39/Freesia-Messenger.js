@@ -1035,7 +1035,7 @@
     if (!context?.chatMetadata || typeof context.saveMetadata !== 'function') {
       throw new Error('当前酒馆版本未提供聊天资料保存接口，通讯记录暂时无法持久化。');
     }
-    if (record.memory && !validPhoneMemory(record)) { delete record.memory; state.memoryStatus = '原文或时间设置变化，旧摘要已失效。'; }
+    if (record.memory && !validPhoneMemory(record)) state.memoryStatus = '原文或时间设置变化，旧摘要已失效；旧摘要不会再被注入。';
     context.chatMetadata[CHAT_DATA_KEY] = record;
     record.updatedAt = Date.now();
     await context.saveMetadata();
