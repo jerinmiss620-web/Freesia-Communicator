@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "project": "Freesia Messenger",
+  "channel": "test",
+  "version": "0.3.39",
+  "source_path": "core/v0.3.39/Freesia-Messenger.js",
+  "source_commit": "2fa09e8ed2c7ac7f5b514de243fa095a935befb2",
+  "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2fa09e8ed2c7ac7f5b514de243fa095a935befb2/core/v0.3.39/Freesia-Messenger.js",
+  "current_path": "core/current/Freesia-Messenger-ESM.js",
+  "sha256": "416be6e2d0cbe7c44f916f4992087afec55828838e02413962f529a66eab8b2d",
+  "size_bytes": 391611,
+  "changelog_path": "core/v0.3.39/CHANGELOG.md"
+}
