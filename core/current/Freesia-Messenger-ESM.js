@@ -2261,6 +2261,7 @@
     if (state.destroyed || !state.enabled) return;
     markProactiveRead();
     syncChatEntryState();
+    void summarizePhoneMemory({ automatic: true });
     void checkProactive().finally(syncExtensionControls);
   }
 
