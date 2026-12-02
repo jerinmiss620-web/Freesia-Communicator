@@ -786,7 +786,9 @@
         {role:'user',content:'【已有有效记忆】\n'+(previous?.text||'无')+'\n【本批线上原文】\n'+batch.join('\n')},
       ],trimNames:false,prefill:'',responseLength:1800});
       const current=getMessageContext();
-      if(state.destroyed||!state.enabled||state.memoryRunning!==task||state.generationEpoch!==epoch||!current.ok||proactiveChatKey(current)!==key||state.realTimeEnabled!==timeAware||(timeAware&&phoneTimeZone()!==timeZone))return;
+      if(state.destroyed||!state.enabled||state.memoryRunning!==task||state.generationEpoch!==epoch)return;
+      if(!current.ok||proactiveChatKey(current)!==key){state.memoryStatus='当前聊天已变化，本次摘要未采用。';return;}
+      if(state.realTimeEnabled!==timeAware||(timeAware&&phoneTimeZone()!==timeZone)){state.memoryStatus='时间设置或设备时区已变化，本次摘要未采用。';return;}
       if(phoneMemorySignature(phoneMemoryMessages(current.record),covered)!==signature)throw Error('原始消息已变化，本次摘要未采用');
       const text=String(output??'').trim();if(!text||text.length>6000)throw Error('摘要为空或超出长度上限');
       const old=current.record.memory;current.record.memory={version:1,covered,signature,text,timeAware,timeZone,updatedAt:Date.now()};
