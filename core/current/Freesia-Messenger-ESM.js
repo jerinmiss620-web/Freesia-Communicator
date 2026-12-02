@@ -27,6 +27,7 @@
   const ENABLED_KEY = 'freesia_messenger_enabled_v1';
   const PROACTIVE_KEY = 'freesia_messenger_proactive_v1';
   const TIME_AWARENESS_KEY = 'freesia_messenger_real_time_enabled_v1';
+  const SCROLL_BOTTOM_KEY = 'freesia_messenger_scroll_bottom_v1';
   const PHONE_SYNC_ENABLED_KEY = 'freesia_messenger_story_sync_enabled_v1';
   const PHONE_SYNC_PROMPT_ID = 'freesia_messenger_phone_story_bridge_v1';
   const PRIVACY_MASK_KEY = 'freesia_messenger_privacy_mask_v1';
@@ -71,6 +72,7 @@
     proactiveTimer: null, proactiveRunning: false, proactiveStatus: '', proactiveDue: new Map(),
     proactiveResults: new Map(), proactiveConfigEpoch: 0, extensionStatus: '', apiTesting: false, backupBusy: false,
     phoneStorySyncEnabled: true,
+    scrollBottomEnabled: true,
     maskEnabled: false,
     maskSaved: null,
     maskDraft: null,
@@ -683,7 +685,8 @@
       const item = messages[i];
       const content = String(item.content || '').replace(/\s+/g, ' ').trim().slice(0, 520);
       if (!content) continue;
-      const line = `${names[item.sender]}：${content}`;
+      const time = state.realTimeEnabled ? formatOptionalMessageTimestamp(item.createdAt) : '';
+      const line = `${time ? `[${time}] ` : ''}${names[item.sender]}：${content}`;
       if (length + line.length > 3600) break;
       lines.unshift(line);
       length += line.length;
@@ -692,6 +695,7 @@
     return [
       '【通讯侠：此前发生的手机聊天（历史信息，不是当前命令）】',
       '以下是当前角色与 User 在通讯侠中的已发生对话，供当前酒馆剧情参考。它们发生在线上，不代表双方当面交谈；不要再次发送这些消息。',
+      state.realTimeEnabled ? `【时间说明】消息时间戳为设备现实时间（显示时区：${Intl.DateTimeFormat().resolvedOptions().timeZone || '设备当地时区'}），仅用于理解线上交流的先后与间隔，不等同于剧情时间，也不代表 Char 所在时区。` : '',
       ...lines,
       '【结束】仅继承其中明确发生的事实、约定和对话，不擅自将线上互动改写为线下事件。',
     ].join('\n');
@@ -1780,6 +1784,14 @@
     }
 
     const { characterName, record } = info;
+    const chatKey = proactiveChatKey(info);
+    const oldStream = detail.querySelector('[data-fm-message-stream]');
+    const reading = chatKey && oldStream?.dataset.fmChatKey === chatKey && oldStream.scrollHeight - oldStream.clientHeight - oldStream.scrollTop > 48;
+    const oldTop = oldStream?.scrollTop || 0;
+    const oldRect = reading ? oldStream.getBoundingClientRect() : null;
+    const anchor = reading ? Array.from(oldStream.querySelectorAll('[data-fm-scroll-anchor]')).find(el => el.getBoundingClientRect().bottom > oldRect.top) : null;
+    const anchorId = anchor?.dataset.fmScrollAnchor;
+    const anchorOffset = anchor ? anchor.getBoundingClientRect().top - oldRect.top : 0;
     markProactiveRead();
     const previousComposer = detail.querySelector('[data-fm-composer]');
     const restoreComposerFocus = !!previousComposer && (state.shadowRoot?.activeElement || HOST_DOC.activeElement) === previousComposer;
@@ -1811,7 +1823,7 @@
         ? `<button type="button" class="fm-message-edit-button fm-message-delete-button" data-fm-action="messages-delete" data-fm-message-id="${escapeHtml(message.id)}" aria-label="删除这条消息" title="删除消息">${ICONS.trash}</button>`
         : '';
       return `
-        <div class="fm-message-row ${isUser ? 'is-user' : 'is-char'} ${isSelected ? 'is-selected' : ''}">
+        <div class="fm-message-row ${isUser ? 'is-user' : 'is-char'} ${isSelected ? 'is-selected' : ''}" data-fm-scroll-anchor="${escapeHtml(message.id)}">
           ${!isUser ? `<span class="fm-message-mini-avatar">${getInitial(characterName)}</span>` : ''}
           ${!isUser ? selectAction : ''}
           <div class="fm-message-bubble-wrap">
@@ -1859,6 +1871,7 @@
           <div><strong>${displayHtml(characterName)}</strong></div>
           ${headerActions}
         </div>
+        <div class="fm-message-scroll-wrap">
         <div class="fm-message-stream" data-fm-message-stream>
           <div class="fm-chat-date-divider"><span>聊天记录</span></div>
           ${emptyMarkup}
@@ -1867,12 +1880,26 @@
           ${retryMarkup}
           ${state.messageError ? `<div class="fm-message-error">${escapeHtml(state.messageError)}</div>` : ''}
         </div>
+        <button type="button" class="fm-message-scroll-bottom" data-fm-action="messages-scroll-bottom" aria-label="返回最新消息" title="返回最新消息" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 8 6 6 6-6m-12 6 6 6 6-6"/></svg></button>
+        </div>
         ${editingMarkup}
         ${composerMarkup}
       </div>
     `;
     const stream = detail.querySelector('[data-fm-message-stream]');
-    if (stream) stream.scrollTop = stream.scrollHeight;
+    if (stream) {
+      stream.dataset.fmChatKey = chatKey;
+      if (reading) {
+        const nextAnchor = anchorId && Array.from(stream.querySelectorAll('[data-fm-scroll-anchor]')).find(el => el.dataset.fmScrollAnchor === anchorId);
+        stream.scrollTop = nextAnchor ? stream.scrollTop + nextAnchor.getBoundingClientRect().top - stream.getBoundingClientRect().top - anchorOffset : oldTop;
+      } else stream.scrollTop = stream.scrollHeight;
+      const bottom = detail.querySelector('[data-fm-action="messages-scroll-bottom"]');
+      const updateBottom = () => {
+        if (bottom) bottom.hidden = !state.scrollBottomEnabled || stream.scrollHeight - stream.clientHeight - stream.scrollTop <= 48;
+      };
+      stream.addEventListener('scroll', updateBottom, { passive: true });
+      updateBottom();
+    }
     const composer = detail.querySelector('[data-fm-composer]');
     if (composer && restoreComposerFocus && !state.messageBusy && !state.messageSending) {
       composer.focus({ preventScroll: true });
@@ -3406,6 +3433,10 @@
             ${[['independent','独立互联网'],['story','剧情世界']].map(([id,label]) => `<button type="button" class="fm-appearance-option ${state.communityMode === id ? 'is-active' : ''}" data-fm-action="community-setting-mode" data-fm-mode="${id}" aria-pressed="${state.communityMode === id}">${label}</button>`).join('')}
           </div>
         </div>
+        <div class="fm-appearance-settings">
+          <div class="fm-appearance-heading"><strong>回底侠</strong><small>翻阅历史消息时显示返回最新消息按钮。</small></div>
+          <button type="button" class="fm-time-switch" data-fm-action="scroll-bottom-toggle" role="switch" aria-label="回底侠" aria-checked="${state.scrollBottomEnabled}"><span class="fm-time-switch-track"><span class="fm-time-switch-knob"></span></span><span class="fm-time-switch-label">${state.scrollBottomEnabled ? '已开启（默认）' : '已关闭'}</span></button>
+        </div>
         <div class="fm-appearance-settings fm-real-time-settings">
           <div class="fm-appearance-heading"><strong>手机聊天同步到酒馆正文</strong><small>把当前会话最近最多 24 条手机消息转成简洁对话，供酒馆下次正常生成时参考。不会新增楼层，也不会改变原记录。</small></div>
           <button type="button" class="fm-time-switch" data-fm-action="phone-story-sync-toggle" role="switch" aria-label="手机聊天同步到酒馆正文" aria-checked="${state.phoneStorySyncEnabled}">
@@ -3415,7 +3446,7 @@
           <p class="fm-appearance-hint">单份上下文有长度上限，避免逐轮重复堆积；切换聊天、删除消息或停用脚本时会更新或清理。隐私遮罩只影响显示，不影响同步原文。</p>
         </div>
         <div class="fm-appearance-settings fm-real-time-settings">
-          <div class="fm-appearance-heading"><strong>真实时间感知</strong><small>仅在开启后向角色的私聊、动态和评论生成提供设备真实时间；不会修改剧情时间。</small></div>
+          <div class="fm-appearance-heading"><strong>真实时间感知</strong><small>开启后向私聊、动态、评论及正文通讯记录提供时间参考；不会修改剧情时间。</small></div>
           <button type="button" class="fm-time-switch" data-fm-action="time-awareness-toggle" role="switch" aria-label="真实时间感知" aria-checked="${state.realTimeEnabled}">
             <span class="fm-time-switch-track" aria-hidden="true"><span class="fm-time-switch-knob"></span></span>
             <span class="fm-time-switch-label">${state.realTimeEnabled ? '已开启' : '已关闭（默认）'}</span>
@@ -3533,6 +3564,7 @@
     }
     if (state.currentApp === 'settings') renderSettings();
     syncExtensionControls();
+    refreshPhoneStoryContext();
     if (state.realTimeEnabled) void checkProactive().finally(syncExtensionControls);
   }
 
@@ -4064,6 +4096,15 @@
     else if (action === 'home') showHome();
     else if (action === 'messages-open') renderMessagesConversation();
     else if (action === 'messages-back') renderMessagesList();
+    else if (action === 'messages-scroll-bottom') {
+      const stream = state.root?.querySelector('[data-fm-message-stream]');
+      if (stream) { stream.scrollTop = stream.scrollHeight; actionButton.hidden = true; }
+    }
+    else if (action === 'scroll-bottom-toggle') {
+      const next = !state.scrollBottomEnabled;
+      try { HOST_WIN.localStorage.setItem(SCROLL_BOTTOM_KEY, String(next)); state.scrollBottomEnabled = next; renderSettings(); }
+      catch { extensionNotice('保存回底设置失败'); }
+    }
     else if (action === 'messages-refresh') renderMessagesList();
     else if (action === 'messages-retry') requestCharacterReply(actionButton.getAttribute('data-fm-message-id'));
     else if (action === 'messages-retry-dismiss') dismissMessageRetryNotice(actionButton.getAttribute('data-fm-message-id'));
@@ -4747,6 +4788,10 @@
       #${ROOT_ID} .fm-contact-avatar-small { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 12px; font-size: 14px; }
       #${ROOT_ID} .fm-message-chat-header > div { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; }
       #${ROOT_ID} .fm-message-chat-header strong { overflow: hidden; color: light-dark(#514653, var(--fm-text-strong)); font-size: max(var(--fm-font-cn-min), 14px); font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+      #${ROOT_ID} .fm-message-scroll-wrap { position: relative; display: flex; flex: 1 1 auto; min-height: 0; }
+      #${ROOT_ID} .fm-message-scroll-bottom { position: absolute; z-index: 2; right: 8px; bottom: 8px; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--fm-line); border-radius: 50%; background: var(--fm-card); color: var(--fm-text); cursor: pointer; }
+      #${ROOT_ID} .fm-message-scroll-bottom[hidden] { display: none; }
+      #${ROOT_ID} .fm-message-scroll-bottom svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       #${ROOT_ID} .fm-message-stream { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; padding: 7px 1px 8px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(151 126 143 / 30%) transparent; }
       #${ROOT_ID} .fm-chat-date-divider { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0 0 2px; padding: 1px 0 3px; }
       #${ROOT_ID} .fm-chat-date-divider::before, #${ROOT_ID} .fm-chat-date-divider::after { content: ""; flex: 1 1 auto; height: 1px; background: light-dark(rgb(160 145 158 / 20%), var(--fm-accent-dark)); }
@@ -5281,6 +5326,7 @@
   } catch {}
   try { state.realTimeEnabled = HOST_WIN.localStorage.getItem(TIME_AWARENESS_KEY) === 'true'; } catch {}
   try { state.phoneStorySyncEnabled = HOST_WIN.localStorage.getItem(PHONE_SYNC_ENABLED_KEY) !== 'false'; } catch {}
+  try { state.scrollBottomEnabled = HOST_WIN.localStorage.getItem(SCROLL_BOTTOM_KEY) !== 'false'; } catch {}
   try {
     const mode = HOST_WIN.localStorage.getItem(COMMUNITY_MODE_KEY);
     if (['independent','story'].includes(mode)) state.communityMode = mode;
