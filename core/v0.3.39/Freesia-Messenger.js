@@ -684,17 +684,20 @@
     const m=record?.memory;
     if(!m||m.version!==1||!Number.isInteger(m.covered)||m.covered<1||m.covered>messages.length||
       typeof m.text!=='string'||!m.text.trim()||m.text.length>6000||m.timeAware!==state.realTimeEnabled||
-      m.signature!==phoneMemorySignature(messages,m.covered))return null;
+      m.timeZone!==(state.realTimeEnabled?phoneTimeZone():'')||m.signature!==phoneMemorySignature(messages,m.covered))return null;
     return m;
   }
   function phoneMemoryLine(message,names,timeAware=state.realTimeEnabled) {
     const time=timeAware?formatOptionalMessageTimestamp(message.createdAt):'';
     return (time?'['+time+'] ':'')+names[message.sender]+'：'+String(message.content||'').trim();
   }
+  function phoneTimeZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '设备当地时区'; }
+    catch { return '设备当地时区'; }
+  }
   function phoneTimeBoundary() {
     if(!state.realTimeEnabled)return '';
-    let zone='设备当地时区';try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||zone;}catch{}
-    return '【时间说明】消息时间戳为设备现实时间（显示时区：'+zone+'），仅用于理解线上交流的日期、先后和间隔，不等同于剧情时间或 Char 所在地时间。';
+    return '【时间说明】消息时间戳为设备现实时间（显示时区：'+phoneTimeZone()+'），仅用于理解线上交流的日期、先后和间隔，不等同于剧情时间或 Char 所在地时间。';
   }
   function buildPhoneMemoryContext(record,names,legacyCount=24,legacyBudget=3600,excludeMessageId='') {
     const messages=phoneMemoryMessages(record),memory=validPhoneMemory(record,messages);
@@ -765,7 +768,7 @@
     const from=previous?.covered||0,end=messages.length-state.phoneMemory.retain;
     if(automatic&&messages.length-from<state.phoneMemory.threshold)return;
     if(end<=from){if(!automatic){state.memoryStatus='没有可总结的历史消息，请先积累更多聊天。';phoneMemoryStatusRefresh();}return;}
-    const timeAware=state.realTimeEnabled,names={user:info.userName,char:info.characterName},batch=[];let length=0;
+    const timeAware=state.realTimeEnabled,timeZone=timeAware?phoneTimeZone():'',names={user:info.userName,char:info.characterName},batch=[];let length=0;
     for(let i=from;i<end&&batch.length<40;i++){
       if(messages[i].status==='pending')break;
       const line=phoneMemoryLine(messages[i],names,timeAware);
@@ -783,10 +786,10 @@
         {role:'user',content:'【已有有效记忆】\n'+(previous?.text||'无')+'\n【本批线上原文】\n'+batch.join('\n')},
       ],trimNames:false,prefill:'',responseLength:1800});
       const current=getMessageContext();
-      if(state.destroyed||!state.enabled||state.memoryRunning!==task||state.generationEpoch!==epoch||!current.ok||proactiveChatKey(current)!==key||state.realTimeEnabled!==timeAware)return;
+      if(state.destroyed||!state.enabled||state.memoryRunning!==task||state.generationEpoch!==epoch||!current.ok||proactiveChatKey(current)!==key||state.realTimeEnabled!==timeAware||(timeAware&&phoneTimeZone()!==timeZone))return;
       if(phoneMemorySignature(phoneMemoryMessages(current.record),covered)!==signature)throw Error('原始消息已变化，本次摘要未采用');
       const text=String(output??'').trim();if(!text||text.length>6000)throw Error('摘要为空或超出长度上限');
-      const old=current.record.memory;current.record.memory={version:1,covered,signature,text,timeAware,updatedAt:Date.now()};
+      const old=current.record.memory;current.record.memory={version:1,covered,signature,text,timeAware,timeZone,updatedAt:Date.now()};
       try{if(!await savePhoneRecord(current.record,epoch))return;}catch(e){if(old)current.record.memory=old;else delete current.record.memory;throw e;}
       state.memoryStatus='总结成功，已覆盖 '+covered+' 条消息。'+(covered<end?'仍有历史消息待分批总结。':'');
     }catch(e){if(state.generationEpoch===epoch)state.memoryStatus='总结失败：'+String(e.message||e);}
