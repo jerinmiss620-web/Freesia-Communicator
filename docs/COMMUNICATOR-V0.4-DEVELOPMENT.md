@@ -45,7 +45,7 @@
 - 自动总结会额外消耗 API 额度，故默认关闭。
 
 ## 阶段 5：独立 Test 发布链
-- 候选版本：Core v0.3.39，固定源码快照为 core/v0.3.39/Freesia-Messenger.js，source_commit 固定为 2fa09e8ed2c7ac7f5b514de243fa095a935befb2。
+- 候选版本：Core v0.3.39，固定源码快照为 core/v0.3.39/Freesia-Messenger.js，source_commit 固定为 9d1c1a1f97f13d28bf99d7efe97105c57540ad9c。
 - channels/test.json 指向独立、不可变的 Test 源码；latest.json 和 core/current 仍保持 Stable v0.3.38。
 - Test 发布校验必须独立核对源码语法、SHA-256、UTF-8 字节长度、版本号、固定 Commit URL 与 release.json；不得要求 Test 清单镜像 Stable。
 - PR 自动化包含记忆上下文、失效、失败和过期写入回归测试。
