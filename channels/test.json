@@ -2,22 +2,22 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.38",
+  "latest_version": "0.3.39",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.38",
-    "source_path": "core/v0.3.38/Freesia-Messenger.js",
-    "source_commit": "876440158c79ecc8fb2d77e0bfd66f4872af8d7c",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/876440158c79ecc8fb2d77e0bfd66f4872af8d7c/core/v0.3.38/Freesia-Messenger.js",
-    "changelog_path": "core/v0.3.38/CHANGELOG.md",
-    "sha256": "5baf91681107b2a1f189345e9b7b647dcaaae26f8ccb2728caa2970b17690071",
-    "size_bytes": 374286
+    "version": "0.3.39",
+    "source_path": "core/v0.3.39/Freesia-Messenger.js",
+    "source_commit": "195f812be370cffbf0e77e4f24428e2155d3c045",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/195f812be370cffbf0e77e4f24428e2155d3c045/core/v0.3.39/Freesia-Messenger.js",
+    "sha256": "3d25f7efefef18be65c42ba5fc9dfa9e23ed8d680ff5bb585c71eecf44c55bd5",
+    "size_bytes": 392422,
+    "changelog_path": "core/v0.3.39/CHANGELOG.md"
   },
-  "status": "The test channel currently mirrors Stable Core v0.3.38. The next independent test release will be published separately.",
-  "notes": "Core v0.3.38 adds a persistent mobile-only window size preference (100% full screen by default, optional centered 90% viewport). It preserves the existing extension drawer and does not change PC window geometry.",
+  "status": "Test channel candidate v0.3.39 is available for validation; Stable remains v0.3.38.",
+  "notes": "Core v0.3.39 Test candidate: private-message scroll anchor and return-to-bottom control; device-local message timestamps when real-time awareness is enabled; per-chat incremental memory shared by private replies, proactive messages and story context. Automatic summarization is opt-in and raw records are retained.",
   "adoptable_releases": [
     {
       "version": "0.3.22",
