@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
-const source=await readFile(new URL('../core/current/Freesia-Messenger-ESM.js',import.meta.url),'utf8');
+const source=await readFile(new URL('../core/v0.3.39/Freesia-Messenger.js',import.meta.url),'utf8');
 new Script(source);
 const start=source.indexOf('  function phoneMemoryMessages('),end=source.indexOf('  function refreshPhoneStoryContext(',start);
 assert(start>=0&&end>start);
