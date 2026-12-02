@@ -3535,6 +3535,8 @@
     const detected = detectHostAppearance();
     const memoryInfo = getMessageContext();
     const memory = memoryInfo.ok ? validPhoneMemory(memoryInfo.record) : null;
+    const storedMemory = memoryInfo.ok && typeof memoryInfo.record?.memory?.text === 'string' && memoryInfo.record.memory.text.length <= 6000 ? memoryInfo.record.memory : null;
+    const memoryDisplay = memory || storedMemory;
     const memoryCount = memoryInfo.ok ? phoneMemoryMessages(memoryInfo.record).length : 0;
     const memoryCanSummarize = memoryInfo.ok && memoryCount - (memory?.covered || 0) > state.phoneMemory.retain;
     const memoryCanRebuild = memoryInfo.ok && memoryCount > 0;
@@ -3566,7 +3568,7 @@
           </div>
           <p class="fm-appearance-hint">已总结 ${memory?.covered||0} 条；未总结 ${memoryCount-(memory?.covered||0)} 条。${!memoryInfo.ok?'请先打开单人聊天。':''}</p>
           <p class="fm-appearance-hint" data-fm-memory-status>${escapeHtml(state.memoryStatus || (memoryInfo.ok&&memoryInfo.record?.memory&&!memory?'旧摘要因原文或时间设置变化已失效，请重新总结。':''))}</p>
-          ${memory?'<textarea class="fm-memory-text" data-fm-memory-text maxlength="6000" aria-label="通讯记忆">'+escapeHtml(memory.text)+'</textarea>':''}
+          ${memoryDisplay?'<textarea class="fm-memory-text" data-fm-memory-text maxlength="6000" aria-label="通讯记忆" '+(memory?'':'readonly')+'>'+escapeHtml(memoryDisplay.text)+'</textarea>':''}
           <div class="fm-appearance-options">
             <button type="button" class="fm-appearance-option" data-fm-action="memory-summarize" ${memoryBusy||!memoryCanSummarize?'disabled':''}>${memory?.covered?'继续总结':'立即总结'}</button>
             <button type="button" class="fm-appearance-option" data-fm-action="memory-rebuild" ${memoryBusy||!memoryCanRebuild?'disabled':''}>重新总结</button>
