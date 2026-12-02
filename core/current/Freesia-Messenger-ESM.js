@@ -2312,7 +2312,7 @@
   }
 
   async function checkProactive(force = false) {
-    if (state.destroyed || !state.enabled || !state.proactive.enabled || !state.realTimeEnabled || state.proactiveRunning || state.backupBusy || state.apiTesting || HOST_DOC.hidden) return;
+    if (state.destroyed || !state.enabled || state.memoryRunning || !state.proactive.enabled || !state.realTimeEnabled || state.proactiveRunning || state.backupBusy || state.apiTesting || HOST_DOC.hidden) return;
     if (state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy || state.selectionMode || state.editingMessageId) return;
     if (state.root?.querySelector('[data-fm-composer]')?.value.trim()) return;
     const info = getMessageContext();
@@ -2546,6 +2546,11 @@
 
   function handleRootInput(event) {
     const target = event.target;
+    if (target.matches?.('[data-fm-memory-field]')) {
+      const key = target.getAttribute('data-fm-memory-field');
+      if (['threshold','retain'].includes(key)) updatePhoneMemorySettings({ ...state.phoneMemory, [key]: Number(target.value) });
+      return;
+    }
     if (target.matches?.('[data-fm-proactive-field]')) {
       const key = target.getAttribute('data-fm-proactive-field');
       setProactiveField(key, key === 'notify' ? target.checked : Number(target.value));
@@ -2596,6 +2601,7 @@
 
   function handleTavernChatChanged() {
     state.memoryStatus = '';
+    state.memoryRunning = null;
     if (state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy) {
       try { getTavernContext()?.stopGeneration?.(); } catch {}
     }
@@ -3508,6 +3514,10 @@
     const detail = applySettingsView('settings', 'SETTINGS', 'settings-back', '返回');
     if (!detail) return;
     const detected = detectHostAppearance();
+    const memoryInfo = getMessageContext();
+    const memory = memoryInfo.ok ? validPhoneMemory(memoryInfo.record) : null;
+    const memoryCount = memoryInfo.ok ? phoneMemoryMessages(memoryInfo.record).length : 0;
+    const memoryDisabled = !memoryInfo.ok || extensionBusy() || !!state.memoryRunning;
     detail.innerHTML = `
       <div class="fm-settings-page">
         <div class="fm-settings-heading"><span class="fm-app-english">PREFERENCES</span><h1>通讯侠设置</h1><p>调整 AI 行为与外观，不影响现有聊天记录。</p></div>
@@ -3525,6 +3535,22 @@
           <div class="fm-appearance-heading"><strong>社区 · 世界观模式</strong><small>两种模式独立保存帖子，默认使用不读取剧情的虚构互联网。</small></div>
           <div class="fm-appearance-options" role="group" aria-label="社区世界观">
             ${[['independent','独立互联网'],['story','剧情世界']].map(([id,label]) => `<button type="button" class="fm-appearance-option ${state.communityMode === id ? 'is-active' : ''}" data-fm-action="community-setting-mode" data-fm-mode="${id}" aria-pressed="${state.communityMode === id}">${label}</button>`).join('')}
+          </div>
+        </div>
+        <div class="fm-appearance-settings">
+          <div class="fm-appearance-heading"><strong>通讯记忆</strong><small>当前会话独立保存；总结不会删除原始消息。自动总结额外消耗 API 额度。</small></div>
+          <button type="button" class="fm-time-switch" data-fm-action="memory-auto-toggle" role="switch" aria-label="自动总结" aria-checked="${state.phoneMemory.auto}" ${state.memoryRunning?'disabled':''}><span class="fm-time-switch-track"><span class="fm-time-switch-knob"></span></span><span class="fm-time-switch-label">${state.phoneMemory.auto?'自动总结已开启':'自动总结已关闭'}</span></button>
+          <div class="fm-proactive-fields">
+            ${[['threshold','总结触发条数',[30,40,60,80,100]],['retain','保留近期原文',[10,16,20,30]]].map(([key,label,values])=>'<label>'+label+'<select data-fm-memory-field="'+key+'" '+(state.memoryRunning?'disabled':'')+'>'+values.map(v=>'<option value="'+v+'" '+(state.phoneMemory[key]===v?'selected':'')+'>'+v+' 条</option>').join('')+'</select></label>').join('')}
+          </div>
+          <p class="fm-appearance-hint">已总结 ${memory?.covered||0} 条；未总结 ${memoryCount-(memory?.covered||0)} 条。${!memoryInfo.ok?'请先打开单人聊天。':''}</p>
+          <p class="fm-appearance-hint" data-fm-memory-status>${escapeHtml(state.memoryStatus || (memoryInfo.ok&&memoryInfo.record?.memory&&!memory?'旧摘要因原文或时间设置变化已失效，请重新总结。':''))}</p>
+          ${memory?'<textarea class="fm-memory-text" data-fm-memory-text maxlength="6000" aria-label="通讯记忆">'+escapeHtml(memory.text)+'</textarea>':''}
+          <div class="fm-appearance-options">
+            <button type="button" class="fm-appearance-option" data-fm-action="memory-summarize" ${memoryDisabled?'disabled':''}>立即总结</button>
+            <button type="button" class="fm-appearance-option" data-fm-action="memory-rebuild" ${memoryDisabled?'disabled':''}>重新总结</button>
+            <button type="button" class="fm-appearance-option" data-fm-action="memory-edit" ${memoryDisabled||!memory?'disabled':''}>保存记忆</button>
+            <button type="button" class="fm-appearance-option" data-fm-action="memory-clear" ${memoryDisabled||!memoryInfo.record?.memory?'disabled':''}>清除记忆</button>
           </div>
         </div>
         <div class="fm-appearance-settings">
@@ -3611,6 +3637,7 @@
     state.enabled = next;
     state.proactiveConfigEpoch += 1;
     if (!next) {
+      if (state.memoryRunning) { state.memoryRunning = null; state.generationEpoch += 1; state.messageBusy = false; try { getTavernContext()?.stopGeneration?.(); } catch {} }
       state.minimized = false;
       if (state.proactiveTimer) HOST_WIN.clearInterval(state.proactiveTimer);
       state.proactiveTimer = null;
@@ -3646,6 +3673,7 @@
 
   function toggleRealTimeAwareness() {
     const next = !state.realTimeEnabled;
+    if (state.memoryRunning) { extensionNotice('请等待本次记忆总结结束后再切换时间感知。'); return; }
     try {
       HOST_WIN.localStorage.setItem(TIME_AWARENESS_KEY, next ? 'true' : 'false');
       state.realTimeEnabled = next;
@@ -4194,6 +4222,11 @@
       const stream = state.root?.querySelector('[data-fm-message-stream]');
       if (stream) { stream.scrollTop = stream.scrollHeight; actionButton.hidden = true; }
     }
+    else if (action === 'memory-auto-toggle') updatePhoneMemorySettings({ ...state.phoneMemory, auto: !state.phoneMemory.auto });
+    else if (action === 'memory-summarize') void summarizePhoneMemory();
+    else if (action === 'memory-rebuild') { if (confirmPhoneAction('从原始记录重新总结？成功后替换旧摘要，失败不覆盖。')) void summarizePhoneMemory({ rebuild: true }); }
+    else if (action === 'memory-edit') void changePhoneMemory('edit');
+    else if (action === 'memory-clear') void changePhoneMemory('clear');
     else if (action === 'scroll-bottom-toggle') {
       const next = !state.scrollBottomEnabled;
       try { HOST_WIN.localStorage.setItem(SCROLL_BOTTOM_KEY, String(next)); state.scrollBottomEnabled = next; renderSettings(); }
@@ -4882,6 +4915,7 @@
       #${ROOT_ID} .fm-contact-avatar-small { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 12px; font-size: 14px; }
       #${ROOT_ID} .fm-message-chat-header > div { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; }
       #${ROOT_ID} .fm-message-chat-header strong { overflow: hidden; color: light-dark(#514653, var(--fm-text-strong)); font-size: max(var(--fm-font-cn-min), 14px); font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+      #${ROOT_ID} .fm-memory-text { width: 100%; min-height: 130px; resize: vertical; padding: 8px; border: 1px solid var(--fm-line); border-radius: 8px; background: var(--fm-card); color: var(--fm-text); font: inherit; }
       #${ROOT_ID} .fm-message-scroll-wrap { position: relative; display: flex; flex: 1 1 auto; min-height: 0; }
       #${ROOT_ID} .fm-message-scroll-bottom { position: absolute; z-index: 2; right: 8px; bottom: 8px; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--fm-line); border-radius: 50%; background: var(--fm-card); color: var(--fm-text); cursor: pointer; }
       #${ROOT_ID} .fm-message-scroll-bottom[hidden] { display: none; }
