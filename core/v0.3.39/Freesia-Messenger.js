@@ -3537,7 +3537,8 @@
     const memory = memoryInfo.ok ? validPhoneMemory(memoryInfo.record) : null;
     const memoryCount = memoryInfo.ok ? phoneMemoryMessages(memoryInfo.record).length : 0;
     const memoryCanSummarize = memoryInfo.ok && memoryCount - (memory?.covered || 0) > state.phoneMemory.retain;
-    const memoryDisabled = !memoryCanSummarize || extensionBusy() || !!state.memoryRunning;
+    const memoryCanRebuild = memoryInfo.ok && memoryCount > 0;
+    const memoryBusy = !memoryInfo.ok || extensionBusy() || !!state.memoryRunning;
     detail.innerHTML = `
       <div class="fm-settings-page">
         <div class="fm-settings-heading"><span class="fm-app-english">PREFERENCES</span><h1>通讯侠设置</h1><p>调整 AI 行为与外观，不影响现有聊天记录。</p></div>
@@ -3567,10 +3568,10 @@
           <p class="fm-appearance-hint" data-fm-memory-status>${escapeHtml(state.memoryStatus || (memoryInfo.ok&&memoryInfo.record?.memory&&!memory?'旧摘要因原文或时间设置变化已失效，请重新总结。':''))}</p>
           ${memory?'<textarea class="fm-memory-text" data-fm-memory-text maxlength="6000" aria-label="通讯记忆">'+escapeHtml(memory.text)+'</textarea>':''}
           <div class="fm-appearance-options">
-            <button type="button" class="fm-appearance-option" data-fm-action="memory-summarize" ${memoryDisabled?'disabled':''}>${memory?.covered?'继续总结':'立即总结'}</button>
-            <button type="button" class="fm-appearance-option" data-fm-action="memory-rebuild" ${memoryDisabled?'disabled':''}>重新总结</button>
-            <button type="button" class="fm-appearance-option" data-fm-action="memory-edit" ${memoryDisabled||!memory?'disabled':''}>保存记忆</button>
-            <button type="button" class="fm-appearance-option" data-fm-action="memory-clear" ${memoryDisabled||!memoryInfo.record?.memory?'disabled':''}>清除记忆</button>
+            <button type="button" class="fm-appearance-option" data-fm-action="memory-summarize" ${memoryBusy||!memoryCanSummarize?'disabled':''}>${memory?.covered?'继续总结':'立即总结'}</button>
+            <button type="button" class="fm-appearance-option" data-fm-action="memory-rebuild" ${memoryBusy||!memoryCanRebuild?'disabled':''}>重新总结</button>
+            <button type="button" class="fm-appearance-option" data-fm-action="memory-edit" ${memoryBusy||!memory?'disabled':''}>保存记忆</button>
+            <button type="button" class="fm-appearance-option" data-fm-action="memory-clear" ${memoryBusy||!memoryInfo.record?.memory?'disabled':''}>清除记忆</button>
           </div>
         </div>
         <div class="fm-appearance-settings">
