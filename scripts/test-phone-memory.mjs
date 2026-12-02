@@ -9,6 +9,8 @@ assert(source.includes('stream.scrollTop = nextAnchor ?'));
 assert(source.includes("function handleRootChange(event)"));
 assert(source.includes("state.root.addEventListener('change', handleRootChange)"));
 assert(source.includes("phoneMemory: { auto: false, threshold: 60, retain: 20 }"));
+assert(source.includes('const memoryCanRebuild = memoryInfo.ok && memoryCount > 0;'));
+assert(source.includes("data-fm-action=\"memory-rebuild\" ${memoryBusy||!memoryCanRebuild?'disabled':''}"));
 assert(source.includes("void summarizePhoneMemory({ automatic: true });"));
 const saveStart=source.indexOf('async function savePhoneRecord('),saveEnd=source.indexOf('function getMomentsRecord(',saveStart);
 assert(saveStart>=0&&saveEnd>saveStart);
