@@ -37,21 +37,32 @@ function getContactsContext() {
 }
 
 function contactSourceDefaults() {
-  return { characterCard: false, chatHistory: false, chatRange: 'recent', memorySummary: false, triggeredWorldInfo: false, manualNotes: false, manualText: '' };
+  return { characterCard: false, chatHistory: false, chatRange: 'recent', chatFloorStart: '', chatFloorEnd: '', memorySummary: false, triggeredWorldInfo: false, manualNotes: false, manualText: '' };
 }
 
 function getContactHistoryMessages(context) {
   if (!Array.isArray(context?.chat)) return [];
-  return context.chat.filter(item => item && !item.is_system && !item.is_hidden && !item.is_deleted && typeof item.mes === 'string' && item.mes.trim())
-    .map(item => ({ is_user: !!item.is_user, name: String(item.name || '').trim().slice(0, 80), mes: String(item.mes).trim() }));
+  return context.chat
+    .map((item, index) => ({ item, floor: index + 1 }))
+    .filter(({ item }) => item && !item.is_system && !item.is_hidden && !item.is_deleted && typeof item.mes === 'string' && item.mes.trim())
+    .map(({ item, floor }) => ({ floor, is_user: !!item.is_user, name: String(item.name || '').trim().slice(0, 80), mes: String(item.mes).trim() }));
 }
 
-function contactHistoryBatches(messages, range = 'recent') {
+function contactHistoryBatches(messages, range = 'recent', floorStart = null, floorEnd = null) {
   const items = Array.isArray(messages) ? messages : [];
   if (!items.length) return [];
-  if (range !== 'full') return [items.slice(-30)];
+  let selected = items;
+  if (range === 'range') {
+    const start = Number(floorStart), end = Number(floorEnd);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start) return [];
+    selected = items.filter(item => Number.isSafeInteger(item?.floor) && item.floor >= start && item.floor <= end);
+  } else if (range !== 'full') {
+    selected = items.slice(-30);
+  }
+  if (!selected.length) return [];
+  if (range === 'recent') return [selected];
   const batches = [];
-  for (let index = 0; index < items.length; index += 24) batches.push(items.slice(index, index + 24));
+  for (let index = 0; index < selected.length; index += 24) batches.push(selected.slice(index, index + 24));
   return batches;
 }
 
@@ -130,6 +141,7 @@ function renderContacts() {
   if (state.contactsPage === 'sources') {
     const draft = state.contactsSourceDraft || contactSourceDefaults();
     const chatCount = getContactHistoryMessages(info.context).length;
+    const chatFloorCount = Array.isArray(info.context.chat) ? info.context.chat.length : 0;
     const memoryText = String(info.context.extensionPrompts?.['1_memory']?.value || '').trim();
     const characterId = Number(info.context.characterId);
     const cardAvailable = info.context.characterId !== undefined && info.context.characterId !== null && Number.isInteger(characterId) && characterId >= 0 && typeof info.context.getCharacterCardFields === 'function';
@@ -139,7 +151,9 @@ function renderContacts() {
       '<div class="fm-contact-source-list">' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="characterCard"' + checked('characterCard') + disabled(!cardAvailable) + '><span class="fm-contact-source-copy"><strong>角色卡资料</strong><small>只读取描述、性格、情境、深度设定、作者注释和对话示例；不读取 User Persona、主提示词或后置指令。</small></span></label>' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="chatHistory"' + checked('chatHistory') + disabled(!chatCount) + '><span class="fm-contact-source-copy"><strong>当前聊天记录</strong><small>从模拟器实际生成的剧情中识别人物。当前有 ' + chatCount + ' 条可用消息。</small></span></label>' +
-        '<div class="fm-contact-source-range"><label>聊天记录范围<select data-fm-contact-chat-range' + disabled(!chatCount) + '><option value="recent"' + (draft.chatRange !== 'full' ? ' selected' : '') + '>最近 30 条消息</option><option value="full"' + (draft.chatRange === 'full' ? ' selected' : '') + '>完整聊天记录（' + chatCount + ' 条）</option></select></label><small>完整历史会每 24 条分段扫描，聊天越长，AI 调用次数越多。</small></div>' +
+        '<div class="fm-contact-source-range"><label>聊天记录范围<select data-fm-contact-chat-range' + disabled(!chatCount) + '><option value="recent"' + (draft.chatRange === 'recent' || !['full','range'].includes(draft.chatRange) ? ' selected' : '') + '>最近 30 条消息</option><option value="full"' + (draft.chatRange === 'full' ? ' selected' : '') + '>完整聊天记录（' + chatCount + ' 条）</option><option value="range"' + (draft.chatRange === 'range' ? ' selected' : '') + '>指定楼层范围</option></select></label>' +
+        '<div class="fm-contact-source-floor-fields" data-fm-contact-floor-fields' + (draft.chatRange === 'range' ? '' : ' hidden') + '><label>起始楼层<input type="number" inputmode="numeric" min="1" max="' + chatFloorCount + '" step="1" data-fm-contact-floor-start value="' + escapeHtml(draft.chatFloorStart ?? '') + '"></label><label>结束楼层<input type="number" inputmode="numeric" min="1" max="' + chatFloorCount + '" step="1" data-fm-contact-floor-end value="' + escapeHtml(draft.chatFloorEnd ?? '') + '"></label></div>' +
+        '<small>楼层从 1 开始编号，包含起止楼层；指定范围只发送范围内有效消息，超过 24 条自动分段扫描。勾选世界书时，仍会在本地按完整聊天匹配触发词。</small></div>' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="triggeredWorldInfo"' + checked('triggeredWorldInfo') + disabled(!worldInfoAvailable) + '><span class="fm-contact-source-copy"><strong>当前触发的世界书</strong><small>本地使用当前完整聊天匹配触发词；只发送命中条目，不发送聊天原文或未触发的全局世界书。</small></span></label>' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="memorySummary"' + checked('memorySummary') + disabled(!memoryText) + '><span class="fm-contact-source-copy"><strong>当前聊天的记忆摘要</strong><small>' + (memoryText ? '检测到已有摘要，约 ' + memoryText.length + ' 字；只读取这一份摘要。' : '当前没有可读取的记忆摘要。') + '</small></span></label>' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="manualNotes"' + checked('manualNotes') + '><span class="fm-contact-source-copy"><strong>手动补充资料</strong><small>你自行提供的人物线索，只在勾选后发送，最多 3000 字。</small></span></label>' +
@@ -150,7 +164,7 @@ function renderContacts() {
     return;
   }
   if (state.contactsPage === 'extracting') {
-    detail.innerHTML = '<div class="fm-contact-page"><header class="fm-contact-heading"><h1>正在提取人物</h1><small>只处理本次选择的资料来源，不读取其他上下文。</small></header><div class="fm-contact-extraction-progress"><strong>' + escapeHtml(state.contactsExtractionProgress || '正在准备…') + '</strong><small>完整历史采用分段扫描，结束后会合并重复人物。</small></div>' + status + '</div>';
+    detail.innerHTML = '<div class="fm-contact-page"><header class="fm-contact-heading"><h1>正在提取人物</h1><small>只处理本次选择的资料来源，不读取其他上下文。</small></header><div class="fm-contact-extraction-progress"><strong>' + escapeHtml(state.contactsExtractionProgress || '正在准备…') + '</strong><small>较长的聊天范围会分段扫描，结束后会合并重复人物。</small></div>' + status + '</div>';
     return;
   }
   if (state.contactsPage === 'candidates') {
@@ -174,12 +188,17 @@ async function extractContactCandidates() {
 
   const root = state.root;
   const selected = key => !!root?.querySelector('[data-fm-contact-source="' + key + '"]')?.checked;
-  const chatRange = root?.querySelector('[data-fm-contact-chat-range]')?.value === 'full' ? 'full' : 'recent';
+  const requestedRange = String(root?.querySelector('[data-fm-contact-chat-range]')?.value || 'recent');
+  const chatRange = ['full', 'range'].includes(requestedRange) ? requestedRange : 'recent';
+  const chatFloorStart = String(root?.querySelector('[data-fm-contact-floor-start]')?.value || '').trim();
+  const chatFloorEnd = String(root?.querySelector('[data-fm-contact-floor-end]')?.value || '').trim();
   const manualText = String(root?.querySelector('[data-fm-contact-manual-notes]')?.value || '').trim();
   const draft = {
     characterCard: selected('characterCard'),
     chatHistory: selected('chatHistory'),
     chatRange,
+    chatFloorStart,
+    chatFloorEnd,
     memorySummary: selected('memorySummary'),
     triggeredWorldInfo: selected('triggeredWorldInfo'),
     manualNotes: selected('manualNotes'),
@@ -188,6 +207,22 @@ async function extractContactCandidates() {
   state.contactsSourceDraft = draft;
   const hasSource = draft.characterCard || draft.chatHistory || draft.memorySummary || draft.triggeredWorldInfo || draft.manualNotes;
   if (!hasSource) { state.contactsError = '请至少选择一个资料来源。'; renderContacts(); return; }
+  if (draft.chatHistory && chatRange === 'range') {
+    const floorCount = Array.isArray(info.context.chat) ? info.context.chat.length : 0;
+    if (!/^\d+$/.test(chatFloorStart) || !/^\d+$/.test(chatFloorEnd)) {
+      state.contactsError = '请填写起始楼层和结束楼层。';
+      renderContacts();
+      return;
+    }
+    const start = Number(chatFloorStart), end = Number(chatFloorEnd);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start || end > floorCount) {
+      state.contactsError = '楼层范围无效。请填写 1–' + floorCount + ' 之间的整数，并确保结束楼层不小于起始楼层。';
+      renderContacts();
+      return;
+    }
+    draft.chatFloorStart = start;
+    draft.chatFloorEnd = end;
+  }
   if (draft.characterCard && typeof info.context.getCharacterCardFields !== 'function') { state.contactsError = '当前酒馆环境无法读取角色卡资料，请取消该来源或更新酒馆。'; renderContacts(); return; }
   if (draft.triggeredWorldInfo && typeof info.context.getWorldInfoPrompt !== 'function') { state.contactsError = '当前酒馆环境无法扫描触发的世界书，请取消该来源或更新酒馆。'; renderContacts(); return; }
   if (draft.memorySummary && !String(info.context.extensionPrompts?.['1_memory']?.value || '').trim()) { state.contactsError = '当前聊天没有可读取的记忆摘要。'; renderContacts(); return; }
@@ -196,25 +231,32 @@ async function extractContactCandidates() {
   const currentChatMessages = (draft.chatHistory || draft.triggeredWorldInfo) ? getContactHistoryMessages(info.context) : [];
   const availableMessages = draft.chatHistory ? currentChatMessages : [];
   if (draft.chatHistory && !availableMessages.length) { state.contactsError = '当前聊天没有可扫描的有效消息。'; renderContacts(); return; }
-  const selectedMessages = draft.chatHistory
-    ? (chatRange === 'full' ? availableMessages : availableMessages.slice(-30))
-    : [];
   const worldInfoMessages = draft.triggeredWorldInfo ? currentChatMessages : [];
   if (draft.triggeredWorldInfo && !worldInfoMessages.length) { state.contactsError = '当前聊天没有可用于匹配世界书触发词的消息。'; renderContacts(); return; }
-  const batches = draft.chatHistory ? contactHistoryBatches(selectedMessages, chatRange) : [[]];
-  if (!batches.length) { state.contactsError = '所选聊天范围内没有可扫描的消息。'; renderContacts(); return; }
+  const batches = draft.chatHistory
+    ? contactHistoryBatches(availableMessages, chatRange, draft.chatFloorStart, draft.chatFloorEnd)
+    : [[]];
+  if (!batches.length) {
+    state.contactsError = chatRange === 'range' ? '所选楼层范围内没有可扫描的有效消息。' : '所选聊天范围内没有可扫描的消息。';
+    renderContacts();
+    return;
+  }
+  const selectedMessageCount = batches.reduce((total, batch) => total + batch.length, 0);
 
   const epoch = state.generationEpoch;
   state.contactsExtracting = true;
   state.contactsPage = 'extracting';
   state.contactsCandidates = [];
   state.contactsError = '';
-  state.contactsExtractionProgress = batches.length > 1 ? '准备扫描 ' + availableMessages.length + ' 条消息，共 ' + batches.length + ' 段…' : '正在准备所选资料…';
+  state.contactsExtractionProgress = batches.length > 1
+    ? '准备扫描' + (chatRange === 'range' ? '第 ' + draft.chatFloorStart + '–' + draft.chatFloorEnd + ' 楼范围内 ' : ' ') + selectedMessageCount + ' 条消息，共 ' + batches.length + ' 段…'
+    : '正在准备所选资料…';
   renderContacts();
 
   const task = [
     '你是人物提取器，不是角色扮演者。角色卡名称可能只是剧情或模拟器名称；提取故事中可独立通讯的真实人物，而非标题、旁白或抽象组织。',
     '只使用本次请求明确提供的资料来源和聊天片段。没有提供的来源一律视为未知；不得假装读取过完整主提示词、预设、未勾选的世界书或其他上下文。',
+    draft.chatHistory && chatRange === 'range' ? '本次聊天证据仅来自第 ' + draft.chatFloorStart + ' 楼至第 ' + draft.chatFloorEnd + ' 楼（包含起止楼层）；不得引用或推测范围之外的剧情。' : '',
     batches.length > 1 ? '分段扫描时最多保留24位有明确证据、适合独立通讯的人物；排除已死亡、仅背景提及、无法正常通讯或纯组织/旁白。' : '本次最多列出12位有明确证据、适合独立通讯的人物；排除已死亡、仅背景提及、无法正常通讯或纯组织/旁白。',
     '不得凭空补充年龄、关系进展、通讯渠道或人物知识。',
     '每个人只整理通讯所需的精简资料：姓名、基础身份、核心性格、与 User 的关系、通讯语气与习惯、特殊设定和知情边界。未知字段留空。',
