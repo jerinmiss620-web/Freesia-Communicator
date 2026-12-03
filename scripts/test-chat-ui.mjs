@@ -60,7 +60,7 @@ assert.match(cssRule('#${ROOT_ID} .fm-statusbar {'), /flex:\s*0 0 30px/);
 assert.match(cssRule('#${ROOT_ID} .fm-phone-footer {'), /flex:\s*0 0 15px/);
 assert.match(cssRule('#${ROOT_ID} .fm-app-topline {'), /min-height:\s*35px/);
 assert.match(cssRule('#${ROOT_ID} .fm-message-chat-header {'), /flex:\s*0 0 35px/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-composer {'), /padding:\s*5px 10px 4px/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-composer {'), /padding:\s*8px 15px 4px/);
 assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /gap:\s*11px/);
 assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /padding:\s*10px 4px 14px/);
 assert(source.includes('@supports (-webkit-touch-callout: none)'), 'iOS must receive a dedicated overlay-scrollbar inset');
