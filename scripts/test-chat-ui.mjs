@@ -64,10 +64,10 @@ assert.match(cssRule('#${ROOT_ID} .fm-message-composer {'), /padding:\s*8px 15px
 assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /gap:\s*11px/);
 assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /padding:\s*10px 4px 14px/);
 const messageStreamRule = cssRule('#${ROOT_ID} .fm-message-stream {');
-assert.match(messageStreamRule, /background:\s*linear-gradient\\(145deg/);
+assert.match(messageStreamRule, /background:\s*linear-gradient\(145deg/);
 for (const color of ['#ebe1e8', '#e7e2ee', '#efe5dc']) assert(messageStreamRule.includes(color), 'Conversation backdrop must retain the approved subtle gradient stop: ' + color);
 const charBubbleRule = cssRule('#${ROOT_ID} .fm-message-bubble {');
-assert.match(charBubbleRule, /background:\s*light-dark\\(#f2eef2, var\\(--fm-card\\)\\)/);
+assert.match(charBubbleRule, /background:\s*light-dark\(#f2eef2, var\(--fm-card\)\)/);
 assert.match(charBubbleRule, /border:\s*0/);
 assert.match(charBubbleRule, /box-shadow:\s*none/);
 assert(source.includes('@supports (-webkit-touch-callout: none)'), 'iOS must receive a dedicated overlay-scrollbar inset');
