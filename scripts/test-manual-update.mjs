@@ -21,6 +21,23 @@ const previousVersion = `${major}.${minor}.${patch - 1}`;
 assert(manifest.adoptable_releases.some(x => x.version === previousVersion), 'Immediately previous Test release must remain adoptable');
 assert.equal(manifest.release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert(manifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
+const compareVersions = (a, b) => {
+  const left = a.split('.').map(Number);
+  const right = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (left[i] !== right[i]) return left[i] - right[i];
+  }
+  return 0;
+};
+assert(
+  manifest.adoptable_releases.every(item => compareVersions(item.version, manifest.latest_version) < 0),
+  'Every adoptable release must be strictly older than the current remote version'
+);
+assert.equal(
+  new Set(manifest.adoptable_releases.map(item => item.version)).size,
+  manifest.adoptable_releases.length,
+  'Adoptable release versions must be unique'
+);
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.41')?.size_bytes, 394757);
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.41')?.sha256, 'e1aade3ad8c2380c91d0b82da01c687ef1a9fa8c0c2ab5f92a266551873aec7a');
 assert(manifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
