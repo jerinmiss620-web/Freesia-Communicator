@@ -45,5 +45,5 @@ assert(manifest.adoptable_releases.some(x => x.version === '0.3.42'), 'Current v
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.42')?.size_bytes, 395411);
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.42')?.sha256, '74cd7aadedc054dfe569075ca843df493ca71c55b61f510fcf0c77ba8daba366');
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
-assert.equal(stable.latest_version, '0.3.47', 'Stable must point to the latest formal release');
+assert.equal(stable.latest_version, '0.3.56', 'Stable must point to the latest formal release');
 console.log('PASS: manual update UI, Remote Loader integration, Test manifest integrity and Stable isolation');
