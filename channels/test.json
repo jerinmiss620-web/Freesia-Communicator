@@ -90,14 +90,6 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/1b37afc8466866e5129d012941b39031f8f39fbf/core/v0.3.51/Freesia-Messenger.js",
       "sha256": "353ad362349b56071574283e374088ba69cdc6afa7129a35a208a94dd3f8623f",
       "size_bytes": 438366
-    },
-    {
-      "version": "0.3.52",
-      "source_path": "core/v0.3.52/Freesia-Messenger.js",
-      "source_commit": "2e4bac32a0724d0967f0343bd409444e74e01475",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2e4bac32a0724d0967f0343bd409444e74e01475/core/v0.3.52/Freesia-Messenger.js",
-      "sha256": "7aeb07207e3b2ac68457103dce4edea9f7f2101d0f40e94e893a424e54429085",
-      "size_bytes": 441784
     }
   ]
 }
