@@ -862,7 +862,8 @@ async function extractContactCandidates() {
   const task = [
     '你是人物提取器，不是角色扮演者。角色卡名称可能只是剧情或模拟器名称；提取故事中可独立通讯的真实人物，而非标题、旁白或抽象组织。',
     '只使用本次请求明确提供的资料来源和聊天片段。没有提供的来源一律视为未知；不得假装读取过完整主提示词、预设、未勾选的世界书或其他上下文。',
-    '最多保留24位有明确证据、适合独立通讯的人物；排除已死亡、仅背景提及、无法正常通讯或纯组织/旁白。不得凭空补充年龄、关系进展、通讯渠道或人物知识。',
+    batches.length > 1 ? '分段扫描时最多保留24位有明确证据、适合独立通讯的人物；排除已死亡、仅背景提及、无法正常通讯或纯组织/旁白。' : '本次最多列出12位有明确证据、适合独立通讯的人物；排除已死亡、仅背景提及、无法正常通讯或纯组织/旁白。',
+    '不得凭空补充年龄、关系进展、通讯渠道或人物知识。'
     '每个人只整理通讯所需的精简资料：姓名、基础身份、核心性格、与 User 的关系、通讯语气与习惯、特殊设定和知情边界。未知字段留空。',
     '如果提供了此前分段扫描的候选人物记录，请保留其中有依据的人物，合并同一人物的重复资料，并用当前片段补充或修正；不要因为当前片段没有再次提到某人就删除此前人物。',
     '只输出合法 JSON 对象，不要代码块：{"contacts":[{"name":"姓名","identity":"基础身份","personality":"核心性格","relationship":"与 User 关系","communication":"通讯语气、称呼、消息长短及习惯","special":"特殊设定、知情范围和限制"}]}。',
@@ -883,6 +884,7 @@ async function extractContactCandidates() {
         chatHistory: draft.chatHistory,
         memorySummary: draft.memorySummary && firstBatch,
         triggeredWorldInfo: draft.triggeredWorldInfo,
+        manualNotes: draft.manualNotes && firstBatch,
       };
       const previousContactFindings = accumulated.length ? JSON.stringify(contactPromptFindings(accumulated)) : '';
       const raw = await generateMessengerContent(info, task, {
@@ -1381,12 +1383,12 @@ function contactMessageRows(context) {
       includeStoryContext && !publisherMode && !communityMode && !contactExtractor && fields.jailbreak ? `【角色专属后置指令】\n${clipPromptText(fields.jailbreak, 1800)}` : '',
       includeCharacterCard && fields.charDepthPrompt ? `【角色深度设定】\n${clipPromptText(fields.charDepthPrompt, 2000)}` : '',
       includeCharacterCard && fields.creatorNotes ? `【角色补充资料】\n${clipPromptText(fields.creatorNotes, 1500)}` : '',
-      includeStoryContext && !publisherMode && !communityMode && !contactExtractor && fields.mesExamples ? `【角色对话风格参考】\n${clipPromptText(fields.mesExamples, 2500)}\n以上示例仅用于理解角色语气，不要照搬其中的标签、排版或结构。` : '',
+      includeCharacterCard && !publisherMode && !communityMode && fields.mesExamples ? `【角色对话风格参考】\n${clipPromptText(fields.mesExamples, 2500)}\n以上示例仅用于理解角色语气，不要照搬其中的标签、排版或结构。` : '',
       memorySummary ? `【当前聊天记忆摘要】\n${clipPromptText(memorySummary, 5000)}` : '',
       worldInfoText ? `【当前剧情触发的世界书】\n${clipPromptText(worldInfoText, 6500)}` : '',
-      contactExtractor && contactSources.manualNotes && options.manualNotes ? `【用户手动补充的人物资料】\\n${clipPromptText(options.manualNotes, 3000)}` : '',
-      contactExtractor && options.previousContactFindings ? `【此前分段扫描的候选人物记录】\\n${clipPromptText(options.previousContactFindings, 12000)}` : '',
-      contactExtractor ? '【本次来源边界】\\n仅使用上方实际提供的角色卡字段、所选聊天片段、所选触发世界书、所选记忆摘要或手动补充资料。不得读取或推测未勾选来源；不使用 Main Prompt、预设、其他扩展提示或未触发世界书。' : '',
+      contactExtractor && contactSources.manualNotes && options.manualNotes ? `【用户手动补充的人物资料】\n${clipPromptText(options.manualNotes, 3000)}` : '',
+      contactExtractor && options.previousContactFindings ? `【此前分段扫描的候选人物记录】\n${clipPromptText(options.previousContactFindings, 12000)}` : '',
+      contactExtractor ? '【本次来源边界】\n仅使用上方实际提供的角色卡字段、所选聊天片段、所选触发世界书、所选记忆摘要或手动补充资料。不得读取或推测未勾选来源；不使用 Main Prompt、预设、其他扩展提示或未触发世界书。' : '',
       '【通讯侠生成隔离规则】\n本次是通讯侠内部的独立内容生成。不要继承或复刻酒馆当前对话补全预设中的全局输出格式、固定标签、XML/JSON 包裹、状态栏、模板前后缀或其他角色扮演排版要求。只遵循本次具体任务明确提出的输出格式。剧情历史和示例只用于理解事实、关系与语气，不代表本次输出也要使用相同格式。',
     ].filter(Boolean);
 
@@ -1395,7 +1397,7 @@ function contactMessageRows(context) {
       const speaker = item.is_user ? info.userName : (item.name || info.characterName);
       promptMessages.push({
         role: item.is_user ? 'user' : 'assistant',
-        content: contactExtractor ? '【发言者：' + speaker + '】\\n' + clipPromptText(item.mes, 1200) : clipPromptText(item.mes, 1600),
+        content: contactExtractor ? '【发言者：' + speaker + '】\n' + clipPromptText(item.mes, 1200) : clipPromptText(item.mes, 1600),
       });
     });
     promptMessages.push({ role: 'user', content: String(taskPrompt || '').trim() });
@@ -3021,6 +3023,8 @@ function contactMessageRows(context) {
     state.contactsSelectedId = null;
     state.contactsPage = 'list';
     state.contactsError = '';
+    state.contactsSourceDraft = contactSourceDefaults();
+    state.contactsExtractionProgress = '';
     state.activeContactId = null;
     if (state.messageBusy || state.messageSending || state.contactsExtracting || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy) {
       try { getTavernContext()?.stopGeneration?.(); } catch {}
