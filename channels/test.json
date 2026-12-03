@@ -2,31 +2,23 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.50",
+  "latest_version": "0.3.51",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.50",
-    "source_path": "core/v0.3.50/Freesia-Messenger.js",
-    "source_commit": "94c2fac07659e7332a641c8ae37ec3aaf14e9405",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/94c2fac07659e7332a641c8ae37ec3aaf14e9405/core/v0.3.50/Freesia-Messenger.js",
-    "sha256": "fc47e35fd5a94e776f0ce6fc05209c72997455cd3e54086d92418e43388fc25c",
-    "size_bytes": 418720,
-    "changelog_path": "core/v0.3.50/CHANGELOG.md"
+    "version": "0.3.51",
+    "source_path": "core/v0.3.51/Freesia-Messenger.js",
+    "source_commit": "49b55a331f53cc8cd400d1d8783e2ef7938ed03f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/49b55a331f53cc8cd400d1d8783e2ef7938ed03f/core/v0.3.51/Freesia-Messenger.js",
+    "sha256": "f2a05704793405a8d4dd794fe7d936d4e398afdfde4187d13de6ffe408c489bc",
+    "size_bytes": 437652,
+    "changelog_path": "core/v0.3.51/CHANGELOG.md"
   },
-  "status": "Test v0.3.50 softens only the User message bubble gradient in dark mode. Day mode colors, Char bubbles and the conversation backdrop remain unchanged.",
-  "notes": "Dark-mode User bubble gradient uses muted mauve-purple stops #725d72 and #68566d to reduce contrast against #322d38. Day-mode User bubble gradient remains #b58b9c to #96788e. Stable v0.3.47 is unchanged.",
+  "status": "Test v0.3.51 adds an explicit contact-extraction source picker. All sources default to unchecked; full chat history is scanned in 24-message batches. Stable v0.3.47 is unchanged.",
+  "notes": "AI extraction only receives explicitly selected sources: role-card descriptive fields (not persona/system prompts), selected chat range, selected current-chat memory summary, selected-chat-triggered worldbook entries, and/or user-entered notes. Full history is chunked and merged. No Main Prompt, preset stack, unselected global worldbooks or unselected sources are sent.",
   "adoptable_releases": [
-    {
-      "version": "0.3.40",
-      "source_path": "core/v0.3.40/Freesia-Messenger.js",
-      "source_commit": "a527230798ac7c75289ab218491a71ed019d5383",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/a527230798ac7c75289ab218491a71ed019d5383/core/v0.3.40/Freesia-Messenger.js",
-      "sha256": "dd12786ffd39e77500307e25190d047a800f6699d35724aaf59bfdfadd771706",
-      "size_bytes": 392439
-    },
     {
       "version": "0.3.41",
       "source_path": "core/v0.3.41/Freesia-Messenger.js",
@@ -98,6 +90,14 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/f2b57e8592b59e63d0e9c50e4ede241c819ec0d1/core/v0.3.49/Freesia-Messenger.js",
       "sha256": "f653f2f843173411b6f9de8b11f1d7f62c20e51c63e2ed98494a44e637456ce1",
       "size_bytes": 418743
+    },
+    {
+      "version": "0.3.50",
+      "source_path": "core/v0.3.50/Freesia-Messenger.js",
+      "source_commit": "94c2fac07659e7332a641c8ae37ec3aaf14e9405",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/94c2fac07659e7332a641c8ae37ec3aaf14e9405/core/v0.3.50/Freesia-Messenger.js",
+      "sha256": "fc47e35fd5a94e776f0ce6fc05209c72997455cd3e54086d92418e43388fc25c",
+      "size_bytes": 418720
     }
   ]
 }
