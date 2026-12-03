@@ -2,31 +2,23 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.44",
+  "latest_version": "0.3.45",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.44",
-    "source_path": "core/v0.3.44/Freesia-Messenger.js",
-    "source_commit": "2d768ffea61eb3f24ff09635d6148bbe21424701",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2d768ffea61eb3f24ff09635d6148bbe21424701/core/v0.3.44/Freesia-Messenger.js",
-    "sha256": "c504a8a5e268cdd03a6b3d2ca5db8029e32bc54d94e63aa9d5e649a396d81785",
-    "size_bytes": 418348,
-    "changelog_path": "core/v0.3.44/CHANGELOG.md"
+    "version": "0.3.45",
+    "source_path": "core/v0.3.45/Freesia-Messenger.js",
+    "source_commit": "d1477f620b6583a68a097f5887fed3910f5f9670",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/d1477f620b6583a68a097f5887fed3910f5f9670/core/v0.3.45/Freesia-Messenger.js",
+    "sha256": "ff9d8a31ae60b5303563eb583166979f5dec163b00ca2f364894cfcfbb8a4fa2",
+    "size_bytes": 418382,
+    "changelog_path": "core/v0.3.45/CHANGELOG.md"
   },
-  "status": "Test v0.3.44 refines the Contacts home copy and uses compact action buttons. Contact extraction, profile data, and private conversation behavior are unchanged. Stable remains v0.3.38.",
-  "notes": "In Test, Messages now describes its own conversation list without repeating the Contacts app name. Contacts actions are shorter and smaller. No profile or message data migration is required.",
+  "status": "Test v0.3.45 expands the mobile conversation view to full width, keeps 4px message-stream padding with stable symmetric scrollbar gutters, and sets 10px horizontal composer padding. Stable remains v0.3.38.",
+  "notes": "In Test, mobile conversations use zero outer horizontal padding, a 4px message-stream inset, and 10px composer inset. No contact, message, or conversation data migration is required.",
   "adoptable_releases": [
-    {
-      "version": "0.3.28",
-      "source_path": "core/v0.3.28/Freesia-Messenger.js",
-      "source_commit": "32fa1cdd9bd2735ace3dfe121436aab943ffd276",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/32fa1cdd9bd2735ace3dfe121436aab943ffd276/core/v0.3.28/Freesia-Messenger.js",
-      "sha256": "67a395edcfc1dfe958257e541a56dbb066e2d053205f79776fa43e7cca8d951e",
-      "size_bytes": 379468
-    },
     {
       "version": "0.3.29",
       "source_path": "core/v0.3.29/Freesia-Messenger.js",
@@ -98,6 +90,14 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/6c9fa3800823f907e03ec51c10b717b82d0e98de/core/v0.3.43/Freesia-Messenger.js",
       "sha256": "cbebb3055726e8d6698ea4a87ecfbe27859992354562030c20524af79551bc1c",
       "size_bytes": 418267
+    },
+    {
+      "version": "0.3.44",
+      "source_path": "core/v0.3.44/Freesia-Messenger.js",
+      "source_commit": "2d768ffea61eb3f24ff09635d6148bbe21424701",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2d768ffea61eb3f24ff09635d6148bbe21424701/core/v0.3.44/Freesia-Messenger.js",
+      "sha256": "c504a8a5e268cdd03a6b3d2ca5db8029e32bc54d94e63aa9d5e649a396d81785",
+      "size_bytes": 418348
     }
   ]
 }
