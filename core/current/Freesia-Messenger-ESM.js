@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // Freesia Messenger · 通讯侠 · v0.3.60
+  // Freesia Messenger · 通讯侠 · v0.3.62
   // Independent floating phone shell for JS-Slash-Runner.
 
   const SCRIPT_WIN = window;
@@ -444,7 +444,7 @@
               <div class="fm-home-note">
                 <span class="fm-note-icon">${ICONS.sparkle}</span>
                 <span class="fm-note-copy"><strong>让故事在消息之外继续发生</strong><small>YOUR STORY, BEYOND THE CHAT</small></span>
-                <span class="fm-note-version">MESSENGER 0.3.60</span>
+                <span class="fm-note-version">MESSENGER 0.3.62</span>
               </div>
             </section>
             <section class="fm-app-view" data-fm-view="app" hidden>
@@ -5006,7 +5006,7 @@ function contactMessageRows(context) {
     let loaderInfo = null;
     try { loaderInfo = loader?.getInfo?.() || null; } catch {}
     return [
-      '通讯侠 v0.3.60 运行诊断',
+      '通讯侠 v0.3.62 运行诊断',
       '时间：' + new Date().toLocaleString(),
       '环境：' + HOST_WIN.navigator.userAgent,
       '窗口控制器：' + (win ? '已创建' : '未创建'),
@@ -5089,13 +5089,13 @@ function contactMessageRows(context) {
     const select = (key, label) => '<label class="fm-ext-row"><span>' + label + '</span><select class="text_pole" data-fm-ext-field="' + key + '">' + proactiveFieldOptions[key].map(v => '<option value="' + v + '">' + (v === 0 ? '不限' : v + (key === 'limit' ? ' 轮' : ' 分钟')) + '</option>').join('') + '</select></label>';
     const status = (key, label) => '<div class="fm-ext-row"><span>' + label + '</span><span data-fm-ext-status="' + key + '">—</span></div>';
     entry.innerHTML = '<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>通讯侠 · Freesia Messenger</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><div class="fm-extension-content">' +
-      '<div class="fm-ext-row"><small>v0.3.60 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
+      '<div class="fm-ext-row"><small>v0.3.62 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
       '<div class="fm-ext-primary">' + button('toggle-enabled', state.enabled ? '关闭通讯侠' : '启用通讯侠', state.enabled ? 'fa-power-off' : 'fa-play') + '</div>' +
       '<b>快捷设置</b><div class="fm-ext-checks">' + check('time', '真实时间感知') + check('active', 'Char 主动联络') + check('sync', '通讯记录同步正文') + '</div>' +
       '<div class="fm-ext-section" data-fm-ext-active-fields>' + select('interval', '检测间隔') + select('cooldown', '发信冷却') + select('limit', '每日联络上限') + check('notify', '主动消息通知') + '</div>' +
       '<div class="fm-ext-section"><b>窗口显示</b><label class="fm-ext-row"><span>移动端窗口尺寸</span><select class="text_pole" data-fm-ext-field="mobile-size"><option value="full">全屏（100%）</option><option value="90">90%（留白）</option></select></label><p>仅影响移动端窗口，PC 端窗口保持原样。</p></div>' +
       '<div class="fm-ext-section"><b>通讯状态</b>' + status('name', '当前联络对象') + status('last', '上次检测') + status('next', '下次检测') + status('latest', '上次主动联络') + status('count', '今日联络轮数') + '<p data-fm-ext-status="result" role="status"></p></div>' +
-       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.60</span></div>' +
+       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.62</span></div>' +
       '<label class="fm-ext-row"><span>更新通道</span><select class="text_pole" data-fm-ext-field="update-channel"><option value="stable">Stable · 正式版</option><option value="test">Test · 测试版</option></select></label>' +
       '<button type="button" class="menu_button" data-fm-ext-action="update"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i><span>立即检查更新</span></button>' +
       '<p>选择 Stable 正式版或 Test 测试版；选择会保存在本设备。切换后 Loader 会重新检查，点击“立即检查更新”可安装所选通道的已校验版本。</p>' +
@@ -6110,33 +6110,6 @@ function contactMessageRows(context) {
       #${EXTENSION_ID} .fm-ext-row > :last-child { min-width: 0; text-align: end; overflow-wrap: anywhere; }
       #${EXTENSION_ID} .fm-ext-row select { width: auto; max-width: 55%; margin: 0; }
       #${EXTENSION_ID} .fm-ext-check { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .9em; }
-      #${EXTENSION_ID} .fm-ext-check input[type="checkbox"] {
-        appearance: none !important;
-        -webkit-appearance: none !important;
-        display: inline-block;
-        flex: 0 0 38px;
-        width: 38px !important;
-        min-width: 38px;
-        height: 22px !important;
-        min-height: 22px;
-        margin: 0;
-        padding: 0 !important;
-        border: 0 !important;
-        border-radius: 999px !important;
-        background-color: light-dark(#e8e0e7, #554b59) !important;
-        background-image: radial-gradient(circle, #fff 0 7.5px, transparent 8.5px) !important;
-        background-repeat: no-repeat !important;
-        background-size: 18px 18px !important;
-        background-position: 2px 50% !important;
-        box-shadow: inset 0 1px 2px rgb(69 49 65 / 15%) !important;
-        cursor: pointer;
-        transition: background-color .18s ease, background-position .18s ease;
-      }
-      #${EXTENSION_ID} .fm-ext-check input[type="checkbox"]:checked {
-        background-color: light-dark(#a984a0, #987b94) !important;
-        background-position: 18px 50% !important;
-      }
-      #${EXTENSION_ID} .fm-ext-check input[type="checkbox"]:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor, #a984a0); outline-offset: 3px; }
       #${EXTENSION_ID} .fm-ext-credit { text-align: end; }
       #${EXTENSION_ID} [hidden] { display: none !important; }
     `;
@@ -6217,7 +6190,7 @@ function contactMessageRows(context) {
   }
 
   const api = {
-    version: '0.3.60',
+    version: '0.3.62',
     open: () => openWindow(true),
     close: closeWindow,
     destroy,
@@ -6301,5 +6274,5 @@ function contactMessageRows(context) {
   window.addEventListener(FRAME_EXIT_EVENT, handleFrameExit, { once: true });
   window.addEventListener('beforeunload', handleFrameExit, { once: true });
 
-  console.info('[Freesia Messenger] 通讯侠 v0.3.60 已启动。');
+  console.info('[Freesia Messenger] 通讯侠 v0.3.62 已启动。');
 })();

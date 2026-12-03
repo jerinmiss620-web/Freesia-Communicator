@@ -51,8 +51,8 @@ jobs:
               && [[ "$BODY" == *'padding: env(safe-area-inset-top, 0px) 12px 0 20px;'* ]] \
               && [[ "$BODY" == *'fm-message-stream { scrollbar-gutter: stable both-edges;'* ]] \
               && [[ "$BODY" == *'background: transparent; }'* ]] \
-              && [[ "$BODY" == *'input[type="checkbox"]:checked'* ]] \
-              && [[ "$BODY" == *'#${EXTENSION_ID} .fm-ext-check input[type="checkbox"]'* ]]
+              && [[ "$BODY" == *'#${ROOT_ID} input[type="checkbox"] {'* ]] \
+              && [[ "$BODY" != *'#${EXTENSION_ID} .fm-ext-check input[type="checkbox"]'* ]]
           }
 
           BODY="$(curl -fsSL --connect-timeout 5 --max-time 15 "$CDN_URL" || true)"
