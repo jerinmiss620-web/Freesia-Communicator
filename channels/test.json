@@ -2,22 +2,22 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.57",
+  "latest_version": "0.3.59",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.57",
-    "source_path": "core/v0.3.57/Freesia-Messenger.js",
-    "source_commit": "e100bae9823ca4d1054a0fc96d06ca8f55245cf5",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/e100bae9823ca4d1054a0fc96d06ca8f55245cf5/core/v0.3.57/Freesia-Messenger.js",
-    "sha256": "f23493769e931755ae8d77bc193785799e192b9470830bf8dc6d5f5e681dea1b",
-    "size_bytes": 448583,
-    "changelog_path": "core/v0.3.57/CHANGELOG.md"
+    "version": "0.3.59",
+    "source_path": "core/v0.3.59/Freesia-Messenger.js",
+    "source_commit": "5f4af5720a0cdef2f37f925d8e225ffd892ce19c",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/5f4af5720a0cdef2f37f925d8e225ffd892ce19c/core/v0.3.59/Freesia-Messenger.js",
+    "sha256": "b244d54e0b2420e34977a1dafe1da97eca2f9b2992611daec436920466960713",
+    "size_bytes": 451346,
+    "changelog_path": "core/v0.3.59/CHANGELOG.md"
   },
-  "status": "Test v0.3.57 retains the fully tested v0.3.55 behavior and Test-only manual update control while keeping the Test channel ahead of Stable v0.3.56. No functional changes are introduced in this sync release.",
-  "notes": "Stable v0.3.56 is included as an adoptable source so users on the newly promoted Stable release can switch to the Test channel without a version-gap rejection. The previous Test v0.3.55 source is also retained. The ten-entry limit and pinned v0.3.41/v0.3.42 compatibility records are preserved.",
+  "status": "Test v0.3.59 adds an explicit Stable / Test channel selector to the folded extension panel. The selector uses Remote Loader's existing setChannel API and retains verified installation and rollback safeguards.",
+  "notes": "Stable v0.3.58 and Test v0.3.59 both expose channel selection in the folded extension panel. Switching channels is stored per device by Remote Loader. The current Test v0.3.52 release remains adoptable; pinned v0.3.41 / v0.3.42 records and the 10-entry cap are preserved.",
   "adoptable_releases": [
     {
       "version": "0.3.41",
@@ -34,22 +34,6 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/c3eb833889b51df0fce77b507d87bab399055710/core/v0.3.42/Freesia-Messenger.js",
       "sha256": "74cd7aadedc054dfe569075ca843df493ca71c55b61f510fcf0c77ba8daba366",
       "size_bytes": 395411
-    },
-    {
-      "version": "0.3.47",
-      "source_path": "core/v0.3.47/Freesia-Messenger.js",
-      "source_commit": "65bd5e4d2b1ad5a59e6b57d3cd21b49a21d414ee",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/65bd5e4d2b1ad5a59e6b57d3cd21b49a21d414ee/core/v0.3.47/Freesia-Messenger.js",
-      "sha256": "37eec9cc3de1464d64c8d14faedaa6a71e463c9eb83b2f3e735d9ef5d4806b50",
-      "size_bytes": 416262
-    },
-    {
-      "version": "0.3.50",
-      "source_path": "core/v0.3.50/Freesia-Messenger.js",
-      "source_commit": "94c2fac07659e7332a641c8ae37ec3aaf14e9405",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/94c2fac07659e7332a641c8ae37ec3aaf14e9405/core/v0.3.50/Freesia-Messenger.js",
-      "sha256": "fc47e35fd5a94e776f0ce6fc05209c72997455cd3e54086d92418e43388fc25c",
-      "size_bytes": 418720
     },
     {
       "version": "0.3.51",
@@ -98,6 +82,22 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/d22c6698fb906a415a03f9810bc08e14c55918d2/core/v0.3.56/Freesia-Messenger.js",
       "sha256": "50713543997604e91c3ede727cfab4df8839a1662908582009b026343465b7cf",
       "size_bytes": 446266
+    },
+    {
+      "version": "0.3.57",
+      "source_path": "core/v0.3.57/Freesia-Messenger.js",
+      "source_commit": "e100bae9823ca4d1054a0fc96d06ca8f55245cf5",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/e100bae9823ca4d1054a0fc96d06ca8f55245cf5/core/v0.3.57/Freesia-Messenger.js",
+      "sha256": "f23493769e931755ae8d77bc193785799e192b9470830bf8dc6d5f5e681dea1b",
+      "size_bytes": 448583
+    },
+    {
+      "version": "0.3.58",
+      "source_path": "core/v0.3.58/Freesia-Messenger.js",
+      "source_commit": "3db4f4fff82b33d134f616efed29ff67363de396",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/3db4f4fff82b33d134f616efed29ff67363de396/core/v0.3.58/Freesia-Messenger.js",
+      "sha256": "681b7074a80485024b11a69fae5f7aceb5b07a64b583e9b3a4100b73813ab5ee",
+      "size_bytes": 451346
     }
   ]
 }
