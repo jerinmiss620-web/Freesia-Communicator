@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
-const source = await readFile(new URL('../core/v0.3.41/Freesia-Messenger.js', import.meta.url), 'utf8');
-new Script(source, { filename: 'Freesia-Messenger-v0.3.41.js' });
+const source = await readFile(new URL('../core/v0.3.42/Freesia-Messenger.js', import.meta.url), 'utf8');
+new Script(source, { filename: 'Freesia-Messenger-v0.3.42.js' });
 assert.match(source, /Freesia Messenger · 通讯侠 · v0\.3\.41/);
 assert(source.includes('data-fm-ext-action="update"'), 'Extension panel must expose manual update action');
 assert(source.includes('立即检查更新'), 'Manual update control must be visible and localized');
@@ -15,9 +15,12 @@ assert(source.includes('SHA-256') || source.includes('校验'), 'UI must explain
 assert(source.includes('Last Known Good') || source.includes('回滚'), 'UI must explain rollback protection');
 assert(source.includes('远程更新组件未就绪'), 'Missing Loader must fail clearly instead of bypassing update chain');
 const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-assert.equal(manifest.latest_version, '0.3.41');
-assert.equal(manifest.release.version, '0.3.41');
+assert.equal(manifest.latest_version, '0.3.42');
+assert.equal(manifest.release.version, '0.3.42');
 assert.equal(manifest.release.size_bytes, Buffer.byteLength(source, 'utf8'));
+assert(manifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
+assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.41')?.size_bytes, 394757);
+assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.41')?.sha256, 'e1aade3ad8c2380c91d0b82da01c687ef1a9fa8c0c2ab5f92a266551873aec7a');
 assert(manifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
 assert(manifest.adoptable_releases.some(x => x.version === '0.3.39'), 'Current v0.3.39 installations must remain adoptable');
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.40')?.size_bytes, 392439);
