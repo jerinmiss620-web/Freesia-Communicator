@@ -4950,10 +4950,16 @@ function contactMessageRows(context) {
     const updateLoader = HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__;
     let updateInfo = null;
     try { updateInfo = updateLoader?.getInfo?.() || null; } catch {}
+    const channelSupported = typeof updateLoader?.setChannel === 'function' && typeof updateLoader?.getInfo === 'function';
     if (updateChannel) {
       if (updateInfo?.channel === 'stable' || updateInfo?.channel === 'test') updateChannel.value = updateInfo.channel;
-      updateChannel.disabled = typeof updateLoader?.setChannel !== 'function' || Boolean(updateInfo?.busy);
+      updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy);
     }
+    const updateButton = entry.querySelector('[data-fm-ext-action="update"]');
+    if (updateButton) updateButton.disabled = !channelSupported || typeof updateLoader?.checkRemote !== 'function' || typeof updateLoader?.loadRemote !== 'function' || Boolean(updateInfo?.busy);
+    setText('update-channel-note', !channelSupported
+      ? 'Remote Loader 未就绪；请确认 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9 已启动。'
+      : updateInfo?.busy ? 'Remote Loader 正在检查或安装更新…' : '当前通道保存在本设备；切换后会重新检查，安装前仍会确认。');
     const fields = entry.querySelector('[data-fm-ext-active-fields]');
     if (fields) fields.hidden = !state.proactive.enabled;
     const snap = extensionSnapshot();
@@ -5076,7 +5082,8 @@ function contactMessageRows(context) {
        '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.59</span></div>' +
       '<label class="fm-ext-row"><span>更新通道</span><select class="text_pole" data-fm-ext-field="update-channel"><option value="stable">Stable · 正式版</option><option value="test">Test · 测试版</option></select></label>' +
       '<button type="button" class="menu_button" data-fm-ext-action="update"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i><span>立即检查更新</span></button>' +
-      '<p>选择 Stable 正式版或 Test 测试版；选择会保存在本设备。切换后 Loader 会重新检查，点击“立即检查更新”可安装所选通道的已校验版本。</p></div>' +
+      '<p>选择 Stable 正式版或 Test 测试版；选择会保存在本设备。切换后 Loader 会重新检查，点击“立即检查更新”可安装所选通道的已校验版本。</p>' +
+      '<p data-fm-ext-status="update-channel-note">正在读取 Remote Loader 状态…</p></div>' +
       '<div class="fm-ext-buttons">' + button('check', '立即检测', 'fa-clock') + button('api', 'API 连接测试', 'fa-plug') + button('export', '导出通讯备份', 'fa-download') + button('import', '导入通讯备份', 'fa-upload') + button('diagnostic', '复制运行诊断', 'fa-stethoscope') + button('help', '使用说明', 'fa-circle-question') + '</div>' +
       '<input type="file" accept=".json,application/json" data-fm-ext-file hidden><p data-fm-ext-status="feedback" role="status"></p><div data-fm-ext-help hidden><p>可拖动悬浮球是通讯侠唯一的窗口入口：启用后显示，点击打开；最小化或关闭窗口后回到悬浮球。此处的「关闭通讯侠」会停用整个功能并隐藏悬浮球，重新启用后恢复。AI 预设管理位于通讯侠窗口的「设置」页面。单独关闭窗口不会停止主动联络；要暂停自动联络，请关闭 Char 主动联络。立即检测会跳过间隔、冷却和每日上限，但仍需启用通讯侠、主动联络及真实时间感知。API 测试会消耗少量额度。备份仅包含当前会话的原始通讯数据，不包含 API 凭证；导入会覆盖当前会话数据。</p></div><p class="fm-ext-credit">Freesia Messenger · 小松鼠 &amp; 小松7</p>' +
       '</div></div></div>';
