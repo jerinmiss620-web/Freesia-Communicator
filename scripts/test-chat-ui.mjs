@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
-const source = await readFile(new URL('../core/v0.3.42/Freesia-Messenger.js', import.meta.url), 'utf8');
-new Script(source, { filename: 'Freesia-Messenger-v0.3.42.js' });
+const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
+const version = manifest.latest_version;
+const source = await readFile(new URL('../' + manifest.release.source_path, import.meta.url), 'utf8');
+new Script(source, { filename: 'Freesia-Messenger-v' + version + '.js' });
 
-assert.match(source, /Freesia Messenger · 通讯侠 · v0\.3\.42/);
-assert(source.includes("version: '0.3.42'"));
+assert(source.includes('Freesia Messenger · 通讯侠 · v' + version));
+assert(source.includes("version: '" + version + "'"));
 assert(!source.includes('fm-message-mini-avatar'), 'Private chat must not render repeated Char initial avatars');
 assert(!source.includes('fm-contact-avatar-small'), 'Private chat header must not render a duplicate initial avatar');
 assert(!source.includes('fm-chat-date-divider'), 'Remove the redundant static chat-history divider');
@@ -19,7 +21,7 @@ assert(source.includes('stream.scrollTop = nextAnchor ?'), 'Reading position res
 assert(source.includes('stream.scrollTop = stream.scrollHeight'), 'Initial/bottom positioning must remain');
 assert(source.includes('data-fm-action="messages-scroll-bottom"'), 'Return-to-bottom control must remain');
 assert(source.includes('data-fm-action="messages-stop"'), 'Stop-generation control must remain');
-assert(source.includes('max-width: 90%') && source.includes('max-width: 92%'), 'Message bubbles must use balanced desktop and mobile widths');
+assert(source.includes('max-width: 90%') && source.includes('max-width: 88%'), 'Message bubbles must use balanced desktop and mobile widths');
 assert(source.includes('line-height: 1.65'), 'Message text line spacing must be comfortable');
 
 function cssRule(selector) {
@@ -58,9 +60,12 @@ assert.match(cssRule('#${ROOT_ID} .fm-statusbar {'), /flex:\s*0 0 30px/);
 assert.match(cssRule('#${ROOT_ID} .fm-phone-footer {'), /flex:\s*0 0 15px/);
 assert.match(cssRule('#${ROOT_ID} .fm-app-topline {'), /min-height:\s*35px/);
 assert.match(cssRule('#${ROOT_ID} .fm-message-chat-header {'), /flex:\s*0 0 35px/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-composer {'), /padding:\s*5px 2px 4px/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-composer {'), /padding:\s*5px 10px 4px/);
 assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /gap:\s*11px/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /padding:\s*10px 8px 14px/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /padding:\s*10px 4px 14px/);
+assert(source.includes('@supports (-webkit-touch-callout: none)'), 'iOS must receive a dedicated overlay-scrollbar inset');
+assert(source.includes('@media (max-width: 821px) and (any-pointer: coarse)'), 'iOS inset must be limited to touch-sized viewports');
+assert.match(source, /fm-message-stream \{ padding: 10px 15px 14px; \}/, 'iOS message stream must restore 15px side insets');
 assert(source.includes('calc(40px + env(safe-area-inset-top, 0px))'), 'Mobile titlebar must include the top safe area');
 assert(source.includes('calc(15px + var(--fm-safe-bottom))'), 'Mobile footer must preserve the bottom safe area');
 assert(source.includes('min-height: 42px; max-height: 112px'), 'Mobile composer must remain comfortable to tap and type in');
