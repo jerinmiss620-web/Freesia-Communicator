@@ -20,6 +20,15 @@ assert(core.includes('min-height:30px;padding:5px 10px;'), 'Contact actions must
 assert(core.includes('font-size:max(var(--fm-font-cn-min),12px);line-height:1.35;'), 'Contact action labels must use compact typography');
 assert(core.includes('data-fm-app="${key}"'), 'Home tiles continue using a single source of truth');
 assert(core.includes('function renderContacts()'), 'Contacts detail page must be included');
+assert(core.includes('function getContactsContext()'), 'Contacts must resolve the active chat independently from single-character messaging');
+assert(core.includes('const info = getContactsContext();'), 'Contacts rendering and extraction must use the contacts-specific context');
+assert(!moduleSource.includes('getMessageContext()'), 'Contacts list and extraction must not be blocked by the single-character message guard');
+assert(core.includes('function renderGroupContactMessagesList(context, groupName)'), 'Group chats must show their independent contact conversations in the Messages app');
+assert(core.includes('if (contactsInfo.ok && contactsInfo.isGroupChat)'), 'Group message lists must route to contact conversations');
+const messageContextStart = core.indexOf('function getMessageContext()');
+const messageContextEnd = core.indexOf('// Build an isolated prompt', messageContextStart);
+const messageContextSource = core.slice(messageContextStart, messageContextEnd);
+assert(messageContextSource.indexOf('const selectedContactId') < messageContextSource.indexOf('if (isGroupChat && !selectedContactId)'), 'Group chats may open an explicitly selected independent contact conversation');
 assert(core.includes('data-fm-action="contact-ai"'), 'AI extraction must require a deliberate user action');
 assert(core.includes('data-fm-contact-source="characterCard"') && core.includes('data-fm-contact-source="chatHistory"'), 'AI extraction must offer explicit source selection');
 assert(core.includes('data-fm-contact-source="memorySummary"') && core.includes('data-fm-contact-source="triggeredWorldInfo"') && core.includes('data-fm-contact-source="manualNotes"'), 'All optional extraction sources must be individually selectable');
@@ -71,8 +80,30 @@ assert(core.includes('class="fm-message-scroll-bottom'), 'Return-to-bottom butto
 
 const storage = { chatMetadata: {}, saveMetadata: async () => {} };
 const sandbox = { CONTACTS_DATA_KEY: 'contacts', CHAT_DATA_KEY: 'legacy', state: { generationEpoch: 0, destroyed: false }, getTavernContext: () => storage, Date, console };
-runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,mergeContactCandidateLists,contactPromptFindings};', sandbox);
+runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,mergeContactCandidateLists,contactPromptFindings,getContactsContext};', sandbox);
 const methods = sandbox.exportsForTest;
+const groupStorage = {
+  chatMetadata: {},
+  groupId: 'simulator-group',
+  groupName: '多人模拟器',
+  name1: 'User',
+  chat: [{ mes: '甲：大家在客厅集合。', name: '甲' }, { mes: '乙：我马上来。', name: '乙' }],
+};
+const groupSandbox = {
+  CONTACTS_DATA_KEY: 'contacts',
+  CHAT_DATA_KEY: 'legacy',
+  state: { generationEpoch: 0, destroyed: false },
+  getTavernContext: () => groupStorage,
+  Date,
+  console,
+};
+runInNewContext(moduleSource + '\n globalThis.exportsForTest = {getContactsContext};', groupSandbox);
+const groupInfo = groupSandbox.exportsForTest.getContactsContext();
+assert.equal(groupInfo.ok, true, 'Contacts must remain available in group/simulator chats');
+assert.equal(groupInfo.isGroupChat, true);
+assert.equal(groupInfo.characterName, '多人模拟器');
+assert.equal(groupInfo.context, groupStorage);
+assert.equal(groupInfo.userName, 'User');
 const sourceDefaults = methods.contactSourceDefaults();
 for (const key of ['characterCard','chatHistory','memorySummary','triggeredWorldInfo','manualNotes']) assert.equal(sourceDefaults[key], false, key + ' must default to unchecked');
 assert.equal(sourceDefaults.chatRange, 'recent');
