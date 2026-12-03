@@ -2,31 +2,23 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.45",
+  "latest_version": "0.3.46",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.45",
-    "source_path": "core/v0.3.45/Freesia-Messenger.js",
-    "source_commit": "d1477f620b6583a68a097f5887fed3910f5f9670",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/d1477f620b6583a68a097f5887fed3910f5f9670/core/v0.3.45/Freesia-Messenger.js",
-    "sha256": "f05dd67cd1d90f6fffc6deb4da83a6cf44633520f5e2150286fbdaae8fa759b0",
-    "size_bytes": 418382,
-    "changelog_path": "core/v0.3.45/CHANGELOG.md"
+    "version": "0.3.46",
+    "source_path": "core/v0.3.46/Freesia-Messenger.js",
+    "source_commit": "a81d254affede8e63084d1db222897c9a64f0f73",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/a81d254affede8e63084d1db222897c9a64f0f73/core/v0.3.46/Freesia-Messenger.js",
+    "sha256": "015ceb51bea8fbf869e33ba4ee85ab8d5a51373158b0c06a9f3d8a2a6d0482de",
+    "size_bytes": 418580,
+    "changelog_path": "core/v0.3.46/CHANGELOG.md"
   },
-  "status": "Test v0.3.45 expands the mobile conversation view to full width, keeps 4px message-stream padding with stable symmetric scrollbar gutters, and sets 10px horizontal composer padding. Stable remains v0.3.38.",
-  "notes": "In Test, mobile conversations use zero outer horizontal padding, a 4px message-stream inset, and 10px composer inset. No contact, message, or conversation data migration is required.",
+  "status": "Test v0.3.46 restores 15px horizontal message-stream insets on iOS touch viewports with overlay scrollbars. Other mobile and desktop layouts retain the 4px stream inset. Stable remains v0.3.38.",
+  "notes": "iOS uses 15px left/right message-stream padding; other devices retain 4px. The outer conversation remains full width and the composer retains 10px side padding.",
   "adoptable_releases": [
-    {
-      "version": "0.3.29",
-      "source_path": "core/v0.3.29/Freesia-Messenger.js",
-      "source_commit": "d83b47781969c1aeda835d7c6fabae1848104fa5",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/d83b47781969c1aeda835d7c6fabae1848104fa5/core/v0.3.29/Freesia-Messenger.js",
-      "sha256": "df812a1e3154d0a22a3a76c6203e55f5910bb4caef855112915eb569d4ab2112",
-      "size_bytes": 379503
-    },
     {
       "version": "0.3.36",
       "source_path": "core/v0.3.36/Freesia-Messenger.js",
@@ -98,6 +90,14 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2d768ffea61eb3f24ff09635d6148bbe21424701/core/v0.3.44/Freesia-Messenger.js",
       "sha256": "c504a8a5e268cdd03a6b3d2ca5db8029e32bc54d94e63aa9d5e649a396d81785",
       "size_bytes": 418348
+    },
+    {
+      "version": "0.3.45",
+      "source_path": "core/v0.3.45/Freesia-Messenger.js",
+      "source_commit": "d1477f620b6583a68a097f5887fed3910f5f9670",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/d1477f620b6583a68a097f5887fed3910f5f9670/core/v0.3.45/Freesia-Messenger.js",
+      "sha256": "f05dd67cd1d90f6fffc6deb4da83a6cf44633520f5e2150286fbdaae8fa759b0",
+      "size_bytes": 418382
     }
   ]
 }
