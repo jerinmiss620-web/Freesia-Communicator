@@ -21,6 +21,26 @@ assert(core.includes('font-size:max(var(--fm-font-cn-min),12px);line-height:1.35
 assert(core.includes('data-fm-app="${key}"'), 'Home tiles continue using a single source of truth');
 assert(core.includes('function renderContacts()'), 'Contacts detail page must be included');
 assert(core.includes('data-fm-action="contact-ai"'), 'AI extraction must require a deliberate user action');
+assert(core.includes('data-fm-contact-source="characterCard"') && core.includes('data-fm-contact-source="chatHistory"'), 'AI extraction must offer explicit source selection');
+assert(core.includes('data-fm-contact-source="memorySummary"') && core.includes('data-fm-contact-source="triggeredWorldInfo"') && core.includes('data-fm-contact-source="manualNotes"'), 'All optional extraction sources must be individually selectable');
+assert(core.includes("contactsSourceDraft: { characterCard: false, chatHistory: false"), 'Every extraction source must default to unchecked');
+assert(core.includes('data-fm-contact-chat-range') && core.includes('最近 30 条消息') && core.includes('完整聊天记录'), 'Chat history must support recent and full-history ranges');
+assert(core.includes('完整历史会每 24 条分段扫描'), 'Full history must be scanned in bounded batches');
+assert(core.includes("const includeStoryContext = contactExtractor ? false : options.includeStoryContext !== false;"), 'Contact extraction must not inherit the default full story context');
+assert(core.includes('const includeCharacterCard = contactExtractor ? !!contactSources.characterCard : includeStoryContext;'), 'Role-card fields must be opt-in');
+assert(core.includes('const includeChatHistory = contactExtractor ? !!contactSources.chatHistory : includeStoryContext;'), 'Chat history must be opt-in');
+assert(core.includes('const includeTriggeredWorldInfo = contactExtractor ? !!contactSources.triggeredWorldInfo : includeStoryContext;'), 'Triggered worldbook lookup must be opt-in');
+assert(core.includes('const includeMemorySummary = contactExtractor ? !!contactSources.memorySummary : includeStoryContext;'), 'Memory summary must be opt-in');
+assert(core.includes("const rawChat = contactExtractor\n      ? (includeChatHistory && Array.isArray(options.chatMessages) ? options.chatMessages : [])"), 'Contact extraction must use only the explicitly supplied chat slice');
+assert(core.includes("const memorySummary = includeMemorySummary ? (context.extensionPrompts?.['1_memory']?.value || '') : '';"), 'Memory must not be read unless selected');
+assert(core.includes('if (includeTriggeredWorldInfo)'), 'Worldbook scanning must not run unless selected');
+assert(core.includes('contactExtractor && contactSources.manualNotes && options.manualNotes'), 'Manual notes must only be sent when selected');
+assert(core.includes('contactExtractor && options.previousContactFindings'), 'Full-history chunks must carry forward only extracted candidate notes');
+assert(core.includes('不使用 Main Prompt、预设、其他扩展提示或未触发世界书'), 'Extraction must explicitly exclude Main Prompt, presets and untriggered worldbooks');
+assert(core.includes('必须同时勾选聊天记录'), 'Triggered worldbooks must require explicit chat-history selection');
+assert(core.includes("state.contactsPage = 'extracting'") && core.includes('正在扫描第 '), 'Long scans must expose progress');
+const moduleBlock = moduleSource.slice(moduleSource.indexOf('function getContactsRecord(')).trim();
+assert(moduleBlock.length > 0 && core.includes(moduleBlock), 'Standalone contacts source must match the implementation bundled into Core');
 assert(core.includes('data-fm-action="contact-adopt"'), 'AI candidates must require manual confirmation');
 assert(core.includes('data-fm-action="contact-start"'), 'Contacts must start a real conversation');
 assert(core.includes("const contactExtractor = options.identityMode === 'contacts-extraction'"));
@@ -45,8 +65,36 @@ assert(core.includes('class="fm-message-scroll-bottom'), 'Return-to-bottom butto
 
 const storage = { chatMetadata: {}, saveMetadata: async () => {} };
 const sandbox = { CONTACTS_DATA_KEY: 'contacts', CHAT_DATA_KEY: 'legacy', state: { generationEpoch: 0, destroyed: false }, getTavernContext: () => storage, Date, console };
-runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord};', sandbox);
+runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,mergeContactCandidateLists,contactPromptFindings};', sandbox);
 const methods = sandbox.exportsForTest;
+const sourceDefaults = methods.contactSourceDefaults();
+for (const key of ['characterCard','chatHistory','memorySummary','triggeredWorldInfo','manualNotes']) assert.equal(sourceDefaults[key], false, key + ' must default to unchecked');
+assert.equal(sourceDefaults.chatRange, 'recent');
+const history = methods.getContactHistoryMessages({ chat: [
+  { mes: 'visible assistant line', name: 'Simulator' },
+  { mes: 'visible user line', is_user: true },
+  { mes: 'system prompt', is_system: true },
+  { mes: 'hidden line', is_hidden: true },
+  { mes: 'deleted line', is_deleted: true },
+  { mes: '   ' },
+] });
+assert.equal(history.length, 2, 'Only visible non-system chat messages may be scanned');
+assert.equal(history[0].name, 'Simulator');
+const manyMessages = Array.from({ length: 50 }, (_, index) => ({ mes: String(index) }));
+const fullBatches = methods.contactHistoryBatches(manyMessages, 'full');
+assert.deepEqual(fullBatches.map(batch => batch.length), [24,24,2], 'Full history must use bounded 24-message batches');
+const recentBatches = methods.contactHistoryBatches(manyMessages, 'recent');
+assert.equal(recentBatches.length, 1);
+assert.equal(recentBatches[0].length, 30);
+assert.equal(recentBatches[0][0].mes, '20');
+const mergedCandidates = methods.mergeContactCandidateLists(
+  [{ name: 'Alpha', identity: '大学同学' }],
+  [{ name: 'Alpha', personality: '外向' }, { name: 'Beta', identity: '同事' }],
+);
+assert.equal(mergedCandidates.length, 2, 'Same-name candidates must merge across batches');
+assert.match(mergedCandidates[0].identity, /大学同学/);
+assert.match(mergedCandidates[0].personality, /外向/);
+assert.equal(methods.contactPromptFindings(mergedCandidates).length, 2);
 assert.equal(methods.getContactsRecord(storage).contacts.length, 0);
 const person = methods.contactCompact({ name: 'Alpha', personality: 'x'.repeat(999), communication: 'y'.repeat(999) });
 assert.equal(person.personality.length, 220);
@@ -61,4 +109,4 @@ assert.equal(storage.chatMetadata.legacy, undefined);
 assert.equal(storage.chatMetadata.contacts.conversations.one.messages.length, 1);
 const two = methods.contactConversation(storage, 'two');
 assert.equal(two.messages.length, 0);
-console.log('PASS: Contacts home navigation, compact profiles, scoped record storage, private chat isolation, AI confirmation and mobile margins');
+console.log('PASS: Contact source opt-in, chat-range batching, candidate merge, compact profiles, scoped storage, private chat isolation and mobile margins');
