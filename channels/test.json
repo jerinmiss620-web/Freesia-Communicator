@@ -2,31 +2,23 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.54",
+  "latest_version": "0.3.55",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.54",
-    "source_path": "core/v0.3.54/Freesia-Messenger.js",
-    "source_commit": "95154491f54c70f5d1f9563a4c5dce13767c4201",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/95154491f54c70f5d1f9563a4c5dce13767c4201/core/v0.3.54/Freesia-Messenger.js",
-    "sha256": "5531c154e7d90613ac68f07d09e9995e714e03fe27dad77dd41390a8ac60beb2",
-    "size_bytes": 445821,
-    "changelog_path": "core/v0.3.54/CHANGELOG.md"
+    "version": "0.3.55",
+    "source_path": "core/v0.3.55/Freesia-Messenger.js",
+    "source_commit": "cdef7c89cafc15e769a86bcac67a549594cf7bf6",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/cdef7c89cafc15e769a86bcac67a549594cf7bf6/core/v0.3.55/Freesia-Messenger.js",
+    "sha256": "f0f61bbe82136940d0ef39037e0091a1ed2b314dddef98cd20f6a723c5f7701d",
+    "size_bytes": 448583,
+    "changelog_path": "core/v0.3.55/CHANGELOG.md"
   },
-  "status": "Test v0.3.54 adds precise inclusive chat-floor range selection to Contacts extraction. Only valid messages from the selected original floor range are sent to AI; long ranges are scanned in 24-message batches. Recent-30 and full-history modes remain unchanged. Stable v0.3.47 is unchanged.",
-  "notes": "Floor numbers follow the original chat array positions starting at 1; hidden, deleted and system messages are omitted without renumbering the remaining messages. The custom range filters only the selected chat-history source. If triggered worldbook is separately selected, trigger matching still runs locally against the full chat and only matched entries are sent. Existing contact records and private conversations are untouched.",
+  "status": "Test v0.3.55 moves the conversation gradient to the full chat page so the header, scroll area and composer share one continuous backdrop. All Freesia Messenger checkboxes now use the same mauve switch appearance; radio controls and existing checked/disabled behavior remain unchanged. Stable v0.3.47 is unchanged.",
+  "notes": "The message stream is transparent and no longer paints a separate gradient. The conversation page owns the existing gradient palette. Custom switches apply only to checkbox inputs inside the Messenger window and its own Tavern extension panel; unrelated Tavern controls are not styled. Existing data, storage keys and chat behavior are unchanged.",
   "adoptable_releases": [
-    {
-      "version": "0.3.41",
-      "source_path": "core/v0.3.41/Freesia-Messenger.js",
-      "source_commit": "ebabdbddad473957f82f2ce9cbe45ceac1d83488",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/ebabdbddad473957f82f2ce9cbe45ceac1d83488/core/v0.3.41/Freesia-Messenger.js",
-      "sha256": "e1aade3ad8c2380c91d0b82da01c687ef1a9fa8c0c2ab5f92a266551873aec7a",
-      "size_bytes": 394757
-    },
     {
       "version": "0.3.42",
       "source_path": "core/v0.3.42/Freesia-Messenger.js",
@@ -98,6 +90,14 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/baa5bfae38255431331c4855f8d252030b53ab0f/core/v0.3.53/Freesia-Messenger.js",
       "sha256": "be773db153e6a03b332a45e3bc7f5622fea1e3a8fb741b2be159841d407a8110",
       "size_bytes": 441782
+    },
+    {
+      "version": "0.3.54",
+      "source_path": "core/v0.3.54/Freesia-Messenger.js",
+      "source_commit": "95154491f54c70f5d1f9563a4c5dce13767c4201",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/95154491f54c70f5d1f9563a4c5dce13767c4201/core/v0.3.54/Freesia-Messenger.js",
+      "sha256": "5531c154e7d90613ac68f07d09e9995e714e03fe27dad77dd41390a8ac60beb2",
+      "size_bytes": 445821
     }
   ]
 }
