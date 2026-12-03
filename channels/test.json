@@ -2,31 +2,23 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.43",
+  "latest_version": "0.3.44",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.43",
-    "source_path": "core/v0.3.43/Freesia-Messenger.js",
-    "source_commit": "6c9fa3800823f907e03ec51c10b717b82d0e98de",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/6c9fa3800823f907e03ec51c10b717b82d0e98de/core/v0.3.43/Freesia-Messenger.js",
-    "sha256": "cbebb3055726e8d6698ea4a87ecfbe27859992354562030c20524af79551bc1c",
-    "size_bytes": 418267,
-    "changelog_path": "core/v0.3.43/CHANGELOG.md"
+    "version": "0.3.44",
+    "source_path": "core/v0.3.44/Freesia-Messenger.js",
+    "source_commit": "2d768ffea61eb3f24ff09635d6148bbe21424701",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2d768ffea61eb3f24ff09635d6148bbe21424701/core/v0.3.44/Freesia-Messenger.js",
+    "sha256": "c504a8a5e268cdd03a6b3d2ca5db8029e32bc54d94e63aa9d5e649a396d81785",
+    "size_bytes": 418348,
+    "changelog_path": "core/v0.3.44/CHANGELOG.md"
   },
-  "status": "Test v0.3.43 adds Contacts as a standalone home app, AI extraction with confirmation, independent per-contact conversations, and tighter mobile bubble margins. Stable remains v0.3.38.",
-  "notes": "In Test, open Contacts from phone Home. Extract people only on demand; review candidates before saving. Existing character messages remain unchanged.",
+  "status": "Test v0.3.44 refines the Contacts home copy and uses compact action buttons. Contact extraction, profile data, and private conversation behavior are unchanged. Stable remains v0.3.38.",
+  "notes": "In Test, Messages now describes its own conversation list without repeating the Contacts app name. Contacts actions are shorter and smaller. No profile or message data migration is required.",
   "adoptable_releases": [
-    {
-      "version": "0.3.27",
-      "source_path": "core/v0.3.27/Freesia-Messenger.js",
-      "source_commit": "06a9482e508d955d1212e836fe5eedbb18b566b7",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/06a9482e508d955d1212e836fe5eedbb18b566b7/core/v0.3.27/Freesia-Messenger.js",
-      "sha256": "c9052740da1186883be6da439e033b47a6b2c942a2fd7c5179cac2f86cdee1b3",
-      "size_bytes": 379256
-    },
     {
       "version": "0.3.28",
       "source_path": "core/v0.3.28/Freesia-Messenger.js",
@@ -98,6 +90,14 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/c3eb833889b51df0fce77b507d87bab399055710/core/v0.3.42/Freesia-Messenger.js",
       "sha256": "74cd7aadedc054dfe569075ca843df493ca71c55b61f510fcf0c77ba8daba366",
       "size_bytes": 395411
+    },
+    {
+      "version": "0.3.43",
+      "source_path": "core/v0.3.43/Freesia-Messenger.js",
+      "source_commit": "6c9fa3800823f907e03ec51c10b717b82d0e98de",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/6c9fa3800823f907e03ec51c10b717b82d0e98de/core/v0.3.43/Freesia-Messenger.js",
+      "sha256": "cbebb3055726e8d6698ea4a87ecfbe27859992354562030c20524af79551bc1c",
+      "size_bytes": 418267
     }
   ]
 }
