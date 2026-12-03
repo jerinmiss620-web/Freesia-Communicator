@@ -20,20 +20,20 @@
   "notes": "Contacts can open in group chats and simulator conversations. Users may explicitly select chat history, memory summary, matched worldbook entries or manual notes; character-card extraction is enabled only when a valid character index and card-field API are available. Group-chat contact conversations remain isolated per contact and are not written into the group chat transcript. No unselected sources or full Main Prompt are sent.",
   "adoptable_releases": [
     {
-      "version": "0.3.43",
-      "source_path": "core/v0.3.43/Freesia-Messenger.js",
-      "source_commit": "6c9fa3800823f907e03ec51c10b717b82d0e98de",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/6c9fa3800823f907e03ec51c10b717b82d0e98de/core/v0.3.43/Freesia-Messenger.js",
-      "sha256": "cbebb3055726e8d6698ea4a87ecfbe27859992354562030c20524af79551bc1c",
-      "size_bytes": 418267
+      "version": "0.3.41",
+      "source_path": "core/v0.3.41/Freesia-Messenger.js",
+      "source_commit": "ebabdbddad473957f82f2ce9cbe45ceac1d83488",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/ebabdbddad473957f82f2ce9cbe45ceac1d83488/core/v0.3.41/Freesia-Messenger.js",
+      "sha256": "e1aade3ad8c2380c91d0b82da01c687ef1a9fa8c0c2ab5f92a266551873aec7a",
+      "size_bytes": 394757
     },
     {
-      "version": "0.3.44",
-      "source_path": "core/v0.3.44/Freesia-Messenger.js",
-      "source_commit": "2d768ffea61eb3f24ff09635d6148bbe21424701",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2d768ffea61eb3f24ff09635d6148bbe21424701/core/v0.3.44/Freesia-Messenger.js",
-      "sha256": "c504a8a5e268cdd03a6b3d2ca5db8029e32bc54d94e63aa9d5e649a396d81785",
-      "size_bytes": 418348
+      "version": "0.3.42",
+      "source_path": "core/v0.3.42/Freesia-Messenger.js",
+      "source_commit": "c3eb833889b51df0fce77b507d87bab399055710",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/c3eb833889b51df0fce77b507d87bab399055710/core/v0.3.42/Freesia-Messenger.js",
+      "sha256": "74cd7aadedc054dfe569075ca843df493ca71c55b61f510fcf0c77ba8daba366",
+      "size_bytes": 395411
     },
     {
       "version": "0.3.45",
