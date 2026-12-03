@@ -18,6 +18,8 @@ const manifest = JSON.parse(await readFile(new URL('../channels/test.json', impo
 assert.equal(manifest.latest_version, '0.3.41');
 assert.equal(manifest.release.version, '0.3.41');
 assert.equal(manifest.release.size_bytes, Buffer.byteLength(source, 'utf8'));
+assert(manifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
+assert(manifest.adoptable_releases.some(x => x.version === '0.3.39'), 'Current v0.3.39 installations must remain adoptable');
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.40')?.size_bytes, 392439);
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 assert.equal(stable.latest_version, '0.3.38', 'Stable must remain unchanged');
