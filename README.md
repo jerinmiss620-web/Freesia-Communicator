@@ -2,7 +2,7 @@
 
 SillyTavern / Tavern Helper 的独立通讯面板。
 
-## 当前正式版本：Core v0.3.47
+## 当前正式版本：Core v0.3.56
 
 ### 两种安装方式
 
@@ -11,14 +11,14 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 #### 方式 A：Permanent Bootstrap（推荐用于远程更新）
 
 - 导入 [Permanent Bootstrap 1.0.8 Stable](install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json) 并启用。
-- 单入口更新链：Bootstrap 1.0.8 → Remote Loader 0.1.9 → Core 0.3.47。
+- 单入口更新链：Bootstrap 1.0.8 → Remote Loader 0.1.9 → Core 0.3.56。
 - 用户只需管理 Bootstrap；不需要另外导入或启用 Loader。
 - Bootstrap 先检查远程 Loader；已验证缓存只作为离线回退，并保留上一版本以便恢复。
 - 自动更新可在通讯侠现有扩展设置中关闭；手动更新仍保留确认流程。
 
 #### 方式 B：GitHub 静态 ES Module 引入
 
-- 首次安装导入 [GitHub ESM Import JSON v0.3.47](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.47.json) 一次。
+- 首次安装导入 [GitHub ESM Import JSON v0.3.56](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.56.json) 一次。
 - 酒馆助手 JSON 只保留一条静态 `import`，不内嵌通讯侠本体。
 - 已安装该入口的用户无需重复导入；后续更新 `core/current/Freesia-Messenger-ESM.js` 后刷新酒馆即可。
 
@@ -32,18 +32,21 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 |---|---|
 | [Permanent Bootstrap 1.0.8](install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json) | 单入口远程更新安装包 |
 | [当前正式本体](core/current/Freesia-Messenger-ESM.js) | GitHub ESM 入口加载的完整源码 |
-| [v0.3.47 版本快照](core/v0.3.47/Freesia-Messenger.js) | 不可变正式版本 |
-| [v0.3.47 更新记录](core/v0.3.47/CHANGELOG.md) | 联系人、独立通讯、私聊与移动端界面优化 |
-| [v0.3.47 发布清单](core/v0.3.47/release.json) | 固定源码 Commit、SHA-256 和字节长度 |
-| [v0.3.47 ESM 导入入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.47.json) | GitHub 静态 import 包 |
+| [v0.3.56 版本快照](core/v0.3.56/Freesia-Messenger.js) | 不可变正式版本 |
+| [v0.3.56 更新记录](core/v0.3.56/CHANGELOG.md) | 联系人、独立通讯、私聊与移动端界面优化 |
+| [v0.3.56 发布清单](core/v0.3.56/release.json) | 固定源码 Commit、SHA-256 和字节长度 |
+| [v0.3.56 ESM 导入入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.56.json) | GitHub 静态 import 包 |
 | [Bootstrap 1.0.8 更新说明](bootstrap/CHANGELOG-1.0.8.md) | 远程更新链迁移修复 |
 
-## Core v0.3.47 新增与整合
+## Core v0.3.56 新增与整合
 
 ### 联系人与独立通讯
 
 - 首页新增「联系人」，与消息、动态等应用并列。
 - 支持手动添加联系人，以及用户主动触发的 AI 人物提取；只提取通讯侠所需的精简资料，不重复保存整份角色卡。
+- AI 提取前由用户明确选择角色卡、当前聊天记录、记忆摘要、当前聊天实际触发的世界书或手动资料；未勾选的来源不会进入 AI 请求。
+- 聊天记录支持最近 30 条、完整历史分段扫描及指定原始楼层闭区间；隐藏、删除和系统消息不会改变原始楼层编号。
+- 支持多人、模拟器与群聊上下文；群聊联系人拥有独立私聊列表和数据容器，不写入群聊正文。
 - 联系人资料包含姓名、身份、性格、关系、沟通风格及特殊限制；支持单人卡、多人/群聊与模拟器卡，用户可自行选择角色卡、聊天记录、记忆摘要、触发的世界书或手动资料作为提取来源。
 - 每位联系人拥有独立私聊记录，不覆盖原角色聊天记录。
 - 联系人回复以当前联系人作为唯一发言身份，同时读取原角色卡、触发的世界书与近期剧情上下文。
@@ -55,6 +58,8 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - 真实时间感知可将设备本地日期和时间同步到通讯记录。
 - 增加独立通讯记忆，支持手动与可选自动总结；自动总结默认关闭，并保留原始通讯记录。
 - 保留消息编辑、复制、重新生成、删除、发送与停止生成等操作。
+- 夜间 User 气泡渐变降低对比；聊天页渐变背景覆盖整个会话容器，顶栏、消息流和输入栏共享连续底色。
+- 通讯侠窗口及其酒馆助手扩展面板中的复选框统一为藕紫色圆角开关；radio 保留原生样式。
 
 ### 移动端界面
 
@@ -68,12 +73,12 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - Permanent Bootstrap 与 GitHub ESM Import 是两种独立安装方式，不应同时启用。
 - 切换安装方式时停用旧入口即可；不要为更新通讯侠清除酒馆站点数据。
 - 只使用一份 Permanent Bootstrap；不要再单独启用 Remote Loader。
-- Stable 更新链使用 `main`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.52。
+- Stable 更新链使用 `main`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.57。
 - Test 通道的手动更新按钮只存在于 Test Core，不进入 Stable；Stable ESM 入口保持原有静态导入机制。
 
 ## 验证边界
 
-- Stable Core v0.3.47 保留原 GitHub ESM Import 脚本 ID、静态导入 URL、业务存储键与通讯记录数据结构。
+- Stable Core v0.3.56 保留原 GitHub ESM Import 脚本 ID、静态导入 URL、业务存储键与通讯记录数据结构。
 - Permanent Bootstrap 1.0.8、Remote Loader 0.1.9 的安装契约与已安装字节不变。
 - 代码完整性、SHA-256、UTF-8 字节长度、JavaScript 语法、联系人隔离和聊天界面回归由发布工作流检查。
 - 自动化检查不替代 ST / TT 与 iOS 实机验证；不同宿主版本及设备仍建议按实际环境回归。

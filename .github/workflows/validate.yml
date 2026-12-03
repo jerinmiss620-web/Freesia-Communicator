@@ -44,7 +44,12 @@ jobs:
               && [[ "$BODY" == *"function dismissMessageRetryNotice(messageId)"* ]] \
               && [[ "$BODY" == *"message.retryNoticeDismissed = true"* ]] \
               && [[ "$BODY" == *"fm-message-retry-dismiss svg { display: block;"* ]] \
-              && [[ "$BODY" == *"stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;"* ]]
+              && [[ "$BODY" == *"stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;"* ]] \
+              && [[ "$BODY" == *'fm-messages-view.fm-messages-conversation { background: linear-gradient(145deg,'* ]] \
+              && [[ "$BODY" == *'fm-message-stream { scrollbar-gutter: stable both-edges;'* ]] \
+              && [[ "$BODY" == *'background: transparent; }'* ]] \
+              && [[ "$BODY" == *'input[type="checkbox"]:checked'* ]] \
+              && [[ "$BODY" == *'#${EXTENSION_ID} .fm-ext-check input[type="checkbox"]'* ]]
           }
 
           BODY="$(curl -fsSL --connect-timeout 5 --max-time 15 "$CDN_URL" || true)"
