@@ -2,22 +2,22 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.52",
+  "latest_version": "0.3.53",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.52",
-    "source_path": "core/v0.3.52/Freesia-Messenger.js",
-    "source_commit": "2e4bac32a0724d0967f0343bd409444e74e01475",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2e4bac32a0724d0967f0343bd409444e74e01475/core/v0.3.52/Freesia-Messenger.js",
-    "sha256": "7aeb07207e3b2ac68457103dce4edea9f7f2101d0f40e94e893a424e54429085",
-    "size_bytes": 441784,
-    "changelog_path": "core/v0.3.52/CHANGELOG.md"
+    "version": "0.3.53",
+    "source_path": "core/v0.3.53/Freesia-Messenger.js",
+    "source_commit": "baa5bfae38255431331c4855f8d252030b53ab0f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/baa5bfae38255431331c4855f8d252030b53ab0f/core/v0.3.53/Freesia-Messenger.js",
+    "sha256": "be773db153e6a03b332a45e3bc7f5622fea1e3a8fb741b2be159841d407a8110",
+    "size_bytes": 441782,
+    "changelog_path": "core/v0.3.53/CHANGELOG.md"
   },
-  "status": "Test v0.3.52 adds multi-person, simulator and group-chat contact support. The Contacts app and AI extraction use a contacts-specific chat context; group chats also show their independent contact conversations. Stable v0.3.47 remains unchanged.",
-  "notes": "Contacts can open in group chats and simulator conversations. Users may explicitly select chat history, memory summary, matched worldbook entries or manual notes; character-card extraction is enabled only when a valid character index and card-field API are available. Group-chat contact conversations remain isolated per contact and are not written into the group chat transcript. No unselected sources or full Main Prompt are sent.",
+  "status": "Test v0.3.53 fixes the Contacts list and AI candidate pages failing to render because of a block-scoped disabled-attribute helper. Existing per-chat contact records and v0.3.52 simulator/group-chat support are preserved; Stable v0.3.47 is unchanged.",
+  "notes": "Contacts records remain stored in the current Tavern chat metadata under the existing freesia_messenger_contacts_v1 key. This release changes only renderer helper scope; it does not reset, migrate, or overwrite saved contacts. Runtime regression tests render saved contacts, the empty state, AI candidates and source selection.",
   "adoptable_releases": [
     {
       "version": "0.3.41",
@@ -90,6 +90,22 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/1b37afc8466866e5129d012941b39031f8f39fbf/core/v0.3.51/Freesia-Messenger.js",
       "sha256": "353ad362349b56071574283e374088ba69cdc6afa7129a35a208a94dd3f8623f",
       "size_bytes": 438366
+    },
+    {
+      "version": "0.3.52",
+      "source_path": "core/v0.3.52/Freesia-Messenger.js",
+      "source_commit": "2e4bac32a0724d0967f0343bd409444e74e01475",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2e4bac32a0724d0967f0343bd409444e74e01475/core/v0.3.52/Freesia-Messenger.js",
+      "sha256": "7aeb07207e3b2ac68457103dce4edea9f7f2101d0f40e94e893a424e54429085",
+      "size_bytes": 441784
+    },
+    {
+      "version": "0.3.53",
+      "source_path": "core/v0.3.53/Freesia-Messenger.js",
+      "source_commit": "baa5bfae38255431331c4855f8d252030b53ab0f",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/baa5bfae38255431331c4855f8d252030b53ab0f/core/v0.3.53/Freesia-Messenger.js",
+      "sha256": "be773db153e6a03b332a45e3bc7f5622fea1e3a8fb741b2be159841d407a8110",
+      "size_bytes": 441782
     }
   ]
 }
