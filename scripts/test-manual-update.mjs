@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
-const source = await readFile(new URL('../core/v0.3.42/Freesia-Messenger.js', import.meta.url), 'utf8');
-new Script(source, { filename: 'Freesia-Messenger-v0.3.42.js' });
-assert.match(source, /Freesia Messenger · 通讯侠 · v0\.3\.42/);
+const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
+const source = await readFile(new URL('../' + manifest.release.source_path, import.meta.url), 'utf8');
+new Script(source, { filename: 'Freesia-Messenger-' + manifest.latest_version + '.js' });
+assert(source.includes('Freesia Messenger · 通讯侠 · v' + manifest.latest_version));
 assert(source.includes('data-fm-ext-action="update"'), 'Extension panel must expose manual update action');
 assert(source.includes('立即检查更新'), 'Manual update control must be visible and localized');
 assert(source.includes('HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__'), 'Manual update must use the existing Remote Loader');
@@ -14,9 +15,8 @@ assert(source.includes('info?.lastStatus?.message'), 'Manual update must surface
 assert(source.includes('SHA-256') || source.includes('校验'), 'UI must explain verified update behavior');
 assert(source.includes('Last Known Good') || source.includes('回滚'), 'UI must explain rollback protection');
 assert(source.includes('远程更新组件未就绪'), 'Missing Loader must fail clearly instead of bypassing update chain');
-const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-assert.equal(manifest.latest_version, '0.3.42');
-assert.equal(manifest.release.version, '0.3.42');
+assert.equal(manifest.latest_version, '0.3.43');
+assert.equal(manifest.release.version, manifest.latest_version);
 assert.equal(manifest.release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert(manifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.41')?.size_bytes, 394757);
