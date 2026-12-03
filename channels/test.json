@@ -2,31 +2,23 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.48",
+  "latest_version": "0.3.49",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.48",
-    "source_path": "core/v0.3.48/Freesia-Messenger.js",
-    "source_commit": "95367d1205860ca4510fadd66670b99d602810d8",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/95367d1205860ca4510fadd66670b99d602810d8/core/v0.3.48/Freesia-Messenger.js",
-    "sha256": "824594b4f0616f03740449c74610f8a2014514d83ef5b3349a7a2bcdb12fc87b",
-    "size_bytes": 418580,
-    "changelog_path": "core/v0.3.48/CHANGELOG.md"
+    "version": "0.3.49",
+    "source_path": "core/v0.3.49/Freesia-Messenger.js",
+    "source_commit": "f2b57e8592b59e63d0e9c50e4ede241c819ec0d1",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/f2b57e8592b59e63d0e9c50e4ede241c819ec0d1/core/v0.3.49/Freesia-Messenger.js",
+    "sha256": "f653f2f843173411b6f9de8b11f1d7f62c20e51c63e2ed98494a44e637456ce1",
+    "size_bytes": 418743,
+    "changelog_path": "core/v0.3.49/CHANGELOG.md"
   },
-  "status": "Test v0.3.48 aligns with Stable v0.3.47, including the 8px top / 15px horizontal composer inset. Test-only manual update controls remain available in the Test channel.",
-  "notes": "Composer padding is 8px 15px 4px. Message stream remains 4px on ordinary devices and 15px on iOS touch viewports. Stable ESM source omits Test-only update controls.",
+  "status": "Test v0.3.49 previews a slightly more distinct, low-saturation gradient behind Char message bubbles. The Char bubble color, flat borderless style, dark mode, data and chat behavior remain unchanged.",
+  "notes": "Only .fm-message-stream receives a subtle pale pink-lavender-apricot gradient in light mode. Dark mode keeps var(--fm-panel). Stable v0.3.47 is unchanged.",
   "adoptable_releases": [
-    {
-      "version": "0.3.38",
-      "source_path": "core/v0.3.38/Freesia-Messenger.js",
-      "source_commit": "876440158c79ecc8fb2d77e0bfd66f4872af8d7c",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/876440158c79ecc8fb2d77e0bfd66f4872af8d7c/core/v0.3.38/Freesia-Messenger.js",
-      "sha256": "5baf91681107b2a1f189345e9b7b647dcaaae26f8ccb2728caa2970b17690071",
-      "size_bytes": 374286
-    },
     {
       "version": "0.3.39",
       "source_path": "core/v0.3.39/Freesia-Messenger.js",
@@ -98,6 +90,14 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/65bd5e4d2b1ad5a59e6b57d3cd21b49a21d414ee/core/v0.3.47/Freesia-Messenger.js",
       "sha256": "37eec9cc3de1464d64c8d14faedaa6a71e463c9eb83b2f3e735d9ef5d4806b50",
       "size_bytes": 416262
+    },
+    {
+      "version": "0.3.48",
+      "source_path": "core/v0.3.48/Freesia-Messenger.js",
+      "source_commit": "95367d1205860ca4510fadd66670b99d602810d8",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/95367d1205860ca4510fadd66670b99d602810d8/core/v0.3.48/Freesia-Messenger.js",
+      "sha256": "824594b4f0616f03740449c74610f8a2014514d83ef5b3349a7a2bcdb12fc87b",
+      "size_bytes": 418580
     }
   ]
 }
