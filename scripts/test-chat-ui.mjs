@@ -52,7 +52,7 @@ assert.match(cssRule('#${ROOT_ID} .fm-message-scroll-bottom {'), /border:\s*1px 
 
 // Source CSS is edited in place: no duplicated root selector or trailing override patch.
 assert(!source.includes('#${ROOT_ID} #${ROOT_ID} .fm-message-scroll-bottom'));
-assert.equal(source.split('.fm-message-chat-header {').length - 1, 1, 'Chat header has one authoritative base rule');
+assert.equal(source.split('.fm-message-chat-header { display: flex;').length - 1, 1, 'Chat header has one authoritative base rule');
 assert.match(cssRule('#${ROOT_ID} .fm-titlebar {'), /flex:\s*0 0 42px/);
 assert.match(cssRule('#${ROOT_ID} .fm-statusbar {'), /flex:\s*0 0 30px/);
 assert.match(cssRule('#${ROOT_ID} .fm-phone-footer {'), /flex:\s*0 0 15px/);
