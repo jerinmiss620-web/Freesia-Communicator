@@ -68,7 +68,7 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - Permanent Bootstrap 与 GitHub ESM Import 是两种独立安装方式，不应同时启用。
 - 切换安装方式时停用旧入口即可；不要为更新通讯侠清除酒馆站点数据。
 - 只使用一份 Permanent Bootstrap；不要再单独启用 Remote Loader。
-- Stable 更新链使用 `main`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.49。
+- Stable 更新链使用 `main`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.50。
 - Test 通道的手动更新按钮只存在于 Test Core，不进入 Stable；Stable ESM 入口保持原有静态导入机制。
 
 ## 验证边界
