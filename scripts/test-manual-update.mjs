@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 const source = await readFile(new URL('../core/v0.3.42/Freesia-Messenger.js', import.meta.url), 'utf8');
 new Script(source, { filename: 'Freesia-Messenger-v0.3.42.js' });
-assert.match(source, /Freesia Messenger · 通讯侠 · v0\.3\.41/);
+assert.match(source, /Freesia Messenger · 通讯侠 · v0\.3\.42/);
 assert(source.includes('data-fm-ext-action="update"'), 'Extension panel must expose manual update action');
 assert(source.includes('立即检查更新'), 'Manual update control must be visible and localized');
 assert(source.includes('HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__'), 'Manual update must use the existing Remote Loader');
