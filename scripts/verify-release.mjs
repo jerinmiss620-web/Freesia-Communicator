@@ -4,9 +4,9 @@ import { Script } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const EXPECTED_ID = '6ba49b66-ace8-4db4-acbd-292b6dde4ced';
-const EXPECTED_VERSION = '0.3.38';
-const EXPECTED_SHA256 = '5baf91681107b2a1f189345e9b7b647dcaaae26f8ccb2728caa2970b17690071';
-const EXPECTED_SIZE_BYTES = 374286;
+const EXPECTED_VERSION = '0.3.47';
+const EXPECTED_SHA256 = '37eec9cc3de1464d64c8d14faedaa6a71e463c9eb83b2f3e735d9ef5d4806b50';
+const EXPECTED_SIZE_BYTES = 416262;
 const EXPECTED_IMPORT_URL = 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/core/current/Freesia-Messenger-ESM.js';
 const EXPECTED_IMPORT = "import '" + EXPECTED_IMPORT_URL + "'";
 
@@ -17,11 +17,11 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const sourcePath = 'core/v0.3.38/Freesia-Messenger.js';
+const sourcePath = 'core/v0.3.47/Freesia-Messenger.js';
 const currentPath = 'core/current/Freesia-Messenger-ESM.js';
-const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.38.json';
-const previousPath = 'core/v0.3.37/Freesia-Messenger.js';
-const manifestPath = 'core/v0.3.38/release.json';
+const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.47.json';
+const previousPath = 'core/v0.3.38/Freesia-Messenger.js';
+const manifestPath = 'core/v0.3.47/release.json';
 
 const [source, current, previous, packageText, manifestText] = await Promise.all([
   readText(sourcePath),
@@ -38,8 +38,8 @@ assert(manifest.version === EXPECTED_VERSION, 'Release manifest version must mat
 assert(manifest.channel === 'stable-esm-import', 'Release manifest must identify the Stable ESM-import channel');
 assert(manifest.source_path === sourcePath, 'Release manifest source path must match');
 assert(manifest.current_path === currentPath, 'Release manifest current alias path must match');
-assert(manifest.source_commit === '876440158c79ecc8fb2d77e0bfd66f4872af8d7c', 'Release manifest must pin the immutable source commit');
-assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/876440158c79ecc8fb2d77e0bfd66f4872af8d7c/core/v0.3.38/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
+assert(manifest.source_commit === '65bd5e4d2b1ad5a59e6b57d3cd21b49a21d414ee', 'Release manifest must pin the immutable source commit');
+assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/65bd5e4d2b1ad5a59e6b57d3cd21b49a21d414ee/core/v0.3.47/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
 assert(manifest.sha256 === EXPECTED_SHA256, 'Release manifest SHA-256 must match');
 assert(manifest.size_bytes === EXPECTED_SIZE_BYTES, 'Release manifest byte length must match');
 assert(manifest.import_package_path === packagePath, 'Release manifest must point to the ESM import package');
@@ -73,6 +73,7 @@ assert(source.includes("const compact = state.mobileWindowSize === '90';"), 'Mob
 assert(source.includes('bounds.width * (compact ? 0.9 : 1)'), 'Mobile width must preserve full-screen / 90% sizing');
 assert(source.includes('bounds.height * (compact ? 0.9 : 1)'), 'Mobile height must preserve full-screen / 90% sizing');
 assert(source.includes("width: width + 'px'"), 'Mobile frame width must use the Visual Viewport width, scaled by the mobile size preference');
+assert(source.includes('padding: 8px 15px 4px;'), 'Stable composer must use the approved 8px / 15px / 4px inset');
 assert(source.includes('messages-retry-dismiss') && source.includes('retryNoticeDismissed'), 'Retry notice must be dismissible and persist its state');
 assert(source.includes('data-fm-action="messages-retry-dismiss"'), 'Retry notice must render a close button');
 assert(source.includes("else if (action === 'messages-retry-dismiss') dismissMessageRetryNotice("), 'Retry close action must be handled');
