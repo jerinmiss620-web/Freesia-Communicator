@@ -4,43 +4,54 @@
 
 | Item | Value |
 |---|---|
-| Current Core | **v0.3.56** |
-| Release branch | `main` |
-| Immutable source | `core/v0.3.56/Freesia-Messenger.js` |
-| Current alias | `core/current/Freesia-Messenger-ESM.js` |
-| Tavern Helper entry | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.56.json` |
-| Original script ID | `6ba49b66-ace8-4db4-acbd-292b6dde4ced` |
-| Immutable source commit | `d22c6698fb906a415a03f9810bc08e14c55918d2` |
-| Source SHA-256 | `50713543997604e91c3ede727cfab4df8839a1662908582009b026343465b7cf` |
-| UTF-8 byte length | `446266` |
+| Current Stable Core | **v0.3.58** |
+| Current Test Core | **v0.3.59** |
+| Remote Loader | **v0.1.9** |
+| Permanent Bootstrap | **1.0.8** |
+| Immutable Stable source | `core/v0.3.58/Freesia-Messenger.js` |
+| Immutable Test source | `core/v0.3.59/Freesia-Messenger.js` |
+| Current ESM alias | `core/current/Freesia-Messenger-ESM.js` |
+| Stable importer | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json` |
+| Original ESM script ID | `6ba49b66-ace8-4db4-acbd-292b6dde4ced` |
+| Immutable source commit | `b70c4f494471e1a078b2589b6522cec56c6ee4b8` |
+| Stable SHA-256 | `ce4a51ecc5e9edee809cbfc2de4477a2c2b8d474d766a012d7694e4c0b194e94` |
+| Test SHA-256 | `aa4394d58f611a201b4b58693981f27eb7b50bd5883dc3096142308d65fa2c1f` |
+| UTF-8 byte length (each source) | `454338` |
+
+## Update-channel behavior
+
+- The folded 「软件更新」 section exposes a Stable / Test selector on both Stable v0.3.58 and Test v0.3.59.
+- The selector reads the active channel from Remote Loader `getInfo()` and switches through `setChannel()`; the preference is stored separately in each Tavern host's localStorage.
+- Switching channel triggers a remote manifest check. The 「立即检查更新」 action can manually check and install the selected channel through the existing Remote Loader.
+- Switching from a newer Test version to an older Stable version requires the Loader's explicit channel-switch confirmation; source SHA-256 validation and Last Known Good / Previous rollback remain in force.
+- Manual update remains available on older Loaders that implement `checkRemote()`, `getInfo()`, and `loadRemote()`, even if they do not yet implement `setChannel()`. In that case only the selector is disabled and the panel asks for Remote Loader 0.1.9.
+- A static ESM-only installation without Permanent Bootstrap / Remote Loader displays the selector as unavailable; it does not bypass the verified update chain.
+- Test v0.3.59 keeps the ten-entry adoptable-release cap and retains TT v0.3.52, Stable v0.3.58, previous Test v0.3.57, and pinned legacy v0.3.41 / v0.3.42 records.
 
 ## Repository-side validation
 
-- The current ESM alias must be byte-for-byte identical to the immutable v0.3.56 source.
-- The release manifest pins the immutable source commit, raw URL, SHA-256 and UTF-8 byte length.
-- Core API version, visible labels and startup log must all report v0.3.56.
-- The importer preserves the original script ID and contains exactly one static ES Module import to the existing ESM alias.
-- The Stable Core contains no Test-only Remote Loader / Permanent Bootstrap update UI or runtime dependency.
-- The conversation page owns the full backdrop gradient; the scrollable message stream is transparent.
-- Checkbox switches are scoped to the Messenger phone UI and its own extension-panel controls. Radio inputs retain native appearance; extension styles do not target unrelated Tavern inputs.
-- The existing retry-notice close action, message behavior, mobile safe areas, and chat scroll restoration remain intact.
-- Business storage keys are compared with the previous Stable Core v0.3.47.
-- Test Core v0.3.57 remains ahead of Stable v0.3.56 and retains its Test-only manual update control. Stable and Test snapshots are independently pinned.
-- Permanent Bootstrap 1.0.8 and Remote Loader 0.1.9 source files, install packages, and IDs are unchanged.
-- CI checks JavaScript syntax, chat UI and contact regressions, update-manifest integrity, immutable source hashes, and the actual CDN response.
+- The current ESM alias must be byte-for-byte identical to the immutable Stable v0.3.58 source.
+- Both release manifests pin immutable source URLs, Commit IDs, SHA-256 values and UTF-8 byte lengths.
+- Core API versions, visible labels and startup logs must match their respective release manifests.
+- The Stable importer preserves the original script ID and contains exactly one static ES Module import to the existing ESM alias.
+- Both channel snapshots expose the same channel selector, manual update control and Loader-state status; the Stable / Test difference is the immutable Core version marker.
+- Loader state listeners are removed when the Core instance is destroyed.
+- Existing business storage keys, chat metadata, contacts and private-chat data remain compatible with the previous Stable baseline.
+- Permanent Bootstrap 1.0.8, Remote Loader 0.1.9 source files, install package contents and IDs are unchanged.
+- CI checks JavaScript syntax, contacts and chat regressions, Stable ESM alias integrity, channel selection, old-Loader manual-update fallback, both manifest hashes, adoptable-release limits and the actual Stable CDN response.
 
 ## CDN delivery
 
-The main-branch release workflow purges jsDelivr when needed and checks the actual `testingcf.jsdelivr.net` response for the expected Core version, retry-dismiss control, conversation-page gradient and checkbox-switch styles. Repository merge alone is not proof of CDN delivery; the Stable release is considered delivered only after this workflow passes.
+The main-branch release workflow purges jsDelivr when needed and checks the actual `testingcf.jsdelivr.net` response for the expected Core version and the established chat UI controls. Repository merge alone is not proof of CDN delivery; the Stable release is considered delivered only after the post-merge workflow passes.
 
 ## Device validation status
 
 Repository and CDN checks are not a substitute for testing in the actual Tavern environment. Confirm on ST / TT and iOS where available:
 
-- The top bar, message list and composer share one continuous gradient without a scroll-area seam.
-- Checkbox switches render and toggle correctly in the Messenger window and extension panel.
-- Radio controls remain unchanged.
-- Contact source selection, inclusive floor-range extraction, and group / simulator contact isolation still work.
+- Stable / Test selector shows the saved channel on each host.
+- Switching to Test checks Test v0.3.59; switching to Stable checks Stable v0.3.58.
+- Manual update still works if the Loader is present but channel-switch support is absent.
+- The selected channel persists after refreshing or restarting the Tavern host.
 - Existing private conversations and saved contact data remain available.
 
 Do not describe device checks as passed until they have been performed.
