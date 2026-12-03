@@ -65,7 +65,7 @@ assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /gap:\s*11px/);
 assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /padding:\s*10px 4px 14px/);
 assert(source.includes('@supports (-webkit-touch-callout: none)'), 'iOS must receive a dedicated overlay-scrollbar inset');
 assert(source.includes('@media (max-width: 821px) and (any-pointer: coarse)'), 'iOS inset must be limited to touch-sized viewports');
-assert.match(source, /fm-message-stream \\{ padding: 10px 15px 14px; \\}/, 'iOS message stream must restore 15px side insets');
+assert.match(source, /fm-message-stream \{ padding: 10px 15px 14px; \}/, 'iOS message stream must restore 15px side insets');
 assert(source.includes('calc(40px + env(safe-area-inset-top, 0px))'), 'Mobile titlebar must include the top safe area');
 assert(source.includes('calc(15px + var(--fm-safe-bottom))'), 'Mobile footer must preserve the bottom safe area');
 assert(source.includes('min-height: 42px; max-height: 112px'), 'Mobile composer must remain comfortable to tap and type in');
