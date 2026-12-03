@@ -33,8 +33,12 @@ assert(core.includes('data-fm-action="contact-ai"'), 'AI extraction must require
 assert(core.includes('data-fm-contact-source="characterCard"') && core.includes('data-fm-contact-source="chatHistory"'), 'AI extraction must offer explicit source selection');
 assert(core.includes('data-fm-contact-source="memorySummary"') && core.includes('data-fm-contact-source="triggeredWorldInfo"') && core.includes('data-fm-contact-source="manualNotes"'), 'All optional extraction sources must be individually selectable');
 assert(core.includes("contactsSourceDraft: { characterCard: false, chatHistory: false"), 'Every extraction source must default to unchecked');
-assert(core.includes('data-fm-contact-chat-range') && core.includes('最近 30 条消息') && core.includes('完整聊天记录'), 'Chat history must support recent and full-history ranges');
-assert(core.includes('完整历史会每 24 条分段扫描'), 'Full history must be scanned in bounded batches');
+assert(core.includes('data-fm-contact-chat-range') && core.includes('最近 30 条消息') && core.includes('完整聊天记录') && core.includes('指定楼层范围'), 'Chat history must support recent, full and selected floor ranges');
+assert(core.includes('data-fm-contact-floor-start') && core.includes('data-fm-contact-floor-end'), 'Selected floor range must expose start and end inputs');
+assert(core.includes('contactHistoryBatches(availableMessages, chatRange, draft.chatFloorStart, draft.chatFloorEnd)'), 'Extraction must batch only messages selected by the requested floor range');
+assert(core.includes("target.matches?.('[data-fm-contact-chat-range]')"), 'Changing the range selector must reveal or hide the floor inputs');
+assert(core.includes("'【第 ' + item.floor + ' 楼】\\n'"), 'Chat history prompts must retain original floor numbers');
+assert(core.includes('本次聊天证据仅来自第 '), 'The extraction prompt must explicitly constrain conclusions to the selected floors');
 assert(core.includes("const includeStoryContext = contactExtractor ? false : options.includeStoryContext !== false;"), 'Contact extraction must not inherit the default full story context');
 assert(core.includes('const includeCharacterCard = contactExtractor ? !!contactSources.characterCard : includeStoryContext;'), 'Role-card fields must be opt-in');
 assert(core.includes('const includeChatHistory = contactExtractor ? !!contactSources.chatHistory : includeStoryContext;'), 'Chat history must be opt-in');
@@ -80,7 +84,7 @@ assert(core.includes('class="fm-message-scroll-bottom'), 'Return-to-bottom butto
 
 const storage = { chatMetadata: {}, saveMetadata: async () => {} };
 const sandbox = { CONTACTS_DATA_KEY: 'contacts', CHAT_DATA_KEY: 'legacy', state: { generationEpoch: 0, destroyed: false }, getTavernContext: () => storage, Date, console };
-runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,mergeContactCandidateLists,contactPromptFindings,getContactsContext};', sandbox);
+runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,mergeContactCandidateLists,contactPromptFindings,getContactsContext,extractContactCandidates};', sandbox);
 const methods = sandbox.exportsForTest;
 const groupStorage = {
   chatMetadata: {},
@@ -175,11 +179,22 @@ assert.doesNotThrow(() => renderContactsForTest(), 'AI candidate page must rende
 assert.match(renderDetail.innerHTML, /待确认人物/, 'AI candidates must be displayed');
 
 renderSandbox.state.contactsPage = 'sources';
-assert.doesNotThrow(() => renderContactsForTest(), 'Source selection page must remain renderable');
+renderStorage.chat = Array.from({ length: 80 }, (_, index) => ({ mes: 'floor ' + (index + 1), name: 'Simulator' }));
+renderSandbox.state.contactsSourceDraft = {
+  characterCard: false, chatHistory: true, chatRange: 'range',
+  chatFloorStart: 31, chatFloorEnd: 65,
+  memorySummary: false, triggeredWorldInfo: false, manualNotes: false, manualText: '',
+};
+assert.doesNotThrow(() => renderContactsForTest(), 'Source selection page must render the custom floor-range controls');
+assert.match(renderDetail.innerHTML, /指定楼层范围/, 'The range selector must offer a custom floor range');
+assert.match(renderDetail.innerHTML, /data-fm-contact-floor-start[^>]*value="31"/, 'The start-floor input must preserve its draft');
+assert.match(renderDetail.innerHTML, /data-fm-contact-floor-end[^>]*value="65"/, 'The end-floor input must preserve its draft');
 
 const sourceDefaults = methods.contactSourceDefaults();
 for (const key of ['characterCard','chatHistory','memorySummary','triggeredWorldInfo','manualNotes']) assert.equal(sourceDefaults[key], false, key + ' must default to unchecked');
 assert.equal(sourceDefaults.chatRange, 'recent');
+assert.equal(sourceDefaults.chatFloorStart, '');
+assert.equal(sourceDefaults.chatFloorEnd, '');
 const history = methods.getContactHistoryMessages({ chat: [
   { mes: 'visible assistant line', name: 'Simulator' },
   { mes: 'visible user line', is_user: true },
@@ -190,13 +205,20 @@ const history = methods.getContactHistoryMessages({ chat: [
 ] });
 assert.equal(history.length, 2, 'Only visible non-system chat messages may be scanned');
 assert.equal(history[0].name, 'Simulator');
-const manyMessages = Array.from({ length: 50 }, (_, index) => ({ mes: String(index) }));
+assert.deepEqual(Array.from(history, item => item.floor), [1, 2], 'Original floor numbers must survive filtering hidden, deleted and system messages');
+const manyMessages = Array.from({ length: 50 }, (_, index) => ({ floor: index + 1, mes: String(index) }));
 const fullBatches = methods.contactHistoryBatches(manyMessages, 'full');
 assert.deepEqual(Array.from(fullBatches, batch => batch.length), [24,24,2], 'Full history must use bounded 24-message batches');
 const recentBatches = methods.contactHistoryBatches(manyMessages, 'recent');
 assert.equal(recentBatches.length, 1);
 assert.equal(recentBatches[0].length, 30);
 assert.equal(recentBatches[0][0].mes, '20');
+const rangeBatches = methods.contactHistoryBatches(manyMessages, 'range', 10, 40);
+assert.deepEqual(Array.from(rangeBatches, batch => batch.length), [24, 7], 'A selected range longer than 24 messages must be chunked safely');
+assert.equal(rangeBatches[0][0].floor, 10, 'The selected range must include its starting floor');
+assert.equal(rangeBatches[1][6].floor, 40, 'The selected range must include its ending floor');
+assert.equal(methods.contactHistoryBatches(manyMessages, 'range', 40, 10).length, 0, 'Reversed floor ranges must be rejected');
+assert.equal(methods.contactHistoryBatches(manyMessages, 'range', 60, 70).length, 0, 'Ranges with no matching floors must return no batches');
 const mergedCandidates = methods.mergeContactCandidateLists(
   [{ name: 'Alpha', identity: '大学同学' }],
   [{ name: 'Alpha', personality: '外向' }, { name: 'Beta', identity: '同事' }],
@@ -206,6 +228,64 @@ assert.match(mergedCandidates[0].identity, /大学同学/);
 assert.match(mergedCandidates[0].personality, /外向/);
 assert.equal(methods.contactPromptFindings(mergedCandidates).length, 2);
 assert.equal(methods.getContactsRecord(storage).contacts.length, 0);
+
+// Run the real extraction path and verify that only the explicitly selected
+// original chat floors are passed to the AI generator.
+const sentBatches = [];
+const rangeContext = {
+  chatMetadata: { contacts: { version: 1, contacts: [], conversations: {} } },
+  groupId: 'simulator-group',
+  groupName: '多人模拟器',
+  name1: 'User',
+  chat: Array.from({ length: 80 }, (_, index) => ({ mes: 'simulator line ' + (index + 1), name: 'Simulator' })),
+  generateRaw: async () => '',
+};
+const rangeDetail = { classList: { remove() {} }, innerHTML: '' };
+const rangeView = { classList: { remove() {} }, querySelector() { return null; } };
+const rangeControls = {
+  '[data-fm-contact-source="characterCard"]': { checked: false },
+  '[data-fm-contact-source="chatHistory"]': { checked: true },
+  '[data-fm-contact-source="memorySummary"]': { checked: false },
+  '[data-fm-contact-source="triggeredWorldInfo"]': { checked: false },
+  '[data-fm-contact-source="manualNotes"]': { checked: false },
+  '[data-fm-contact-chat-range]': { value: 'range' },
+  '[data-fm-contact-floor-start]': { value: '31' },
+  '[data-fm-contact-floor-end]': { value: '40' },
+  '[data-fm-contact-manual-notes]': { value: '' },
+};
+const rangeRoot = {
+  classList: { remove() {} },
+  querySelector(selector) {
+    if (selector === '[data-fm-view="app"]') return rangeView;
+    if (selector === '[data-fm-app-detail]') return rangeDetail;
+    return rangeControls[selector] || null;
+  },
+};
+const rangeState = {
+  generationEpoch: 0, destroyed: false, currentApp: 'contacts',
+  contactsPage: 'sources', contactsExtracting: false, contactsError: '',
+  contactsCandidates: [], contactsSourceDraft: {}, contactsExtractionProgress: '',
+  contactsSelectedId: null, root: rangeRoot,
+};
+const rangeSandbox = {
+  CONTACTS_DATA_KEY: 'contacts', CHAT_DATA_KEY: 'legacy', state: rangeState,
+  getTavernContext: () => rangeContext,
+  extensionBusy: () => false,
+  generateMessengerContent: async (_info, _task, options) => {
+    sentBatches.push(options.chatMessages);
+    return '{"contacts":[]}';
+  },
+  escapeHtml: value => String(value ?? ''),
+  displayHtml: value => String(value ?? ''),
+  getInitial: value => String(value || '').slice(0, 1),
+  ICONS: { sparkle: '*' }, Date, console,
+};
+runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {extractContactCandidates};', rangeSandbox);
+await rangeSandbox.exportsForTest.extractContactCandidates();
+assert.equal(sentBatches.length, 1, 'A ten-floor selection should require one AI call');
+assert.deepEqual(Array.from(sentBatches[0], item => item.floor), [31,32,33,34,35,36,37,38,39,40], 'AI must receive only the selected floors, including both endpoints');
+assert.equal(rangeState.contactsPage, 'candidates', 'A successful selected-range extraction must finish normally');
+
 const person = methods.contactCompact({ name: 'Alpha', personality: 'x'.repeat(999), communication: 'y'.repeat(999) });
 assert.equal(person.personality.length, 220);
 assert.equal(person.communication.length, 280);
