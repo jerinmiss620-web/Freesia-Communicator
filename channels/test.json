@@ -20,30 +20,6 @@
   "notes": "In the Communicator extension drawer, use Software Update > Check for updates. This calls the existing Remote Loader using the selected channel and retains SHA-256, byte-length, confirmation and rollback safeguards.",
   "adoptable_releases": [
     {
-      "version": "0.3.22",
-      "source_path": "core/v0.3.22/Freesia-Messenger.js",
-      "source_commit": "e8e6f62490f786486d0a44fabd8feea870fc8c8f",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/e8e6f62490f786486d0a44fabd8feea870fc8c8f/core/v0.3.22/Freesia-Messenger.js",
-      "sha256": "26ad53fee07b9ec4af978360e80092394c706327943d71abefdfd8e141824b83",
-      "size_bytes": 358090
-    },
-    {
-      "version": "0.3.23",
-      "source_path": "core/v0.3.23/Freesia-Messenger.js",
-      "source_commit": "e3cc46939636be527515cee2e7bb69cb7c66f58e",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/e3cc46939636be527515cee2e7bb69cb7c66f58e/core/v0.3.23/Freesia-Messenger.js",
-      "sha256": "6da4e21c0d11c5ab7e3e69478f101356653fb5d3b932e029df5f6f0ed02e2447",
-      "size_bytes": 363224
-    },
-    {
-      "version": "0.3.24",
-      "source_path": "core/v0.3.24/Freesia-Messenger.js",
-      "source_commit": "8dd4e2ab278abcc0003a47cf17660b13f4e7d24d",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/8dd4e2ab278abcc0003a47cf17660b13f4e7d24d/core/v0.3.24/Freesia-Messenger.js",
-      "sha256": "667ed4f4e5ee84c1399686be7f405bd7cf8fde152fdb3b65f87391573b924003",
-      "size_bytes": 365247
-    },
-    {
       "version": "0.3.25",
       "source_path": "core/v0.3.25/Freesia-Messenger.js",
       "source_commit": "fb00c089766a9b9bf589c36a6942d1dc2ccaedf8",
