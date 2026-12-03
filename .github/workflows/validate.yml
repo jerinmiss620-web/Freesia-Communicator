@@ -29,18 +29,10 @@ jobs:
       - name: Verify manifests, hashes, lengths and syntax
         run: node scripts/verify-release.mjs
 
-      - name: Purge and verify jsDelivr Stable Core
+      - name: Verify and refresh jsDelivr Stable Core on every main push
         if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' }}
         shell: bash
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            CHANGED_PATHS="$(jq -r '.head_commit.modified[]?, .head_commit.added[]?, .head_commit.removed[]?' "$GITHUB_EVENT_PATH")"
-            if ! grep -Fxq "core/current/Freesia-Messenger-ESM.js" <<<"$CHANGED_PATHS"; then
-              echo "No Core source change in this commit; skip CDN purge."
-              exit 0
-            fi
-          fi
-
           EXPECTED_VERSION="$(grep -m1 -oE 'v[0-9]+[.][0-9]+[.][0-9]+' core/current/Freesia-Messenger-ESM.js)"
           test -n "$EXPECTED_VERSION"
           CDN_URL="https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/core/current/Freesia-Messenger-ESM.js"
