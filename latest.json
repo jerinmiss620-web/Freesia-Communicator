@@ -1,13 +1,13 @@
 {
-  "latest_version": "0.3.56",
+  "latest_version": "0.3.58",
   "minimum_loader_version": "0.1.9",
   "release": {
-    "version": "0.3.56",
-    "source_path": "core/v0.3.56/Freesia-Messenger.js",
-    "source_commit": "d22c6698fb906a415a03f9810bc08e14c55918d2",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/d22c6698fb906a415a03f9810bc08e14c55918d2/core/v0.3.56/Freesia-Messenger.js",
-    "sha256": "50713543997604e91c3ede727cfab4df8839a1662908582009b026343465b7cf",
-    "size_bytes": 446266
+    "version": "0.3.58",
+    "source_path": "core/v0.3.58/Freesia-Messenger.js",
+    "source_commit": "b70c4f494471e1a078b2589b6522cec56c6ee4b8",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/b70c4f494471e1a078b2589b6522cec56c6ee4b8/core/v0.3.58/Freesia-Messenger.js",
+    "sha256": "ce4a51ecc5e9edee809cbfc2de4477a2c2b8d474d766a012d7694e4c0b194e94",
+    "size_bytes": 454338
   },
   "schema_version": 1,
   "project": "Freesia Messenger",

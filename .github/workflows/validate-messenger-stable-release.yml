@@ -30,12 +30,15 @@ on:
       - 'core/v0.3.55/**'
       - 'core/v0.3.56/**'
       - 'core/v0.3.57/**'
+      - 'core/v0.3.58/**'
+      - 'core/v0.3.59/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.38.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.47.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.56.json'
+      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json'
+      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json'
       - 'README.md'
       - 'bootstrap/README.md'
       - 'VALIDATION.md'
@@ -71,12 +74,15 @@ on:
       - 'core/v0.3.55/**'
       - 'core/v0.3.56/**'
       - 'core/v0.3.57/**'
+      - 'core/v0.3.58/**'
+      - 'core/v0.3.59/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.38.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.47.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.56.json'
+      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json'
+      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json'
       - 'README.md'
       - 'bootstrap/README.md'
       - 'VALIDATION.md'
@@ -115,12 +121,20 @@ jobs:
           node --check core/v0.3.53/Freesia-Messenger.js
           node --check core/v0.3.54/Freesia-Messenger.js
           node --check core/v0.3.55/Freesia-Messenger.js
-          node --check core/v0.3.56/Freesia-Messenger.js
+          node --check core/v0.3.58/Freesia-Messenger.js
           node --check core/v0.3.57/Freesia-Messenger.js
+          node --check core/v0.3.58/Freesia-Messenger.js
+          node --check core/v0.3.59/Freesia-Messenger.js
           node --check scripts/test-contacts.mjs
           node --check core/current/Freesia-Messenger-ESM.js
+          node --check scripts/verify-release.mjs
+          node --check scripts/test-manual-update.mjs
       - name: Contacts runtime regression tests
         run: node scripts/test-contacts.mjs
+      - name: Stable / Test channel selector and update fallback
+        run: node scripts/test-manual-update.mjs
+      - name: Stable ESM release integrity
+        run: node scripts/verify-release.mjs
       - name: Stable release integrity and migration contracts
         run: |
           node <<'NODE'
@@ -138,17 +152,17 @@ jobs:
           const loader = fs.readFileSync(loaderPath, 'utf8');
           const loaderManifest = JSON.parse(fs.readFileSync('loader/latest.json', 'utf8'));
           const loaderRelease = JSON.parse(fs.readFileSync('loader/runtime/v0.1.9/release.json', 'utf8'));
-          const corePath = 'core/v0.3.56/Freesia-Messenger.js';
+          const corePath = 'core/v0.3.58/Freesia-Messenger.js';
           const core = fs.readFileSync(corePath, 'utf8');
           const coreManifest = JSON.parse(fs.readFileSync('latest.json', 'utf8'));
-          const coreRelease = JSON.parse(fs.readFileSync('core/v0.3.56/release.json', 'utf8'));
+          const coreRelease = JSON.parse(fs.readFileSync('core/v0.3.58/release.json', 'utf8'));
           const testManifest = JSON.parse(fs.readFileSync('channels/test.json', 'utf8'));
           assert.match(testManifest.release.source_path, /^core\/v[0-9]+\.[0-9]+\.[0-9]+\/Freesia-Messenger\.js$/);
           const testCorePath = testManifest.release.source_path;
           const testCore = fs.readFileSync(testCorePath, 'utf8');
           const testRelease = JSON.parse(fs.readFileSync(testCorePath.replace(/Freesia-Messenger\.js$/, 'release.json'), 'utf8'));
           const current = fs.readFileSync('core/current/Freesia-Messenger-ESM.js', 'utf8');
-          const esmPkg = JSON.parse(fs.readFileSync('install/Freesia-Messenger-GitHub-ESM-Import-v0.3.56.json', 'utf8'));
+          const esmPkg = JSON.parse(fs.readFileSync('install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json', 'utf8'));
           const oldEsm = JSON.parse(fs.readFileSync('install/Freesia-Messenger-GitHub-ESM-Import-v0.3.38.json', 'utf8'));
           const sha = value => crypto.createHash('sha256').update(value, 'utf8').digest('hex');
           const bytes = value => Buffer.byteLength(value, 'utf8');
@@ -183,7 +197,7 @@ jobs:
           assert.match(loader, /main\/latest\.json/);
           assert.match(loader, /main\/channels\/test\.json/);
           assert.doesNotMatch(loader, /test-bootstrap-toast-cleanup/);
-          assert.equal(coreManifest.latest_version, '0.3.56');
+          assert.equal(coreManifest.latest_version, '0.3.58');
           assert.equal(coreManifest.schema_version, 1);
           assert.equal(coreManifest.project, 'Freesia Messenger');
           assert.equal(coreManifest.channel, 'stable');
@@ -193,14 +207,14 @@ jobs:
           assert.equal(coreManifest.release.source_url, repo + coreManifest.release.source_commit + '/' + corePath);
           assert.equal(coreManifest.release.sha256, sha(core));
           assert.equal(coreManifest.release.size_bytes, bytes(core));
-          assert.equal(coreRelease.version, '0.3.56');
+          assert.equal(coreRelease.version, '0.3.58');
           assert.equal(coreRelease.source_commit, coreManifest.release.source_commit);
           assert.equal(coreRelease.sha256, coreManifest.release.sha256);
           assert.equal(coreRelease.size_bytes, coreManifest.release.size_bytes);
           assert.equal(current, core, 'Current ESM source must match the immutable Core snapshot');
           assert.equal(testManifest.channel, 'test');
-          assert.equal(testManifest.latest_version, '0.3.57');
-          assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.56'), 'New Stable Core must remain adoptable from the Test channel');
+          assert.equal(testManifest.latest_version, '0.3.59');
+          assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.58'), 'New Stable Core must remain adoptable from the Test channel');
           assert.equal(testManifest.release.channel, 'test');
           assert.equal(testManifest.release.version, testManifest.latest_version);
           assert.equal(testRelease.channel, 'test');
@@ -214,7 +228,7 @@ jobs:
           assert.equal(testManifest.release.size_bytes, bytes(testCore));
           assert.ok(testCore.includes("version: '" + testManifest.latest_version + "'"));
           assert.ok(testCore.includes('通讯侠 v' + testManifest.latest_version + ' 已启动'));
-          assert.ok(testManifest.latest_version.localeCompare(coreManifest.latest_version, undefined, { numeric: true }) >= 0, 'Test channel must not be older than Stable');
+          assert.ok(testManifest.latest_version.localeCompare(coreManifest.latest_version, undefined, { numeric: true }) > 0, 'Test channel must not be older than Stable');
           assert.equal(esmPkg.id, oldEsm.id, 'ESM import script ID must be preserved');
           assert.match(esmPkg.content, /core\/current\/Freesia-Messenger-ESM\.js/);
           assert.match(fs.readFileSync('README.md', 'utf8'), /Permanent Bootstrap 1\.0\.8 Stable/);
@@ -223,6 +237,14 @@ jobs:
           assert.ok(core.includes('fm-messages-view.fm-messages-conversation { background: linear-gradient(145deg,'));
           assert.ok(core.includes('input[type="checkbox"]:checked'));
           assert.ok(core.includes('.fm-ext-check input[type="checkbox"]'));
-          assert.doesNotMatch(core, /Remote Loader|Permanent Bootstrap|远程更新|立即检查更新/);
-          console.log('Stable Bootstrap 1.0.8 / Loader 0.1.9 / Core 0.3.56 and independent Test v0.3.57 channel integrity checks passed.');
+          assert.ok(core.includes('data-fm-ext-field="update-channel"'));
+          assert.ok(core.includes("loader.setChannel(nextChannel)"));
+          assert.ok(core.includes('await loader.checkRemote()'));
+          assert.ok(core.includes('await loader.loadRemote()'));
+          assert.ok(core.includes("const manualUpdateSupported = typeof updateLoader?.checkRemote === 'function'"));
+          assert.ok(core.includes('updateButton.disabled = !manualUpdateSupported || Boolean(updateInfo?.busy)'));
+          assert.ok(core.includes('updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy)'));
+          assert.ok(testCore.includes('data-fm-ext-field="update-channel"'));
+          assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.52'), 'TT v0.3.52 must remain adoptable');
+          console.log('Stable Bootstrap 1.0.8 / Loader 0.1.9 / Core 0.3.58 and Test v0.3.59 channel-selector integrity checks passed.');
           NODE

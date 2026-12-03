@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // Freesia Messenger · 通讯侠 · v0.3.56
+  // Freesia Messenger · 通讯侠 · v0.3.58
   // Independent floating phone shell for JS-Slash-Runner.
 
   const SCRIPT_WIN = window;
@@ -87,6 +87,7 @@
     themeTimer: null,
     toastTimer: null,
     extensionEntry: null,
+    loaderStateHandler: null,
     mountObserver: null,
     clockTimer: null,
     currentApp: null,
@@ -443,7 +444,7 @@
               <div class="fm-home-note">
                 <span class="fm-note-icon">${ICONS.sparkle}</span>
                 <span class="fm-note-copy"><strong>让故事在消息之外继续发生</strong><small>YOUR STORY, BEYOND THE CHAT</small></span>
-                <span class="fm-note-version">MESSENGER 0.3.56</span>
+                <span class="fm-note-version">MESSENGER 0.3.58</span>
               </div>
             </section>
             <section class="fm-app-view" data-fm-view="app" hidden>
@@ -4945,6 +4946,29 @@ function contactMessageRows(context) {
     });
     const mobileSize = entry.querySelector('[data-fm-ext-field="mobile-size"]');
     if (mobileSize) mobileSize.value = state.mobileWindowSize;
+    const updateChannel = entry.querySelector('[data-fm-ext-field="update-channel"]');
+    const updateLoader = HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__;
+    let updateInfo = null;
+    try { updateInfo = updateLoader?.getInfo?.() || null; } catch {}
+    const channelSupported = typeof updateLoader?.setChannel === 'function' && typeof updateLoader?.getInfo === 'function';
+    const manualUpdateSupported = typeof updateLoader?.checkRemote === 'function' &&
+      typeof updateLoader?.getInfo === 'function' && typeof updateLoader?.loadRemote === 'function';
+    if (updateChannel) {
+      if (updateInfo?.channel === 'stable' || updateInfo?.channel === 'test') updateChannel.value = updateInfo.channel;
+      updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy);
+    }
+    const updateButton = entry.querySelector('[data-fm-ext-action="update"]');
+    if (updateButton) updateButton.disabled = !manualUpdateSupported || Boolean(updateInfo?.busy);
+    const channelLabel = updateInfo?.channel === 'test' ? 'Test' : 'Stable';
+    const candidateLabel = updateInfo?.availableVersion && updateInfo.availableVersion !== updateInfo.currentVersion
+      ? '已发现 v' + updateInfo.availableVersion + '，点击立即检查更新安装。'
+      : updateInfo?.checkedAt ? '已检查当前通道，暂无可安装的新版本。' : '等待首次检查。';
+    setText('update-channel-note', !manualUpdateSupported
+      ? 'Remote Loader 未就绪；请确认 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9 已启动。'
+      : !channelSupported
+        ? '当前 Loader 支持手动更新，但不支持通道切换；请刷新页面以更新 Remote Loader 至 0.1.9。'
+        : updateInfo?.busy ? 'Remote Loader 正在检查或安装更新…'
+          : '当前：' + channelLabel + ' 通道。' + candidateLabel);
     const fields = entry.querySelector('[data-fm-ext-active-fields]');
     if (fields) fields.hidden = !state.proactive.enabled;
     const snap = extensionSnapshot();
@@ -4978,8 +5002,11 @@ function contactMessageRows(context) {
     const snap = extensionSnapshot();
     const ctx = snap.info.context;
     const win = state.windowController;
+    const loader = HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__;
+    let loaderInfo = null;
+    try { loaderInfo = loader?.getInfo?.() || null; } catch {}
     return [
-      '通讯侠 v0.3.56 运行诊断',
+      '通讯侠 v0.3.58 运行诊断',
       '时间：' + new Date().toLocaleString(),
       '环境：' + HOST_WIN.navigator.userAgent,
       '窗口控制器：' + (win ? '已创建' : '未创建'),
@@ -4995,6 +5022,10 @@ function contactMessageRows(context) {
       '上次检测：' + snap.last,
       '下次检测：' + snap.next,
       '今日发信：' + snap.count,
+      'Remote Loader：' + (loader?.version ? 'v' + loader.version : '未启动'),
+      '更新通道：' + (loaderInfo?.channel === 'test' ? 'Test' : loaderInfo?.channel === 'stable' ? 'Stable' : '未知'),
+      '远程版本：' + (loaderInfo?.availableVersion ? 'v' + loaderInfo.availableVersion : '未读取'),
+      '更新状态：' + (loaderInfo?.lastStatus?.message || '无'),
       '生成任务：' + (extensionBusy() ? '忙碌' : '空闲'),
       '页面可见：' + (!HOST_DOC.hidden),
     ].join('\n');
@@ -5058,13 +5089,17 @@ function contactMessageRows(context) {
     const select = (key, label) => '<label class="fm-ext-row"><span>' + label + '</span><select class="text_pole" data-fm-ext-field="' + key + '">' + proactiveFieldOptions[key].map(v => '<option value="' + v + '">' + (v === 0 ? '不限' : v + (key === 'limit' ? ' 轮' : ' 分钟')) + '</option>').join('') + '</select></label>';
     const status = (key, label) => '<div class="fm-ext-row"><span>' + label + '</span><span data-fm-ext-status="' + key + '">—</span></div>';
     entry.innerHTML = '<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>通讯侠 · Freesia Messenger</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><div class="fm-extension-content">' +
-      '<div class="fm-ext-row"><small>v0.3.56 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
+      '<div class="fm-ext-row"><small>v0.3.58 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
       '<div class="fm-ext-primary">' + button('toggle-enabled', state.enabled ? '关闭通讯侠' : '启用通讯侠', state.enabled ? 'fa-power-off' : 'fa-play') + '</div>' +
       '<b>快捷设置</b><div class="fm-ext-checks">' + check('time', '真实时间感知') + check('active', 'Char 主动联络') + check('sync', '通讯记录同步正文') + '</div>' +
       '<div class="fm-ext-section" data-fm-ext-active-fields>' + select('interval', '检测间隔') + select('cooldown', '发信冷却') + select('limit', '每日联络上限') + check('notify', '主动消息通知') + '</div>' +
       '<div class="fm-ext-section"><b>窗口显示</b><label class="fm-ext-row"><span>移动端窗口尺寸</span><select class="text_pole" data-fm-ext-field="mobile-size"><option value="full">全屏（100%）</option><option value="90">90%（留白）</option></select></label><p>仅影响移动端窗口，PC 端窗口保持原样。</p></div>' +
       '<div class="fm-ext-section"><b>通讯状态</b>' + status('name', '当前联络对象') + status('last', '上次检测') + status('next', '下次检测') + status('latest', '上次主动联络') + status('count', '今日联络轮数') + '<p data-fm-ext-status="result" role="status"></p></div>' +
-
+       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.58</span></div>' +
+      '<label class="fm-ext-row"><span>更新通道</span><select class="text_pole" data-fm-ext-field="update-channel"><option value="stable">Stable · 正式版</option><option value="test">Test · 测试版</option></select></label>' +
+      '<button type="button" class="menu_button" data-fm-ext-action="update"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i><span>立即检查更新</span></button>' +
+      '<p>选择 Stable 正式版或 Test 测试版；选择会保存在本设备。切换后 Loader 会重新检查，点击“立即检查更新”可安装所选通道的已校验版本。</p>' +
+      '<p data-fm-ext-status="update-channel-note">正在读取 Remote Loader 状态…</p></div>' +
       '<div class="fm-ext-buttons">' + button('check', '立即检测', 'fa-clock') + button('api', 'API 连接测试', 'fa-plug') + button('export', '导出通讯备份', 'fa-download') + button('import', '导入通讯备份', 'fa-upload') + button('diagnostic', '复制运行诊断', 'fa-stethoscope') + button('help', '使用说明', 'fa-circle-question') + '</div>' +
       '<input type="file" accept=".json,application/json" data-fm-ext-file hidden><p data-fm-ext-status="feedback" role="status"></p><div data-fm-ext-help hidden><p>可拖动悬浮球是通讯侠唯一的窗口入口：启用后显示，点击打开；最小化或关闭窗口后回到悬浮球。此处的「关闭通讯侠」会停用整个功能并隐藏悬浮球，重新启用后恢复。AI 预设管理位于通讯侠窗口的「设置」页面。单独关闭窗口不会停止主动联络；要暂停自动联络，请关闭 Char 主动联络。立即检测会跳过间隔、冷却和每日上限，但仍需启用通讯侠、主动联络及真实时间感知。API 测试会消耗少量额度。备份仅包含当前会话的原始通讯数据，不包含 API 凭证；导入会覆盖当前会话数据。</p></div><p class="fm-ext-credit">Freesia Messenger · 小松鼠 &amp; 小松7</p>' +
       '</div></div></div>';
@@ -5081,6 +5116,44 @@ function contactMessageRows(context) {
       else if (key === 'active') toggleProactive();
       else if (key === 'sync') togglePhoneStorySync();
       else if (key === 'mobile-size') setMobileWindowSize(target.value);
+      else if (key === 'update-channel') {
+        const loader = HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__;
+        const nextChannel = target.value === 'test' ? 'test' : 'stable';
+        let currentChannel = 'stable';
+        try { if (loader?.getInfo?.()?.channel === 'test') currentChannel = 'test'; } catch {}
+        if (!loader || typeof loader.setChannel !== 'function' || typeof loader.getInfo !== 'function') {
+          extensionNotice('当前 Remote Loader 不支持通道切换。请确认 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9 已正常运行。');
+          target.value = currentChannel;
+        } else if (nextChannel === currentChannel) {
+          extensionNotice('当前已经使用 ' + (nextChannel === 'test' ? 'Test 测试版' : 'Stable 正式版') + ' 通道。');
+        } else {
+          try {
+            const changed = loader.setChannel(nextChannel);
+            const actualChannel = loader.getInfo()?.channel === 'test' ? 'test' : 'stable';
+            target.value = actualChannel;
+            if (changed && actualChannel === nextChannel) {
+              extensionNotice('已切换到 ' + (nextChannel === 'test' ? 'Test 测试版' : 'Stable 正式版') + ' 通道，正在重新检查版本。');
+              void loader.checkRemote().then(() => {
+                const checked = loader.getInfo();
+                if (checked?.availableVersion && checked.availableVersion !== checked.currentVersion) {
+                  extensionNotice('已校验 ' + (nextChannel === 'test' ? 'Test' : 'Stable') + ' 通道 v' + checked.availableVersion + '；点击“立即检查更新”安装。');
+                } else {
+                  extensionNotice(checked?.lastStatus?.message || '通道检查完成，没有需要安装的新版本。');
+                }
+                syncExtensionControls();
+              }).catch(error => {
+                extensionNotice('通道已切换，但检查失败：' + String(error?.message || error));
+                syncExtensionControls();
+              });
+            } else {
+              extensionNotice('通道未切换：可能已取消确认，或 Remote Loader 正忙。');
+            }
+          } catch (error) {
+            target.value = currentChannel;
+            extensionNotice('切换更新通道失败：' + String(error?.message || error));
+          }
+        }
+      }
       else if (key === 'notify') setProactiveField(key, target.checked);
       else if (proactiveFieldOptions[key]) setProactiveField(key, Number(target.value));
       syncExtensionControls();
@@ -5102,6 +5175,38 @@ function contactMessageRows(context) {
           extensionNotice('已请求主动联络检测');
           void checkProactive(true).finally(syncExtensionControls);
         }
+       } else if (action === 'update') {
+         void (async () => {
+           const loader = HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__;
+           if (!loader || typeof loader.checkRemote !== 'function' || typeof loader.getInfo !== 'function' || typeof loader.loadRemote !== 'function') {
+             extensionNotice('远程更新组件未就绪。请确认使用 Permanent Bootstrap 安装方式，并检查 Loader 是否正常启动。');
+             return;
+           }
+           actionButton.disabled = true;
+           actionButton.querySelector('span')?.replaceChildren(HOST_DOC.createTextNode('正在检查版本…'));
+           const selectedChannel = loader.getInfo()?.channel === 'test' ? 'Test 测试' : 'Stable 正式';
+           extensionNotice('正在检查 ' + selectedChannel + ' 通道，并验证远程源码…');
+           try {
+             await loader.checkRemote();
+             const info = loader.getInfo();
+             const detail = info?.lastStatus?.message || '';
+             if (info?.availableVersion && info.availableVersion !== info.currentVersion) {
+               extensionNotice('已找到并验证 ' + (info.channel === 'test' ? 'Test' : 'Stable') + ' 通道版本 v' + info.availableVersion + '，等待确认安装。');
+               await loader.loadRemote();
+               const after = loader.getInfo();
+               extensionNotice(after?.lastStatus?.message || ('更新操作已结束，当前版本：v' + (after?.currentVersion || '未知')));
+             } else {
+               extensionNotice(detail || ('检查完成，当前版本 v' + (info?.currentVersion || '未知')) + '，没有可安装的新版本。');
+             }
+           } catch (error) {
+             extensionNotice('手动更新失败：' + String(error?.message || error));
+           } finally {
+             if (actionButton.isConnected) {
+               actionButton.disabled = false;
+               actionButton.querySelector('span')?.replaceChildren(HOST_DOC.createTextNode('立即检查更新'));
+             }
+           }
+         })();
       } else if (action === 'api') void testExtensionApi();
       else if (action === 'export') exportExtensionBackup();
       else if (action === 'import') entry.querySelector('[data-fm-ext-file]').click();
@@ -5113,6 +5218,8 @@ function contactMessageRows(context) {
     });
     host.appendChild(entry);
     state.extensionEntry = entry;
+    state.loaderStateHandler = syncExtensionControls;
+    HOST_WIN.addEventListener('freesia-messenger-loader-state-change', state.loaderStateHandler);
     syncExtensionControls();
     return true;
   }
@@ -6092,6 +6199,8 @@ function contactMessageRows(context) {
     state.frame = null;
     state.titlebar = null;
     state.screen = null;
+    if (state.loaderStateHandler) HOST_WIN.removeEventListener('freesia-messenger-loader-state-change', state.loaderStateHandler);
+    state.loaderStateHandler = null;
     state.extensionEntry?.remove();
     state.extensionEntry = null;
     HOST_DOC.getElementById(STYLE_ID)?.remove();
@@ -6109,7 +6218,7 @@ function contactMessageRows(context) {
   }
 
   const api = {
-    version: '0.3.56',
+    version: '0.3.58',
     open: () => openWindow(true),
     close: closeWindow,
     destroy,
@@ -6193,5 +6302,5 @@ function contactMessageRows(context) {
   window.addEventListener(FRAME_EXIT_EVENT, handleFrameExit, { once: true });
   window.addEventListener('beforeunload', handleFrameExit, { once: true });
 
-  console.info('[Freesia Messenger] 通讯侠 v0.3.56 已启动。');
+  console.info('[Freesia Messenger] 通讯侠 v0.3.58 已启动。');
 })();
