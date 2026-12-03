@@ -4967,7 +4967,7 @@
       #${ROOT_ID} .fm-message-editing strong { color: light-dark(#826b7b, var(--fm-accent)); font-size: max(var(--fm-font-cn-min), 12px); }
       #${ROOT_ID} .fm-message-editing span { color: light-dark(#9c8d99, var(--fm-text)); font-size: max(var(--fm-font-cn-min), 12px); line-height: 1.35; }
       #${ROOT_ID} .fm-message-editing button { flex: 0 0 auto; padding: 5px 8px; border: 0; border-radius: 8px; color: light-dark(#8c6c7c, var(--fm-rose-ink)); background: light-dark(#f1e5e9, var(--fm-card-muted)); font-size: max(var(--fm-font-cn-min), 12px); cursor: pointer; }
-      #${ROOT_ID} .fm-message-stop-button { background: light-dark(#8e7887, var(--fm-accent-dark)); }
+       #${ROOT_ID} .fm-message-stop-button { color: light-dark(#a36f79, var(--fm-danger)); background: transparent; box-shadow: none; }
       #${ROOT_ID} .fm-message-stop-button svg { width: 17px; height: 17px; fill: currentColor; stroke: none; }
 
       #${ROOT_ID} .fm-message-typing { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 11px; border: 1px solid light-dark(rgb(255 255 255 / 82%), var(--fm-line)); border-radius: 14px 14px 14px 5px; color: light-dark(#948695, var(--fm-text)); background: light-dark(rgb(255 255 255 / 72%), var(--fm-card)); font-size: max(var(--fm-font-cn-min), 12px); }
