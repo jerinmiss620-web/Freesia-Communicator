@@ -21,7 +21,7 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
   assert(source.includes('await loader.checkRemote()'), label + ' must check the selected channel');
   assert(source.includes('await loader.loadRemote()'), label + ' must install through the verified Loader');
   assert(source.includes('data-fm-ext-action="update"'), label + ' must expose manual update');
-  assert(source.includes('Last Known Good') || source.includes('回滚'), label + ' must explain rollback protection');
+  assert(source.includes('已校验版本'), label + ' must describe verified-version installation');
   assert(source.includes('state.loaderStateHandler = syncExtensionControls'), label + ' must refresh channel status on Loader events');
   assert(source.includes("HOST_WIN.removeEventListener('freesia-messenger-loader-state-change', state.loaderStateHandler)"), label + ' must clean up the Loader event listener');
   assert(source.includes("const manualUpdateSupported = typeof updateLoader?.checkRemote === 'function'"), label + ' must separate manual update support from channel switching');
