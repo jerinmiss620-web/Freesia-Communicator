@@ -27,7 +27,7 @@ assert(source.includes('line-height: 1.62'), 'Message text line spacing must be 
 function cssRule(selector) {
   const start = source.indexOf(selector);
   assert(start >= 0, 'Missing CSS selector: ' + selector);
-  const open = source.indexOf('{', start);
+  const open = start + selector.lastIndexOf('{');
   const end = source.indexOf('}', open + 1);
   assert(open > start && end > open, 'Unclosed CSS rule: ' + selector);
   return source.slice(start, end + 1);
