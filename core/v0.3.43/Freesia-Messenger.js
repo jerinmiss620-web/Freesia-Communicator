@@ -2473,7 +2473,7 @@ function contactMessageRows(context) {
     const c = info.context;
     const chatId = c.chatId ?? c.getCurrentChatId?.() ?? info.character?.chat;
     if (chatId === undefined || chatId === null || chatId === '') return '';
-    return JSON.stringify([info.character?.avatar || info.characterName, String(chatId)]);
+    return JSON.stringify([info.character?.avatar || info.characterName, String(chatId), info.contact?.id || 'main']);
   }
 
   function proactiveVisible() {
@@ -2523,7 +2523,7 @@ function contactMessageRows(context) {
     if (state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy || state.selectionMode || state.editingMessageId) return;
     if (state.root?.querySelector('[data-fm-composer]')?.value.trim()) return;
     const info = getMessageContext();
-    if (!info.ok || typeof info.context.generateRaw !== 'function') return;
+    if (!info.ok || info.contact || typeof info.context.generateRaw !== 'function') return;
     if (info.context.isGenerating === true || info.context.is_send_press === true || HOST_DOC.querySelector('#mes_stop:not([style*="display: none"])')?.getClientRects().length) return;
     const key = proactiveChatKey(info);
     if (!key) return;
@@ -2612,6 +2612,7 @@ function contactMessageRows(context) {
       return;
     }
     const record = info.record;
+    const replyingToContactId = info.contact?.id || null;
     const userMessage = record.messages.find(message => message.id === messageId && message.sender === 'user');
     if (!userMessage) return;
     if (typeof info.context.generateRaw !== 'function') {
@@ -2634,6 +2635,7 @@ function contactMessageRows(context) {
       if (state.destroyed || epoch !== state.generationEpoch) return;
       const latestInfo = getMessageContext();
       if (!latestInfo.ok) throw new Error(latestInfo.reason);
+      if ((latestInfo.contact?.id || null) !== replyingToContactId) throw new Error('当前联系人已切换，本次回复不会写入其他会话。');
       const latestRecord = latestInfo.record;
       const latestUserMessage = latestRecord.messages.find(message => message.id === messageId && message.sender === 'user');
       if (!latestUserMessage) throw new Error('原始手机消息已不存在，无法关联角色回复。');
@@ -2815,6 +2817,12 @@ function contactMessageRows(context) {
   function handleTavernChatChanged() {
     state.memoryStatus = '';
     state.memoryRunning = null;
+    state.contactsExtracting = false;
+    state.contactsCandidates = [];
+    state.contactsSelectedId = null;
+    state.contactsPage = 'list';
+    state.contactsError = '';
+    state.activeContactId = null;
     if (state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy) {
       try { getTavernContext()?.stopGeneration?.(); } catch {}
     }
@@ -2848,6 +2856,7 @@ function contactMessageRows(context) {
     state.activeCommunityPostId = null;
     state.communityReplyTo = null;
     if (state.currentApp === 'messages') renderMessagesList();
+    else if (state.currentApp === 'contacts') renderContacts();
     else if (state.currentApp === 'moments') renderMoments();
     else if (state.currentApp === 'subscriptions') renderSubscriptionAccounts();
     else if (state.currentApp === 'community') renderCommunity();
@@ -4651,7 +4660,7 @@ function contactMessageRows(context) {
     const ctx = snap.info.context;
     const win = state.windowController;
     return [
-      '通讯侠 v0.3.42 运行诊断',
+      '通讯侠 v0.3.43 运行诊断',
       '时间：' + new Date().toLocaleString(),
       '环境：' + HOST_WIN.navigator.userAgent,
       '窗口控制器：' + (win ? '已创建' : '未创建'),
@@ -4730,13 +4739,13 @@ function contactMessageRows(context) {
     const select = (key, label) => '<label class="fm-ext-row"><span>' + label + '</span><select class="text_pole" data-fm-ext-field="' + key + '">' + proactiveFieldOptions[key].map(v => '<option value="' + v + '">' + (v === 0 ? '不限' : v + (key === 'limit' ? ' 轮' : ' 分钟')) + '</option>').join('') + '</select></label>';
     const status = (key, label) => '<div class="fm-ext-row"><span>' + label + '</span><span data-fm-ext-status="' + key + '">—</span></div>';
     entry.innerHTML = '<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>通讯侠 · Freesia Messenger</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><div class="fm-extension-content">' +
-      '<div class="fm-ext-row"><small>v0.3.42 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
+      '<div class="fm-ext-row"><small>v0.3.43 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
       '<div class="fm-ext-primary">' + button('toggle-enabled', state.enabled ? '关闭通讯侠' : '启用通讯侠', state.enabled ? 'fa-power-off' : 'fa-play') + '</div>' +
       '<b>快捷设置</b><div class="fm-ext-checks">' + check('time', '真实时间感知') + check('active', 'Char 主动联络') + check('sync', '通讯记录同步正文') + '</div>' +
       '<div class="fm-ext-section" data-fm-ext-active-fields>' + select('interval', '检测间隔') + select('cooldown', '发信冷却') + select('limit', '每日联络上限') + check('notify', '主动消息通知') + '</div>' +
       '<div class="fm-ext-section"><b>窗口显示</b><label class="fm-ext-row"><span>移动端窗口尺寸</span><select class="text_pole" data-fm-ext-field="mobile-size"><option value="full">全屏（100%）</option><option value="90">90%（留白）</option></select></label><p>仅影响移动端窗口，PC 端窗口保持原样。</p></div>' +
       '<div class="fm-ext-section"><b>通讯状态</b>' + status('name', '当前联络对象') + status('last', '上次检测') + status('next', '下次检测') + status('latest', '上次主动联络') + status('count', '今日联络轮数') + '<p data-fm-ext-status="result" role="status"></p></div>' +
-       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.42</span></div><button type="button" class="menu_button" data-fm-ext-action="update"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i><span>立即检查更新</span></button><p>检查当前更新通道并校验版本；发现更新后会请求确认，再由 Remote Loader 安全安装并保留回滚版本。</p></div>' +
+       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.43</span></div><button type="button" class="menu_button" data-fm-ext-action="update"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i><span>立即检查更新</span></button><p>检查当前更新通道并校验版本；发现更新后会请求确认，再由 Remote Loader 安全安装并保留回滚版本。</p></div>' +
       '<div class="fm-ext-buttons">' + button('check', '立即检测', 'fa-clock') + button('api', 'API 连接测试', 'fa-plug') + button('export', '导出通讯备份', 'fa-download') + button('import', '导入通讯备份', 'fa-upload') + button('diagnostic', '复制运行诊断', 'fa-stethoscope') + button('help', '使用说明', 'fa-circle-question') + '</div>' +
       '<input type="file" accept=".json,application/json" data-fm-ext-file hidden><p data-fm-ext-status="feedback" role="status"></p><div data-fm-ext-help hidden><p>可拖动悬浮球是通讯侠唯一的窗口入口：启用后显示，点击打开；最小化或关闭窗口后回到悬浮球。此处的「关闭通讯侠」会停用整个功能并隐藏悬浮球，重新启用后恢复。AI 预设管理位于通讯侠窗口的「设置」页面。单独关闭窗口不会停止主动联络；要暂停自动联络，请关闭 Char 主动联络。立即检测会跳过间隔、冷却和每日上限，但仍需启用通讯侠、主动联络及真实时间感知。API 测试会消耗少量额度。备份仅包含当前会话的原始通讯数据，不包含 API 凭证；导入会覆盖当前会话数据。</p></div><p class="fm-ext-credit">Freesia Messenger · 小松鼠 &amp; 小松7</p>' +
       '</div></div></div>';
@@ -5722,7 +5731,7 @@ function contactMessageRows(context) {
   }
 
   const api = {
-    version: '0.3.42',
+    version: '0.3.43',
     open: () => openWindow(true),
     close: closeWindow,
     destroy,
@@ -5806,5 +5815,5 @@ function contactMessageRows(context) {
   window.addEventListener(FRAME_EXIT_EVENT, handleFrameExit, { once: true });
   window.addEventListener('beforeunload', handleFrameExit, { once: true });
 
-  console.info('[Freesia Messenger] 通讯侠 v0.3.42 已启动。');
+  console.info('[Freesia Messenger] 通讯侠 v0.3.43 已启动。');
 })();
