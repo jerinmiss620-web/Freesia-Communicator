@@ -187,7 +187,8 @@ async function extractContactCandidates() {
   const task = [
     '你是人物提取器，不是角色扮演者。角色卡名称可能只是剧情或模拟器名称；提取故事中可独立通讯的真实人物，而非标题、旁白或抽象组织。',
     '只使用本次请求明确提供的资料来源和聊天片段。没有提供的来源一律视为未知；不得假装读取过完整主提示词、预设、未勾选的世界书或其他上下文。',
-    '最多保留24位有明确证据、适合独立通讯的人物；排除已死亡、仅背景提及、无法正常通讯或纯组织/旁白。不得凭空补充年龄、关系进展、通讯渠道或人物知识。',
+    batches.length > 1 ? '分段扫描时最多保留24位有明确证据、适合独立通讯的人物；排除已死亡、仅背景提及、无法正常通讯或纯组织/旁白。' : '本次最多列出12位有明确证据、适合独立通讯的人物；排除已死亡、仅背景提及、无法正常通讯或纯组织/旁白。',
+    '不得凭空补充年龄、关系进展、通讯渠道或人物知识。'
     '每个人只整理通讯所需的精简资料：姓名、基础身份、核心性格、与 User 的关系、通讯语气与习惯、特殊设定和知情边界。未知字段留空。',
     '如果提供了此前分段扫描的候选人物记录，请保留其中有依据的人物，合并同一人物的重复资料，并用当前片段补充或修正；不要因为当前片段没有再次提到某人就删除此前人物。',
     '只输出合法 JSON 对象，不要代码块：{"contacts":[{"name":"姓名","identity":"基础身份","personality":"核心性格","relationship":"与 User 关系","communication":"通讯语气、称呼、消息长短及习惯","special":"特殊设定、知情范围和限制"}]}。',
@@ -208,6 +209,7 @@ async function extractContactCandidates() {
         chatHistory: draft.chatHistory,
         memorySummary: draft.memorySummary && firstBatch,
         triggeredWorldInfo: draft.triggeredWorldInfo,
+        manualNotes: draft.manualNotes && firstBatch,
       };
       const previousContactFindings = accumulated.length ? JSON.stringify(contactPromptFindings(accumulated)) : '';
       const raw = await generateMessengerContent(info, task, {
