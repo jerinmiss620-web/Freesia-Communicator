@@ -37,7 +37,7 @@ assert(core.includes('if (includeTriggeredWorldInfo)'), 'Worldbook scanning must
 assert(core.includes('contactExtractor && contactSources.manualNotes && options.manualNotes'), 'Manual notes must only be sent when selected');
 assert(core.includes('contactExtractor && options.previousContactFindings'), 'Full-history chunks must carry forward only extracted candidate notes');
 assert(core.includes('不使用 Main Prompt、预设、其他扩展提示或未触发世界书'), 'Extraction must explicitly exclude Main Prompt, presets and untriggered worldbooks');
-assert(core.includes('必须同时勾选聊天记录'), 'Triggered worldbooks must require explicit chat-history selection');
+assert(core.includes('必须同时勾选聊天记录') && core.includes('不会把全部全局世界书一股脑发送给 AI'), 'Triggered worldbooks must be opt-in and limited to matched entries');
 assert(core.includes("state.contactsPage = 'extracting'") && core.includes('正在扫描第 '), 'Long scans must expose progress');
 const moduleBlock = moduleSource.slice(moduleSource.indexOf('function getContactsRecord(')).trim();
 assert(moduleBlock.length > 0 && core.includes(moduleBlock), 'Standalone contacts source must match the implementation bundled into Core');
@@ -82,7 +82,7 @@ assert.equal(history.length, 2, 'Only visible non-system chat messages may be sc
 assert.equal(history[0].name, 'Simulator');
 const manyMessages = Array.from({ length: 50 }, (_, index) => ({ mes: String(index) }));
 const fullBatches = methods.contactHistoryBatches(manyMessages, 'full');
-assert.deepEqual(fullBatches.map(batch => batch.length), [24,24,2], 'Full history must use bounded 24-message batches');
+assert.deepEqual(Array.from(fullBatches, batch => batch.length), [24,24,2], 'Full history must use bounded 24-message batches');
 const recentBatches = methods.contactHistoryBatches(manyMessages, 'recent');
 assert.equal(recentBatches.length, 1);
 assert.equal(recentBatches[0].length, 30);
