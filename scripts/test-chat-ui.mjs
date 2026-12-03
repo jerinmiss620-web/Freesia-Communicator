@@ -21,7 +21,7 @@ assert(source.includes('stream.scrollTop = nextAnchor ?'), 'Reading position res
 assert(source.includes('stream.scrollTop = stream.scrollHeight'), 'Initial/bottom positioning must remain');
 assert(source.includes('data-fm-action="messages-scroll-bottom"'), 'Return-to-bottom control must remain');
 assert(source.includes('data-fm-action="messages-stop"'), 'Stop-generation control must remain');
-assert(source.includes('max-width: 90%') && source.includes('max-width: 92%'), 'Message bubbles must use balanced desktop and mobile widths');
+assert(source.includes('max-width: 90%') && source.includes('max-width: 88%'), 'Message bubbles must use balanced desktop and mobile widths');
 assert(source.includes('line-height: 1.65'), 'Message text line spacing must be comfortable');
 
 function cssRule(selector) {
