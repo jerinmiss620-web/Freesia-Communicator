@@ -32,8 +32,9 @@ assert(core.includes('context.chatMetadata[CHAT_DATA_KEY] = record'), 'Existing 
 assert(core.includes("if ((latestInfo.contact?.id || null) !== replyingToContactId)"), 'Do not write replies into a different conversation');
 assert(core.includes('state.activeContactId = null;') && core.includes('state.contactsExtracting = false;'), 'Switching chats must reset active contacts');
 assert(core.includes("if (!info.ok || info.contact || typeof info.context.generateRaw !== 'function')"), 'Automated proactive contact must not start without contact-level opt in');
-assert.match(core, /fm-message-stream \{[^\n]*padding: 10px 4px 14px/);
-assert.match(core, /fm-app-view\.fm-messages-view\.fm-messages-conversation \{ padding-right: 8px; padding-left: 8px; \}/);
+assert.match(core, /fm-message-stream \\{[^\\n]*scrollbar-gutter: stable both-edges;[^\\n]*padding: 10px 4px 14px/);
+assert.match(core, /fm-app-view\\.fm-messages-view\\.fm-messages-conversation \\{ padding-right: 0; padding-left: 0; \\}/);
+assert.match(core, /fm-message-composer \\{[^\\n]*padding: 5px 10px 4px/);
 assert.match(core, /fm-message-bubble-wrap \{ max-width: 95%; \}/);
 assert.match(core, /fm-message-row\.is-user \.fm-message-bubble-wrap \{ max-width: 94%; \}/);
 assert(core.includes('class="fm-message-send-button'), 'Send button retained');
