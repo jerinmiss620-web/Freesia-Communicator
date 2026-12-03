@@ -4964,7 +4964,7 @@
       #${ROOT_ID} .fm-message-secondary-button { min-height: 36px; padding: 0 14px; border: 1px solid light-dark(#e6d9e0, var(--fm-line)); border-radius: 11px; color: light-dark(#826d7d, var(--fm-accent)); background: light-dark(rgb(255 255 255 / 70%), var(--fm-card)); font-size: max(var(--fm-font-cn-min), 12px); cursor: pointer; }
       #${ROOT_ID} .fm-message-chat-layout { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; height: 100%; }
 
-       #${ROOT_ID} .fm-message-chat-header { display: flex; flex: 0 0 35px; align-items: center; gap: 10px; padding: 0 2px; border-bottom: 1px solid light-dark(rgb(255 255 255 / 58%), var(--fm-line)); }
+       #${ROOT_ID} .fm-message-chat-header { display: flex; flex: 0 0 35px; align-items: center; gap: 8px; padding: 0 2px; border-bottom: 1px solid light-dark(rgb(255 255 255 / 58%), var(--fm-line)); }
        #${ROOT_ID} .fm-chat-back-button { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 0; color: light-dark(#8a7888, var(--fm-text)); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
        #${ROOT_ID} .fm-chat-back-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
        #${ROOT_ID} .fm-message-chat-title { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; }
@@ -5316,13 +5316,10 @@
         #${ROOT_ID} .fm-app-view { padding-right: 16px; padding-left: 16px; }
         #${ENTRY_ID} { top: calc(env(safe-area-inset-top, 0px) + 126px); right: 9px; width: 44px; min-width: 44px; max-width: 44px; height: 44px; padding: 0; }
         #${ROOT_ID} .fm-messages-view { padding-bottom: 1px; }
-        #${ROOT_ID} .fm-message-chat-header { flex-basis: 35px; gap: 8px; }
         #${ROOT_ID} .fm-message-bubble-wrap { max-width: 92%; }
          #${ROOT_ID} .fm-message-row.is-user .fm-message-bubble-wrap { max-width: 90%; }
-         #${ROOT_ID} .fm-message-stream { gap: 11px; padding: 10px 8px 14px; }
-         #${ROOT_ID} .fm-message-composer { gap: 7px; padding: 5px 2px 4px; }
+         #${ROOT_ID} .fm-message-composer { gap: 7px; }
          #${ROOT_ID} .fm-message-composer textarea { min-height: 42px; max-height: 112px; }
-         #${ROOT_ID} .fm-message-send-button { flex-basis: 40px; width: 40px; height: 40px; }
         #${ROOT_ID} .fm-subscription-heading { align-items: flex-start; gap: 7px; }
         #${ROOT_ID} .fm-subscription-heading-actions { flex-direction: column; align-items: flex-end; gap: 5px; }
         #${ROOT_ID} .fm-subscription-update-all { min-height: 28px; padding: 4px 7px; font-size: max(var(--fm-font-cn-min), 11px); }
