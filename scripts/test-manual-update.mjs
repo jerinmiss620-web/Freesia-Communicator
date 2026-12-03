@@ -24,7 +24,7 @@ assert(manifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts a
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.41')?.size_bytes, 394757);
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.41')?.sha256, 'e1aade3ad8c2380c91d0b82da01c687ef1a9fa8c0c2ab5f92a266551873aec7a');
 assert(manifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
-assert(manifest.adoptable_releases.some(x => x.version === '0.3.39'), 'Current v0.3.39 installations must remain adoptable');
+assert(manifest.adoptable_releases.some(x => x.version === '0.3.40'), 'Current v0.3.40 installations must remain adoptable');
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.40')?.size_bytes, 392439);
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 assert.equal(stable.latest_version, '0.3.47', 'Stable must point to the latest formal release');
