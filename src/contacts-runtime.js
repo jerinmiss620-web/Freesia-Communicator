@@ -106,6 +106,7 @@ function contactFormFields(data) {
 }
 
 function renderContacts() {
+  const disabled = value => value ? ' disabled' : '';
   const view = state.root?.querySelector('[data-fm-view="app"]');
   const detail = state.root?.querySelector('[data-fm-app-detail]');
   if (!view || !detail) return;
@@ -134,7 +135,6 @@ function renderContacts() {
     const cardAvailable = info.context.characterId !== undefined && info.context.characterId !== null && Number.isInteger(characterId) && characterId >= 0 && typeof info.context.getCharacterCardFields === 'function';
     const worldInfoAvailable = typeof info.context.getWorldInfoPrompt === 'function' && chatCount > 0;
     const checked = key => draft[key] ? ' checked' : '';
-    const disabled = value => value ? ' disabled' : '';
     detail.innerHTML = '<div class="fm-contact-page"><header class="fm-contact-heading"><button type="button" class="fm-contact-link" data-fm-action="contact-back">‹ 联系人</button><h1>选择提取来源</h1><small>AI 只接收你勾选的资料。世界书来源会在本地使用当前完整聊天匹配触发词，不发送聊天原文。</small></header>' +
       '<div class="fm-contact-source-list">' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="characterCard"' + checked('characterCard') + disabled(!cardAvailable) + '><span class="fm-contact-source-copy"><strong>角色卡资料</strong><small>只读取描述、性格、情境、深度设定、作者注释和对话示例；不读取 User Persona、主提示词或后置指令。</small></span></label>' +

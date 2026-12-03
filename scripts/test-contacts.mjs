@@ -104,6 +104,79 @@ assert.equal(groupInfo.isGroupChat, true);
 assert.equal(groupInfo.characterName, '多人模拟器');
 assert.equal(groupInfo.context, groupStorage);
 assert.equal(groupInfo.userName, 'User');
+
+// Exercise the actual Contacts renderer with existing chat metadata. The previous
+// test suite only syntax-checked this page and missed a block-scoped helper error.
+const renderDetail = { classList: { remove() {} }, innerHTML: '' };
+const renderView = {
+  classList: { remove() {} },
+  querySelector() {
+    return { setAttribute() {}, querySelector() { return { textContent: '' }; } };
+  },
+};
+const renderRoot = {
+  classList: { remove() {} },
+  querySelector(selector) {
+    if (selector === '[data-fm-view="app"]') return renderView;
+    if (selector === '[data-fm-app-detail]') return renderDetail;
+    return null;
+  },
+};
+const renderStorage = {
+  chatMetadata: {
+    contacts: {
+      version: 1,
+      contacts: [{ id: 'saved-contact-1', name: '原有联系人', identity: '已保存的人物' }],
+      conversations: {},
+    },
+  },
+  groupId: 'simulator-group',
+  groupName: '多人模拟器',
+  name1: 'User',
+  chat: [],
+};
+const renderSandbox = {
+  CONTACTS_DATA_KEY: 'contacts',
+  CHAT_DATA_KEY: 'legacy',
+  state: {
+    generationEpoch: 0,
+    destroyed: false,
+    currentApp: 'contacts',
+    contactsPage: 'list',
+    contactsSelectedId: null,
+    contactsCandidates: [],
+    contactsExtracting: false,
+    contactsError: '',
+    root: renderRoot,
+  },
+  getTavernContext: () => renderStorage,
+  escapeHtml: value => String(value ?? ''),
+  displayHtml: value => String(value ?? ''),
+  getInitial: value => String(value || '').slice(0, 1),
+  extensionBusy: () => false,
+  ICONS: { sparkle: '*' },
+  Date,
+  console,
+};
+runInNewContext(moduleSource + '\n globalThis.exportsForTest = {renderContacts};', renderSandbox);
+const renderContactsForTest = renderSandbox.exportsForTest.renderContacts;
+assert.doesNotThrow(() => renderContactsForTest(), 'Contacts list must render without a ReferenceError');
+assert.match(renderDetail.innerHTML, /原有联系人/, 'Previously saved contacts must remain visible');
+assert.match(renderDetail.innerHTML, /AI 提取人物/, 'Contacts actions must render with the saved list');
+assert.equal(renderStorage.chatMetadata.contacts.contacts[0].name, '原有联系人', 'Rendering must not alter stored contacts');
+
+renderStorage.chatMetadata.contacts.contacts = [];
+assert.doesNotThrow(() => renderContactsForTest(), 'An empty Contacts list must still render its empty state');
+assert.match(renderDetail.innerHTML, /暂无联系人/, 'Empty state must be visible rather than a blank page');
+
+renderSandbox.state.contactsPage = 'candidates';
+renderSandbox.state.contactsCandidates = [{ name: '待确认人物', identity: '候选资料' }];
+assert.doesNotThrow(() => renderContactsForTest(), 'AI candidate page must render without a ReferenceError');
+assert.match(renderDetail.innerHTML, /待确认人物/, 'AI candidates must be displayed');
+
+renderSandbox.state.contactsPage = 'sources';
+assert.doesNotThrow(() => renderContactsForTest(), 'Source selection page must remain renderable');
+
 const sourceDefaults = methods.contactSourceDefaults();
 for (const key of ['characterCard','chatHistory','memorySummary','triggeredWorldInfo','manualNotes']) assert.equal(sourceDefaults[key], false, key + ' must default to unchecked');
 assert.equal(sourceDefaults.chatRange, 'recent');
