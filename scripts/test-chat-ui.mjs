@@ -5,7 +5,7 @@ import { Script } from 'node:vm';
 const source = await readFile(new URL('../core/v0.3.42/Freesia-Messenger.js', import.meta.url), 'utf8');
 new Script(source, { filename: 'Freesia-Messenger-v0.3.42.js' });
 
-assert.match(source, /Freesia Messenger · 通讯侠 · v0\\.3\\.42/);
+assert.match(source, /Freesia Messenger · 通讯侠 · v0\.3\.42/);
 assert(source.includes("version: '0.3.42'"));
 assert(!source.includes('fm-message-mini-avatar'), 'Private chat must not render repeated Char initial avatars');
 assert(!source.includes('fm-contact-avatar-small'), 'Private chat header must not render a duplicate initial avatar');
@@ -38,29 +38,29 @@ for (const selector of [
   '#${ROOT_ID} .fm-message-header-actions button {',
   '#${ROOT_ID} .fm-message-retry-dismiss {',
 ]) {
-  assert.match(cssRule(selector), /background:\\s*transparent/, 'Secondary icon controls must not have decorative backgrounds: ' + selector);
+  assert.match(cssRule(selector), /background:\s*transparent/, 'Secondary icon controls must not have decorative backgrounds: ' + selector);
 }
 
 // Primary actions retain their visible surfaces.
-assert.match(cssRule('#${ROOT_ID} .fm-message-send-button {'), /background:\\s*linear-gradient/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-send-button {'), /border-radius:\\s*13px/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-send-button {'), /color:\\s*light-dark\\(#fff/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-stop-button {'), /background:\\s*linear-gradient/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-scroll-bottom {'), /background:\\s*light-dark/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-scroll-bottom {'), /border-radius:\\s*50%/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-scroll-bottom {'), /border:\\s*1px solid/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-send-button {'), /background:\s*linear-gradient/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-send-button {'), /border-radius:\s*13px/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-send-button {'), /color:\s*light-dark\(#fff/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-stop-button {'), /background:\s*linear-gradient/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-scroll-bottom {'), /background:\s*light-dark/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-scroll-bottom {'), /border-radius:\s*50%/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-scroll-bottom {'), /border:\s*1px solid/);
 
 // Source CSS is edited in place: no duplicated root selector or trailing override patch.
 assert(!source.includes('#${ROOT_ID} #${ROOT_ID} .fm-message-scroll-bottom'));
 assert.equal(source.split('.fm-message-chat-header {').length - 1, 1, 'Chat header has one authoritative base rule');
-assert.match(cssRule('#${ROOT_ID} .fm-titlebar {'), /flex:\\s*0 0 42px/);
-assert.match(cssRule('#${ROOT_ID} .fm-statusbar {'), /flex:\\s*0 0 30px/);
-assert.match(cssRule('#${ROOT_ID} .fm-phone-footer {'), /flex:\\s*0 0 15px/);
-assert.match(cssRule('#${ROOT_ID} .fm-app-topline {'), /min-height:\\s*35px/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-chat-header {'), /flex:\\s*0 0 35px/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-composer {'), /padding:\\s*5px 2px 4px/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /gap:\\s*11px/);
-assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /padding:\\s*10px 8px 14px/);
+assert.match(cssRule('#${ROOT_ID} .fm-titlebar {'), /flex:\s*0 0 42px/);
+assert.match(cssRule('#${ROOT_ID} .fm-statusbar {'), /flex:\s*0 0 30px/);
+assert.match(cssRule('#${ROOT_ID} .fm-phone-footer {'), /flex:\s*0 0 15px/);
+assert.match(cssRule('#${ROOT_ID} .fm-app-topline {'), /min-height:\s*35px/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-chat-header {'), /flex:\s*0 0 35px/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-composer {'), /padding:\s*5px 2px 4px/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /gap:\s*11px/);
+assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /padding:\s*10px 8px 14px/);
 assert(source.includes('calc(40px + env(safe-area-inset-top, 0px))'), 'Mobile titlebar must include the top safe area');
 assert(source.includes('calc(15px + var(--fm-safe-bottom))'), 'Mobile footer must preserve the bottom safe area');
 assert(source.includes('min-height: 42px; max-height: 112px'), 'Mobile composer must remain comfortable to tap and type in');
