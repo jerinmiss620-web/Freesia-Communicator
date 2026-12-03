@@ -5465,7 +5465,7 @@ function contactMessageRows(context) {
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 0 15px 0 17px;
+        padding: 0 17px 0 25px;
         border-bottom: 1px solid light-dark(#eee8e8, var(--fm-line));
         background: light-dark(#fbf9f7, var(--fm-card));
         cursor: grab;
@@ -5495,7 +5495,7 @@ function contactMessageRows(context) {
         background: linear-gradient(145deg, light-dark(#f7edf0, var(--fm-panel)) 0%, light-dark(#eeeaf4, var(--fm-panel)) 48%, light-dark(#f8f3eb, var(--fm-panel)) 100%);
       }
       #${ROOT_ID} .fm-statusbar {
-        display: flex; flex: 0 0 30px; align-items: center; gap: 10px; padding: 0 21px;
+        display: flex; flex: 0 0 32px; align-items: center; gap: 10px; padding: 0 21px;
         color: light-dark(#6f6570, var(--fm-text)); font-size: 10px; font-weight: 650; letter-spacing: .015em;
       }
       #${ROOT_ID} .fm-clock { color: light-dark(#4c434c, var(--fm-text-strong)); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
@@ -5574,7 +5574,6 @@ function contactMessageRows(context) {
       #${ROOT_ID} .fm-app-footnote { display: flex; align-items: flex-start; gap: 7px; margin: 14px 2px 0; color: light-dark(#a095a0, var(--fm-text-muted)); font-size: max(var(--fm-font-cn-min), 9px); line-height: 1.55; }
       #${ROOT_ID} .fm-footnote-dot { flex: 0 0 6px; width: 6px; height: 6px; margin-top: 4px; border-radius: 50%; background: light-dark(#b99aaa, var(--fm-accent-soft)); }
       #${ROOT_ID} .fm-messages-view { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 2px; }
-      #${ROOT_ID} .fm-messages-view.fm-messages-conversation { background: linear-gradient(145deg, light-dark(#ebe1e8, var(--fm-panel)) 0%, light-dark(#e7e2ee, var(--fm-panel)) 48%, light-dark(#efe5dc, var(--fm-panel)) 100%); }
       #${ROOT_ID} .fm-messages-view .fm-app-topline { flex: 0 0 35px; }
       #${ROOT_ID} .fm-messages-view.fm-messages-conversation .fm-app-topline { display: none; }
       #${ROOT_ID} .fm-messages-detail { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; padding: 0; }
@@ -5636,7 +5635,7 @@ function contactMessageRows(context) {
        #${ROOT_ID} .fm-message-row.is-user { justify-content: flex-end; }
        #${ROOT_ID} .fm-message-bubble-wrap { display: flex; flex: 0 1 auto; flex-direction: column; gap: 4px; max-width: 90%; min-width: 0; }
        #${ROOT_ID} .fm-message-row.is-user .fm-message-bubble-wrap { align-items: flex-end; max-width: 88%; }
-       #${ROOT_ID} .fm-message-bubble { padding: 11px 14px; border: 0; border-radius: 17px 17px 17px 6px; color: light-dark(#5e5360, var(--fm-text-strong)); background: light-dark(#f2eef2, var(--fm-card)); box-shadow: none; font-size: max(var(--fm-font-cn-min), 13px); line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
+       #${ROOT_ID} .fm-message-bubble { padding: 11px 14px; border: 0; border-radius: 17px 17px 17px 6px; color: light-dark(#5e5360, var(--fm-text-strong)); background: light-dark(rgb(255 255 255 / 86%), var(--fm-card)); box-shadow: none; font-size: max(var(--fm-font-cn-min), 13px); line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
        #${ROOT_ID} .fm-message-row.is-user .fm-message-bubble { border: 0; border-radius: 17px 17px 6px 17px; color: light-dark(#fffafd, var(--fm-on-accent)); background: linear-gradient(145deg, light-dark(#b58b9c, #725d72), light-dark(#96788e, #68566d)); }
        #${ROOT_ID} .fm-message-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 0 3px; color: light-dark(#a295a1, var(--fm-text-muted)); font-size: max(var(--fm-font-number-min), 10px); font-variant-numeric: tabular-nums; }
        #${ROOT_ID} .fm-message-edit-button { display: inline-grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; color: light-dark(#94788c, var(--fm-accent)); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -5954,7 +5953,7 @@ function contactMessageRows(context) {
         #${ROOT_ID}.fm-keyboard-open { --fm-safe-bottom: 0px; }
         #${ROOT_ID} .fm-frame { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; transform: none; }
         #${ROOT_ID} .fm-resize-grip, #${ROOT_ID} .fm-window-maximize { display: none !important; }
-        #${ROOT_ID} .fm-titlebar { flex-basis: calc(40px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0 14px; cursor: default; touch-action: auto; }
+        #${ROOT_ID} .fm-titlebar { flex-basis: calc(40px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0 20px; cursor: default; touch-action: auto; }
         #${ROOT_ID} .fm-phone-footer { flex-basis: calc(15px + var(--fm-safe-bottom)); padding-bottom: var(--fm-safe-bottom); }
         #${ROOT_ID} .fm-home-view { gap: 18px; padding: 16px 16px 14px; }
         #${ROOT_ID} .fm-app-grid { gap: 11px; }
