@@ -103,12 +103,12 @@ const cssRule = (text, selector) => {
 const conversationRule = cssRule(internalStyle, '#${ROOT_ID} .fm-messages-view.fm-messages-conversation {');
 assert(conversationRule.includes('background: linear-gradient(145deg,'), 'Conversation page must own the continuous gradient');
 const streamRule = cssRule(internalStyle, '#${ROOT_ID} .fm-message-stream {');
-assert.match(streamRule, /background:\\s*transparent/, 'Scrollable message stream must remain transparent');
+assert.match(streamRule, /background:\s*transparent/, 'Scrollable message stream must remain transparent');
 const checkboxRule = cssRule(internalStyle, '#${ROOT_ID} input[type="checkbox"] {');
-assert.match(checkboxRule, /width:\\s*38px/);
-assert.match(checkboxRule, /height:\\s*22px/);
-assert.match(cssRule(internalStyle, '#${ROOT_ID} input[type="checkbox"]:checked {'), /background-position:\\s*18px 50%/);
-assert.match(cssRule(externalStyle, '#${EXTENSION_ID} .fm-ext-check input[type="checkbox"] {'), /appearance:\\s*none/);
+assert.match(checkboxRule, /width:\s*38px/);
+assert.match(checkboxRule, /height:\s*22px/);
+assert.match(cssRule(internalStyle, '#${ROOT_ID} input[type="checkbox"]:checked {'), /background-position:\s*18px 50%/);
+assert.match(cssRule(externalStyle, '#${EXTENSION_ID} .fm-ext-check input[type="checkbox"] {'), /appearance:\s*none/);
 assert.match(cssRule(externalStyle, '#${EXTENSION_ID} .fm-ext-check input[type="checkbox"]:checked {'), /background-position:\\s*18px 50%/);
 assert(source.includes('HOST_DOC.head.appendChild(buildExtensionStyle())'), 'Only the extension stylesheet may be added to the host document head');
 assert(!source.includes('HOST_DOC.head.appendChild(style)'), 'Phone stylesheet must never be added to the host document head');
