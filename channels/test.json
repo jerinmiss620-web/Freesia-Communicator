@@ -2,22 +2,22 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.40",
+  "latest_version": "0.3.41",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.40",
-    "source_path": "core/v0.3.40/Freesia-Messenger.js",
-    "source_commit": "a527230798ac7c75289ab218491a71ed019d5383",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/a527230798ac7c75289ab218491a71ed019d5383/core/v0.3.40/Freesia-Messenger.js",
-    "sha256": "dd12786ffd39e77500307e25190d047a800f6699d35724aaf59bfdfadd771706",
-    "size_bytes": 392439,
-    "changelog_path": "core/v0.3.40/CHANGELOG.md"
+    "version": "0.3.41",
+    "source_path": "core/v0.3.41/Freesia-Messenger.js",
+    "source_commit": "ebabdbddad473957f82f2ce9cbe45ceac1d83488",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/ebabdbddad473957f82f2ce9cbe45ceac1d83488/core/v0.3.41/Freesia-Messenger.js",
+    "sha256": "e1aade3ad8c2380c91d0b82da01c687ef1a9fa8c0c2ab5f92a266551873aec7a",
+    "size_bytes": 394757,
+    "changelog_path": "core/v0.3.41/CHANGELOG.md"
   },
-  "status": "Test channel candidate v0.3.40 is available for validation; Stable remains v0.3.38.",
-  "notes": "Core v0.3.40 Test candidate: private chat UI cleanup, removes duplicate Char initial avatars, icon-only transparent controls, wider calmer message bubbles and simplified composer spacing. Core v0.3.39 scroll restoration, device-local timestamps and per-chat memory remain intact.",
+  "status": "Test v0.3.41 includes a manual update control and repairs v0.3.40's pinned source integrity metadata. Stable remains v0.3.38.",
+  "notes": "In the Communicator extension drawer, use Software Update > Check for updates. This calls the existing Remote Loader using the selected channel and retains SHA-256, byte-length, confirmation and rollback safeguards.",
   "adoptable_releases": [
     {
       "version": "0.3.22",
@@ -114,6 +114,14 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/195f812be370cffbf0e77e4f24428e2155d3c045/core/v0.3.39/Freesia-Messenger.js",
       "sha256": "3d25f7efefef18be65c42ba5fc9dfa9e23ed8d680ff5bb585c71eecf44c55bd5",
       "size_bytes": 392422
+    },
+    {
+      "version": "0.3.40",
+      "source_path": "core/v0.3.40/Freesia-Messenger.js",
+      "source_commit": "a527230798ac7c75289ab218491a71ed019d5383",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/a527230798ac7c75289ab218491a71ed019d5383/core/v0.3.40/Freesia-Messenger.js",
+      "sha256": "dd12786ffd39e77500307e25190d047a800f6699d35724aaf59bfdfadd771706",
+      "size_bytes": 363346
     }
   ]
 }
