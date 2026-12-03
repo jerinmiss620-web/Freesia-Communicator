@@ -2,22 +2,22 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.53",
+  "latest_version": "0.3.54",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.53",
-    "source_path": "core/v0.3.53/Freesia-Messenger.js",
-    "source_commit": "baa5bfae38255431331c4855f8d252030b53ab0f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/baa5bfae38255431331c4855f8d252030b53ab0f/core/v0.3.53/Freesia-Messenger.js",
-    "sha256": "be773db153e6a03b332a45e3bc7f5622fea1e3a8fb741b2be159841d407a8110",
-    "size_bytes": 441782,
-    "changelog_path": "core/v0.3.53/CHANGELOG.md"
+    "version": "0.3.54",
+    "source_path": "core/v0.3.54/Freesia-Messenger.js",
+    "source_commit": "95154491f54c70f5d1f9563a4c5dce13767c4201",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/95154491f54c70f5d1f9563a4c5dce13767c4201/core/v0.3.54/Freesia-Messenger.js",
+    "sha256": "5531c154e7d90613ac68f07d09e9995e714e03fe27dad77dd41390a8ac60beb2",
+    "size_bytes": 445821,
+    "changelog_path": "core/v0.3.54/CHANGELOG.md"
   },
-  "status": "Test v0.3.53 fixes the Contacts list and AI candidate pages failing to render because of a block-scoped disabled-attribute helper. Existing per-chat contact records and v0.3.52 simulator/group-chat support are preserved; Stable v0.3.47 is unchanged.",
-  "notes": "Contacts records remain stored in the current Tavern chat metadata under the existing freesia_messenger_contacts_v1 key. This release changes only renderer helper scope; it does not reset, migrate, or overwrite saved contacts. Runtime regression tests render saved contacts, the empty state, AI candidates and source selection.",
+  "status": "Test v0.3.54 adds precise inclusive chat-floor range selection to Contacts extraction. Only valid messages from the selected original floor range are sent to AI; long ranges are scanned in 24-message batches. Recent-30 and full-history modes remain unchanged. Stable v0.3.47 is unchanged.",
+  "notes": "Floor numbers follow the original chat array positions starting at 1; hidden, deleted and system messages are omitted without renumbering the remaining messages. The custom range filters only the selected chat-history source. If triggered worldbook is separately selected, trigger matching still runs locally against the full chat and only matched entries are sent. Existing contact records and private conversations are untouched.",
   "adoptable_releases": [
     {
       "version": "0.3.41",
@@ -34,14 +34,6 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/c3eb833889b51df0fce77b507d87bab399055710/core/v0.3.42/Freesia-Messenger.js",
       "sha256": "74cd7aadedc054dfe569075ca843df493ca71c55b61f510fcf0c77ba8daba366",
       "size_bytes": 395411
-    },
-    {
-      "version": "0.3.45",
-      "source_path": "core/v0.3.45/Freesia-Messenger.js",
-      "source_commit": "d1477f620b6583a68a097f5887fed3910f5f9670",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/d1477f620b6583a68a097f5887fed3910f5f9670/core/v0.3.45/Freesia-Messenger.js",
-      "sha256": "f05dd67cd1d90f6fffc6deb4da83a6cf44633520f5e2150286fbdaae8fa759b0",
-      "size_bytes": 418382
     },
     {
       "version": "0.3.46",
@@ -98,6 +90,14 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2e4bac32a0724d0967f0343bd409444e74e01475/core/v0.3.52/Freesia-Messenger.js",
       "sha256": "7aeb07207e3b2ac68457103dce4edea9f7f2101d0f40e94e893a424e54429085",
       "size_bytes": 441784
+    },
+    {
+      "version": "0.3.53",
+      "source_path": "core/v0.3.53/Freesia-Messenger.js",
+      "source_commit": "baa5bfae38255431331c4855f8d252030b53ab0f",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/baa5bfae38255431331c4855f8d252030b53ab0f/core/v0.3.53/Freesia-Messenger.js",
+      "sha256": "be773db153e6a03b332a45e3bc7f5622fea1e3a8fb741b2be159841d407a8110",
+      "size_bytes": 441782
     }
   ]
 }
