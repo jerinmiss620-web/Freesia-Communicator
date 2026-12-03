@@ -35,6 +35,9 @@ assert(core.includes("if (!info.ok || info.contact || typeof info.context.genera
 assert.match(core, /fm-message-stream \{[^\n]*scrollbar-gutter: stable both-edges;[^\n]*padding: 10px 4px 14px/);
 assert.match(core, /fm-app-view\.fm-messages-view\.fm-messages-conversation \{ padding-right: 0; padding-left: 0; \}/);
 assert.match(core, /fm-message-composer \{[^\n]*padding: 5px 10px 4px/);
+assert(core.includes('@supports (-webkit-touch-callout: none)'), 'iOS must receive a dedicated overlay-scrollbar inset');
+assert(core.includes('@media (max-width: 821px) and (any-pointer: coarse)'), 'iOS inset must be limited to touch-sized viewports');
+assert.match(core, /fm-message-stream \{ padding: 10px 15px 14px; \}/, 'iOS message stream must restore 15px side insets');
 assert.match(core, /fm-message-bubble-wrap \{ max-width: 95%; \}/);
 assert.match(core, /fm-message-row\.is-user \.fm-message-bubble-wrap \{ max-width: 94%; \}/);
 assert(core.includes('class="fm-message-send-button'), 'Send button retained');
