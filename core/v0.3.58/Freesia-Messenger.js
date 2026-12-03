@@ -4951,15 +4951,24 @@ function contactMessageRows(context) {
     let updateInfo = null;
     try { updateInfo = updateLoader?.getInfo?.() || null; } catch {}
     const channelSupported = typeof updateLoader?.setChannel === 'function' && typeof updateLoader?.getInfo === 'function';
+    const manualUpdateSupported = typeof updateLoader?.checkRemote === 'function' &&
+      typeof updateLoader?.getInfo === 'function' && typeof updateLoader?.loadRemote === 'function';
     if (updateChannel) {
       if (updateInfo?.channel === 'stable' || updateInfo?.channel === 'test') updateChannel.value = updateInfo.channel;
       updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy);
     }
     const updateButton = entry.querySelector('[data-fm-ext-action="update"]');
-    if (updateButton) updateButton.disabled = !channelSupported || typeof updateLoader?.checkRemote !== 'function' || typeof updateLoader?.loadRemote !== 'function' || Boolean(updateInfo?.busy);
-    setText('update-channel-note', !channelSupported
+    if (updateButton) updateButton.disabled = !manualUpdateSupported || Boolean(updateInfo?.busy);
+    const channelLabel = updateInfo?.channel === 'test' ? 'Test' : 'Stable';
+    const candidateLabel = updateInfo?.availableVersion && updateInfo.availableVersion !== updateInfo.currentVersion
+      ? '已发现 v' + updateInfo.availableVersion + '，点击立即检查更新安装。'
+      : updateInfo?.checkedAt ? '已检查当前通道，暂无可安装的新版本。' : '等待首次检查。';
+    setText('update-channel-note', !manualUpdateSupported
       ? 'Remote Loader 未就绪；请确认 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9 已启动。'
-      : updateInfo?.busy ? 'Remote Loader 正在检查或安装更新…' : '当前通道保存在本设备；切换后会重新检查，安装前仍会确认。');
+      : !channelSupported
+        ? '当前 Loader 支持手动更新，但不支持通道切换；请刷新页面以更新 Remote Loader 至 0.1.9。'
+        : updateInfo?.busy ? 'Remote Loader 正在检查或安装更新…'
+          : '当前：' + channelLabel + ' 通道。' + candidateLabel);
     const fields = entry.querySelector('[data-fm-ext-active-fields]');
     if (fields) fields.hidden = !state.proactive.enabled;
     const snap = extensionSnapshot();
@@ -4993,6 +5002,9 @@ function contactMessageRows(context) {
     const snap = extensionSnapshot();
     const ctx = snap.info.context;
     const win = state.windowController;
+    const loader = HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__;
+    let loaderInfo = null;
+    try { loaderInfo = loader?.getInfo?.() || null; } catch {}
     return [
       '通讯侠 v0.3.58 运行诊断',
       '时间：' + new Date().toLocaleString(),
@@ -5010,6 +5022,10 @@ function contactMessageRows(context) {
       '上次检测：' + snap.last,
       '下次检测：' + snap.next,
       '今日发信：' + snap.count,
+      'Remote Loader：' + (loader?.version ? 'v' + loader.version : '未启动'),
+      '更新通道：' + (loaderInfo?.channel === 'test' ? 'Test' : loaderInfo?.channel === 'stable' ? 'Stable' : '未知'),
+      '远程版本：' + (loaderInfo?.availableVersion ? 'v' + loaderInfo.availableVersion : '未读取'),
+      '更新状态：' + (loaderInfo?.lastStatus?.message || '无'),
       '生成任务：' + (extensionBusy() ? '忙碌' : '空闲'),
       '页面可见：' + (!HOST_DOC.hidden),
     ].join('\n');
