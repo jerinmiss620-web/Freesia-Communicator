@@ -6,7 +6,7 @@
 
 - **Stable Bootstrap：** 1.0.8
 - **Stable Remote Loader：** 0.1.9
-- **Stable Core：** 0.3.56
+- **Stable Core：** 0.3.58
 - **正式安装包：** [Freesia Messenger Permanent Bootstrap 1.0.8](../install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json)
 
 ## 更新链
@@ -14,6 +14,7 @@
 1. Bootstrap 1.0.8 从 `main/loader/latest.json` 检查远程 Loader。
 2. Loader 0.1.9 默认读取 `main/latest.json`；用户明确选择 Test 通道时读取 `main/channels/test.json`。
 3. Loader 校验 Core 源码的 SHA-256 与 UTF-8 字节长度，再按 Last Known Good / Previous 机制更新与回滚。
+4. 通讯侠折叠控制中心可选择 Stable / Test 通道；切换由 Loader 保存并二次确认，不需要重新导入 Bootstrap。
 
 ## 本次正式发布
 
@@ -32,9 +33,12 @@
 - 若之前使用独立旧 Loader / Core 入口，按迁移提示停用旧入口，避免并行启动。
 - 不要为更新通讯侠清除站点数据、IndexedDB、localStorage 或聊天记录。
 
-## 测试分支
+## 更新通道
 
-测试包仍保留在 `test-bootstrap-toast-cleanup` 分支，不会被 Stable 安装包引用。Stable Loader 的正式地址固定指向 `main`。
+- Stable 默认读取 `main/latest.json`。
+- Test 读取 `main/channels/test.json`。
+- 通道选择位于通讯侠折叠控制中心的「软件更新」区域，由 Remote Loader 0.1.9 的 `setChannel()` 管理。
+- 选择后会重新检查所选通道；跨通道降级需要明确确认，源码校验和回滚机制不变。
 
 ## 验证
 
