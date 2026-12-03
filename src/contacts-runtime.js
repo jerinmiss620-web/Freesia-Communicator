@@ -11,6 +11,31 @@ function contactCompact(raw) {
   return { name: clip('name', 65), identity: clip('identity', 170), personality: clip('personality', 220), relationship: clip('relationship', 220), communication: clip('communication', 280), special: clip('special', 220) };
 }
 
+function getContactsContext() {
+  const context = getTavernContext();
+  if (!context) return { ok: false, reason: '暂时无法连接 SillyTavern。请确认酒馆已经加载完成。' };
+  if (!context.chatMetadata || typeof context.chatMetadata !== 'object') {
+    return { ok: false, reason: '当前聊天资料尚未准备好，请稍后重新打开联系人页面。' };
+  }
+  const characterIndex = context.characterId;
+  const character = characterIndex !== undefined && characterIndex !== null
+    ? context.characters?.[Number(characterIndex)]
+    : null;
+  const isGroupChat = context.groupId !== undefined && context.groupId !== null && String(context.groupId) !== '';
+  const characterName = String(isGroupChat
+    ? (context.groupName || context.name2 || character?.name || '当前群聊')
+    : (context.name2 || character?.name || '当前聊天')).trim();
+  return {
+    ok: true,
+    context,
+    character,
+    characterName,
+    contact: null,
+    userName: String(context.name1 || context.userName || '你').trim() || '你',
+    isGroupChat,
+  };
+}
+
 function contactSourceDefaults() {
   return { characterCard: false, chatHistory: false, chatRange: 'recent', memorySummary: false, triggeredWorldInfo: false, manualNotes: false, manualText: '' };
 }
@@ -89,9 +114,9 @@ function renderContacts() {
   state.root.classList.remove('fm-chat-open');
   const back = view.querySelector('.fm-back-button');
   if (back) { back.setAttribute('data-fm-action','home'); const text = back.querySelector('span'); if (text) text.textContent='桌面'; }
-  const info = getMessageContext();
+  const info = getContactsContext();
   if (!info.ok || !info.context?.chatMetadata) {
-    detail.innerHTML = '<div class="fm-message-unavailable"><strong>当前无法读取联系人</strong><p>' + escapeHtml(info.reason || '请先打开角色的单人聊天。') + '</p></div>'; return;
+    detail.innerHTML = '<div class="fm-message-unavailable"><strong>当前无法读取联系人</strong><p>' + escapeHtml(info.reason || '请先打开一个已有聊天记录的酒馆会话。') + '</p></div>'; return;
   }
   const store = getContactsRecord(info.context);
   const status = state.contactsError ? '<p class="fm-contact-status" role="status">' + escapeHtml(state.contactsError) + '</p>' : '';
@@ -105,7 +130,8 @@ function renderContacts() {
     const draft = state.contactsSourceDraft || contactSourceDefaults();
     const chatCount = getContactHistoryMessages(info.context).length;
     const memoryText = String(info.context.extensionPrompts?.['1_memory']?.value || '').trim();
-    const cardAvailable = typeof info.context.getCharacterCardFields === 'function';
+    const characterId = Number(info.context.characterId);
+    const cardAvailable = info.context.characterId !== undefined && info.context.characterId !== null && Number.isInteger(characterId) && characterId >= 0 && typeof info.context.getCharacterCardFields === 'function';
     const worldInfoAvailable = typeof info.context.getWorldInfoPrompt === 'function' && chatCount > 0;
     const checked = key => draft[key] ? ' checked' : '';
     const disabled = value => value ? ' disabled' : '';
@@ -136,13 +162,13 @@ function renderContacts() {
   const rows = store.contacts.map(c => '<div class="fm-contact-row"><span class="fm-contact-avatar">' + getInitial(c.name) + '</span><span class="fm-contact-summary"><strong>' + displayHtml(c.name) + '</strong><small>' + displayHtml(c.identity || c.relationship || '通讯联系人') + '</small></span><button type="button" data-fm-action="contact-edit" data-fm-contact-id="' + escapeHtml(c.id) + '">资料</button><button type="button" class="fm-contact-primary" data-fm-action="contact-start" data-fm-contact-id="' + escapeHtml(c.id) + '">聊天</button></div>').join('');
   detail.innerHTML = '<div class="fm-contact-page"><header class="fm-contact-heading"><span class="fm-message-eyebrow">CONTACTS</span><h1>联系人</h1><small>当前聊天的独立通讯人物档案，不修改原始角色卡。</small></header>' +
     '<div class="fm-contact-actions"><button type="button" class="fm-contact-primary" data-fm-action="contact-ai"' + disabled(state.contactsExtracting || extensionBusy()) + '>AI 提取人物</button><button type="button" data-fm-action="contact-new"' + disabled(state.contactsExtracting) + '>＋ 手动创建</button></div>' + status +
-    '<div class="fm-contact-list">' + (rows || '<div class="fm-contact-empty">暂无联系人。可从当前角色卡识别，或手动创建。</div>') + '</div>' +
+    '<div class="fm-contact-list">' + (rows || '<div class="fm-contact-empty">暂无联系人。点击「AI 提取人物」选择聊天记录、记忆摘要或世界书；模拟器人物也可从聊天上下文提取。</div>') + '</div>' +
     '<div class="fm-message-storage-note"><span>' + ICONS.sparkle + '</span><div><strong>精简通讯人设</strong><p>只保留身份、性格、关系、通讯习惯和特殊设定，未知信息允许为空。</p></div></div></div>';
 }
 
 async function extractContactCandidates() {
   if (state.contactsExtracting || extensionBusy() || state.destroyed) return;
-  const info = getMessageContext();
+  const info = getContactsContext();
   if (!info.ok) { state.contactsError = info.reason; renderContacts(); return; }
   if (typeof info.context.generateRaw !== 'function') { state.contactsError = '当前环境没有独立 AI 生成接口。'; renderContacts(); return; }
 
