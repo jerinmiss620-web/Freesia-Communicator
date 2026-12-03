@@ -5117,6 +5117,18 @@ function contactMessageRows(context) {
             target.value = actualChannel;
             if (changed && actualChannel === nextChannel) {
               extensionNotice('已切换到 ' + (nextChannel === 'test' ? 'Test 测试版' : 'Stable 正式版') + ' 通道，正在重新检查版本。');
+              void loader.checkRemote().then(() => {
+                const checked = loader.getInfo();
+                if (checked?.availableVersion && checked.availableVersion !== checked.currentVersion) {
+                  extensionNotice('已校验 ' + (nextChannel === 'test' ? 'Test' : 'Stable') + ' 通道 v' + checked.availableVersion + '；点击“立即检查更新”安装。');
+                } else {
+                  extensionNotice(checked?.lastStatus?.message || '通道检查完成，没有需要安装的新版本。');
+                }
+                syncExtensionControls();
+              }).catch(error => {
+                extensionNotice('通道已切换，但检查失败：' + String(error?.message || error));
+                syncExtensionControls();
+              });
             } else {
               extensionNotice('通道未切换：可能已取消确认，或 Remote Loader 正忙。');
             }
