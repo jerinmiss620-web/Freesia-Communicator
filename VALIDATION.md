@@ -4,33 +4,33 @@
 
 | Item | Value |
 |---|---|
-| Current Stable Core | **v0.3.58** |
-| Current Test Core | **v0.3.59** |
+| Current Stable Core | **v0.3.60** |
+| Current Test Core | **v0.3.61** |
 | Remote Loader | **v0.1.9** |
 | Permanent Bootstrap | **1.0.8** |
-| Immutable Stable source | `core/v0.3.58/Freesia-Messenger.js` |
-| Immutable Test source | `core/v0.3.59/Freesia-Messenger.js` |
+| Immutable Stable source | `core/v0.3.60/Freesia-Messenger.js` |
+| Immutable Test source | `core/v0.3.61/Freesia-Messenger.js` |
 | Current ESM alias | `core/current/Freesia-Messenger-ESM.js` |
-| Stable importer | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json` |
+| Stable importer | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.60.json` |
 | Original ESM script ID | `6ba49b66-ace8-4db4-acbd-292b6dde4ced` |
-| Immutable source commit | `b70c4f494471e1a078b2589b6522cec56c6ee4b8` |
-| Stable SHA-256 | `ce4a51ecc5e9edee809cbfc2de4477a2c2b8d474d766a012d7694e4c0b194e94` |
-| Test SHA-256 | `aa4394d58f611a201b4b58693981f27eb7b50bd5883dc3096142308d65fa2c1f` |
-| UTF-8 byte length (each source) | `454338` |
+| Immutable source commit | `f533df3e7bb3524b917a2ad4fb0e5b97d2090961` |
+| Stable SHA-256 | `c0987060ddd4e7fed2bf55fa2f4d0815165a8acdec3d7826a14ae63d60fab35b` |
+| Test SHA-256 | `6f5bc01e454675b8c763f7e005a2a18a132c78ae220fc0c2a4ae14b58b60121a` |
+| UTF-8 byte length (each source) | `454125` |
 
 ## Update-channel behavior
 
-- The folded 「软件更新」 section exposes a Stable / Test selector on both Stable v0.3.58 and Test v0.3.59.
+- The folded 「软件更新」 section exposes a Stable / Test selector on both Stable v0.3.60 and Test v0.3.61.
 - The selector reads the active channel from Remote Loader `getInfo()` and switches through `setChannel()`; the preference is stored separately in each Tavern host's localStorage.
 - Switching channel triggers a remote manifest check. The 「立即检查更新」 action can manually check and install the selected channel through the existing Remote Loader.
 - Switching from a newer Test version to an older Stable version requires the Loader's explicit channel-switch confirmation; source SHA-256 validation and Last Known Good / Previous rollback remain in force.
 - Manual update remains available on older Loaders that implement `checkRemote()`, `getInfo()`, and `loadRemote()`, even if they do not yet implement `setChannel()`. In that case only the selector is disabled and the panel asks for Remote Loader 0.1.9.
 - A static ESM-only installation without Permanent Bootstrap / Remote Loader displays the selector as unavailable; it does not bypass the verified update chain.
-- Test v0.3.59 keeps the ten-entry adoptable-release cap and retains TT v0.3.52, Stable v0.3.58, previous Test v0.3.57, and pinned legacy v0.3.41 / v0.3.42 records.
+- Test v0.3.61 keeps the ten-entry adoptable-release cap and retains TT v0.3.52, Stable v0.3.60, previous Test v0.3.59, and pinned legacy v0.3.41 / v0.3.42 records.
 
 ## Repository-side validation
 
-- The current ESM alias must be byte-for-byte identical to the immutable Stable v0.3.58 source.
+- The current ESM alias must be byte-for-byte identical to the immutable Stable v0.3.60 source.
 - Both release manifests pin immutable source URLs, Commit IDs, SHA-256 values and UTF-8 byte lengths.
 - Core API versions, visible labels and startup logs must match their respective release manifests.
 - The Stable importer preserves the original script ID and contains exactly one static ES Module import to the existing ESM alias.
@@ -49,7 +49,7 @@ The main-branch release workflow purges jsDelivr when needed and checks the actu
 Repository and CDN checks are not a substitute for testing in the actual Tavern environment. Confirm on ST / TT and iOS where available:
 
 - Stable / Test selector shows the saved channel on each host.
-- Switching to Test checks Test v0.3.59; switching to Stable checks Stable v0.3.58.
+- Switching to Test checks Test v0.3.61; switching to Stable checks Stable v0.3.60.
 - Manual update still works if the Loader is present but channel-switch support is absent.
 - The selected channel persists after refreshing or restarting the Tavern host.
 - Existing private conversations and saved contact data remain available.

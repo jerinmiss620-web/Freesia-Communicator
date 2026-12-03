@@ -45,7 +45,10 @@ jobs:
               && [[ "$BODY" == *"message.retryNoticeDismissed = true"* ]] \
               && [[ "$BODY" == *"fm-message-retry-dismiss svg { display: block;"* ]] \
               && [[ "$BODY" == *"stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;"* ]] \
-              && [[ "$BODY" == *'fm-messages-view.fm-messages-conversation { background: linear-gradient(145deg,'* ]] \
+              && [[ "$BODY" == *'padding: 0 17px 0 25px;'* ]] \
+              && [[ "$BODY" == *'flex: 0 0 32px; align-items: center; gap: 10px; padding: 0 21px;'* ]] \
+              && [[ "$BODY" == *'background: light-dark(rgb(255 255 255 / 86%), var(--fm-card));'* ]] \
+              && [[ "$BODY" == *'padding: env(safe-area-inset-top, 0px) 12px 0 20px;'* ]] \
               && [[ "$BODY" == *'fm-message-stream { scrollbar-gutter: stable both-edges;'* ]] \
               && [[ "$BODY" == *'background: transparent; }'* ]] \
               && [[ "$BODY" == *'input[type="checkbox"]:checked'* ]] \

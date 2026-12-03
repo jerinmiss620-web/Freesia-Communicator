@@ -4,9 +4,9 @@ import { Script } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const EXPECTED_ID = '6ba49b66-ace8-4db4-acbd-292b6dde4ced';
-const EXPECTED_VERSION = '0.3.58';
-const EXPECTED_SHA256 = 'ce4a51ecc5e9edee809cbfc2de4477a2c2b8d474d766a012d7694e4c0b194e94';
-const EXPECTED_SIZE_BYTES = 454338;
+const EXPECTED_VERSION = '0.3.60';
+const EXPECTED_SHA256 = 'c0987060ddd4e7fed2bf55fa2f4d0815165a8acdec3d7826a14ae63d60fab35b';
+const EXPECTED_SIZE_BYTES = 454125;
 const EXPECTED_IMPORT_URL = 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/core/current/Freesia-Messenger-ESM.js';
 const EXPECTED_IMPORT = "import '" + EXPECTED_IMPORT_URL + "'";
 
@@ -17,11 +17,11 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const sourcePath = 'core/v0.3.58/Freesia-Messenger.js';
+const sourcePath = 'core/v0.3.60/Freesia-Messenger.js';
 const currentPath = 'core/current/Freesia-Messenger-ESM.js';
-const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json';
+const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.60.json';
 const previousPath = 'core/v0.3.47/Freesia-Messenger.js';
-const manifestPath = 'core/v0.3.58/release.json';
+const manifestPath = 'core/v0.3.60/release.json';
 
 const [source, current, previous, packageText, manifestText] = await Promise.all([
   readText(sourcePath),
@@ -38,8 +38,8 @@ assert(manifest.version === EXPECTED_VERSION, 'Release manifest version must mat
 assert(manifest.channel === 'stable-esm-import', 'Release manifest must identify the Stable ESM-import channel');
 assert(manifest.source_path === sourcePath, 'Release manifest source path must match');
 assert(manifest.current_path === currentPath, 'Release manifest current alias path must match');
-assert(manifest.source_commit === 'b70c4f494471e1a078b2589b6522cec56c6ee4b8', 'Release manifest must pin the immutable source commit');
-assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/b70c4f494471e1a078b2589b6522cec56c6ee4b8/core/v0.3.58/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
+assert(manifest.source_commit === 'f533df3e7bb3524b917a2ad4fb0e5b97d2090961', 'Release manifest must pin the immutable source commit');
+assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/f533df3e7bb3524b917a2ad4fb0e5b97d2090961/core/v0.3.60/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
 assert(manifest.sha256 === EXPECTED_SHA256, 'Release manifest SHA-256 must match');
 assert(manifest.size_bytes === EXPECTED_SIZE_BYTES, 'Release manifest byte length must match');
 assert(manifest.import_package_path === packagePath, 'Release manifest must point to the ESM import package');
@@ -108,8 +108,11 @@ const cssRule = (text, selector) => {
   assert(open > start && end > open, 'Unclosed CSS rule: ' + selector);
   return text.slice(start, end + 1);
 };
-const conversationRule = cssRule(internalStyle, '#${ROOT_ID} .fm-messages-view.fm-messages-conversation {');
-assert(conversationRule.includes('background: linear-gradient(145deg,'), 'Conversation page must own the continuous gradient');
+assert(!internalStyle.includes('#${ROOT_ID} .fm-messages-view.fm-messages-conversation { background: linear-gradient(145deg,'), 'Conversation page must not reintroduce a separate inner gradient');
+assert(internalStyle.includes('padding: 0 17px 0 25px;'), 'Desktop titlebar horizontal padding must retain the approved 25px / 17px spacing');
+assert(internalStyle.includes('flex: 0 0 32px; align-items: center; gap: 10px; padding: 0 21px;'), 'Status bar height must remain 32px');
+assert(internalStyle.includes('background: light-dark(rgb(255 255 255 / 86%), var(--fm-card));'), 'Char message bubble must retain the approved translucent white fill');
+assert(internalStyle.includes('padding: env(safe-area-inset-top, 0px) 12px 0 20px;'), 'Mobile titlebar must retain the approved 20px left inset');
 const streamRule = cssRule(internalStyle, '#${ROOT_ID} .fm-message-stream {');
 assert(/background:\s*transparent/.test(streamRule), 'Scrollable message stream must remain transparent');
 const checkboxRule = cssRule(internalStyle, '#${ROOT_ID} input[type="checkbox"] {');
