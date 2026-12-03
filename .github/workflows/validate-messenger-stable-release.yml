@@ -52,6 +52,7 @@ on:
       - 'latest.json'
       - 'channels/test.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.38.json'
+      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.47.json'
       - 'README.md'
       - 'bootstrap/README.md'
       - '.github/workflows/validate-messenger-stable-release.yml'
