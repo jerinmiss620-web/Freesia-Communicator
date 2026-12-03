@@ -4,9 +4,9 @@ import { Script } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const EXPECTED_ID = '6ba49b66-ace8-4db4-acbd-292b6dde4ced';
-const EXPECTED_VERSION = '0.3.56';
-const EXPECTED_SHA256 = '50713543997604e91c3ede727cfab4df8839a1662908582009b026343465b7cf';
-const EXPECTED_SIZE_BYTES = 446266;
+const EXPECTED_VERSION = '0.3.58';
+const EXPECTED_SHA256 = 'ce4a51ecc5e9edee809cbfc2de4477a2c2b8d474d766a012d7694e4c0b194e94';
+const EXPECTED_SIZE_BYTES = 454338;
 const EXPECTED_IMPORT_URL = 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/core/current/Freesia-Messenger-ESM.js';
 const EXPECTED_IMPORT = "import '" + EXPECTED_IMPORT_URL + "'";
 
@@ -17,11 +17,11 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const sourcePath = 'core/v0.3.56/Freesia-Messenger.js';
+const sourcePath = 'core/v0.3.58/Freesia-Messenger.js';
 const currentPath = 'core/current/Freesia-Messenger-ESM.js';
-const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.56.json';
+const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json';
 const previousPath = 'core/v0.3.47/Freesia-Messenger.js';
-const manifestPath = 'core/v0.3.56/release.json';
+const manifestPath = 'core/v0.3.58/release.json';
 
 const [source, current, previous, packageText, manifestText] = await Promise.all([
   readText(sourcePath),
@@ -38,8 +38,8 @@ assert(manifest.version === EXPECTED_VERSION, 'Release manifest version must mat
 assert(manifest.channel === 'stable-esm-import', 'Release manifest must identify the Stable ESM-import channel');
 assert(manifest.source_path === sourcePath, 'Release manifest source path must match');
 assert(manifest.current_path === currentPath, 'Release manifest current alias path must match');
-assert(manifest.source_commit === 'd22c6698fb906a415a03f9810bc08e14c55918d2', 'Release manifest must pin the immutable source commit');
-assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/d22c6698fb906a415a03f9810bc08e14c55918d2/core/v0.3.56/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
+assert(manifest.source_commit === 'b70c4f494471e1a078b2589b6522cec56c6ee4b8', 'Release manifest must pin the immutable source commit');
+assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/b70c4f494471e1a078b2589b6522cec56c6ee4b8/core/v0.3.58/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
 assert(manifest.sha256 === EXPECTED_SHA256, 'Release manifest SHA-256 must match');
 assert(manifest.size_bytes === EXPECTED_SIZE_BYTES, 'Release manifest byte length must match');
 assert(manifest.import_package_path === packagePath, 'Release manifest must point to the ESM import package');
@@ -62,7 +62,15 @@ const apiVersion = source.match(/version:\s*'([^']+)'/)?.[1];
 assert(apiVersion === EXPECTED_VERSION, 'Core API version must be ' + EXPECTED_VERSION);
 assert(source.includes('通讯侠 v' + EXPECTED_VERSION + ' 已启动'), 'Core startup log must match release version');
 assert(source.includes('const HOST_WIN = SCRIPT_WIN.parent;'), 'Core must use the direct parent Tavern host');
-assert(!/LOADER_KEY|loaderBusy|loaderStateHandler|getRemoteLoader|Permanent Bootstrap|Remote Loader|远程更新/.test(source), 'Core must not retain Bootstrap / Loader dependencies or controls');
+assert(source.includes('data-fm-ext-field="update-channel"'), 'Stable Core must expose the folded Stable / Test channel selector');
+assert(source.includes("loader.setChannel(nextChannel)"), 'Channel selector must use the Remote Loader setChannel API');
+assert(source.includes('await loader.checkRemote()'), 'Manual update must check the selected channel');
+assert(source.includes('await loader.loadRemote()'), 'Manual update must install through Remote Loader safeguards');
+assert(source.includes("const manualUpdateSupported = typeof updateLoader?.checkRemote === 'function'"), 'Manual update must remain available independently of channel-switch support');
+assert(source.includes('updateButton.disabled = !manualUpdateSupported || Boolean(updateInfo?.busy)'), 'Older Loaders must not have manual updates blocked merely because setChannel is unavailable');
+assert(source.includes('updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy)'), 'Channel selector must be disabled when the Loader cannot switch channels');
+assert(source.includes("state.loaderStateHandler = syncExtensionControls"), 'Loader status changes must refresh the folded channel status');
+assert(source.includes("HOST_WIN.removeEventListener('freesia-messenger-loader-state-change', state.loaderStateHandler)"), 'Loader state listener must be removed on Core destroy');
 assert(source.includes('fm-keyboard-open'), 'Mobile keyboard state class must be present');
 assert(source.includes('padding-bottom: var(--fm-safe-bottom)'), 'Mobile footer must use the keyboard-aware safe-area variable');
 assert(!source.includes('max-width: min(520px, calc(100vw - 16px))'), 'Frame CSS max-width cap must be absent');
@@ -74,8 +82,8 @@ assert(source.includes('bounds.width * (compact ? 0.9 : 1)'), 'Mobile width must
 assert(source.includes('bounds.height * (compact ? 0.9 : 1)'), 'Mobile height must preserve full-screen / 90% sizing');
 assert(source.includes("width: width + 'px'"), 'Mobile frame width must use the Visual Viewport width, scaled by the mobile size preference');
 assert(source.includes('padding: 8px 15px 4px;'), 'Stable composer must use the approved 8px / 15px / 4px inset');
-assert(!source.includes('data-fm-ext-action="update"'), 'Stable must not include the Test-only manual update control');
-assert(!source.includes('action === \'update\''), 'Stable must not include the Test-only update handler');
+assert(source.includes('data-fm-ext-action="update"'), 'Stable Core must include the shared manual update control');
+assert(source.includes("action === 'update'"), 'Stable Core must include the shared manual update handler');
 assert(source.includes('messages-retry-dismiss') && source.includes('retryNoticeDismissed'), 'Retry notice must be dismissible and persist its state');
 assert(source.includes('data-fm-action="messages-retry-dismiss"'), 'Retry notice must render a close button');
 assert(source.includes("else if (action === 'messages-retry-dismiss') dismissMessageRetryNotice("), 'Retry close action must be handled');
