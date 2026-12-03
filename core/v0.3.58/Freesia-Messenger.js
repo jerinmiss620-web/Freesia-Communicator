@@ -87,6 +87,7 @@
     themeTimer: null,
     toastTimer: null,
     extensionEntry: null,
+    loaderStateHandler: null,
     mountObserver: null,
     clockTimer: null,
     currentApp: null,
@@ -5182,7 +5183,8 @@ function contactMessageRows(context) {
     });
     host.appendChild(entry);
     state.extensionEntry = entry;
-    HOST_WIN.addEventListener('freesia-messenger-loader-state-change', syncExtensionControls, { signal: controller.signal });
+    state.loaderStateHandler = syncExtensionControls;
+    HOST_WIN.addEventListener('freesia-messenger-loader-state-change', state.loaderStateHandler);
     syncExtensionControls();
     return true;
   }
@@ -6162,6 +6164,8 @@ function contactMessageRows(context) {
     state.frame = null;
     state.titlebar = null;
     state.screen = null;
+    if (state.loaderStateHandler) HOST_WIN.removeEventListener('freesia-messenger-loader-state-change', state.loaderStateHandler);
+    state.loaderStateHandler = null;
     state.extensionEntry?.remove();
     state.extensionEntry = null;
     HOST_DOC.getElementById(STYLE_ID)?.remove();
