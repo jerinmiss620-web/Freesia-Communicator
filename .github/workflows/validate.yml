@@ -22,6 +22,8 @@ jobs:
         run: node scripts/test-phone-memory.mjs
       - name: Test private chat UI refinement
         run: node scripts/test-chat-ui.mjs
+      - name: Test contacts home, AI extraction and private chat isolation
+        run: node scripts/test-contacts.mjs
       - name: Test manual update control and channel integrity
         run: node scripts/test-manual-update.mjs
       - name: Verify manifests, hashes, lengths and syntax
