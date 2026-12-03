@@ -1,30 +1,37 @@
 # Freesia Messenger Remote Loader
 
-当前 Remote Loader Runtime 为 v0.1.6，由 Permanent Bootstrap v1.0.5 持有。Loader 不创建第二套通讯 UI，也不修改通讯侠业务数据。
+当前 Remote Loader Runtime 为 **v0.1.9**，由 Permanent Bootstrap **1.0.8** 持有。Loader 不创建第二套通讯 UI，也不修改通讯侠业务数据。
 
 ## 职责
 
 - 读取 Stable 或 Test Core Manifest。
 - 校验项目、通道、版本、固定 Commit、源码路径、SHA-256 与 UTF-8 字节数。
 - GitHub Raw、jsDelivr、Fastly、TestingCF 四线路顺序回退；任何线路返回内容都必须先通过完整性校验。
-- 使用经典 script + SRI 加载；网络/CORS/SRI 不可用时回退到已校验的 Blob Script。
+- 使用经典 script + SRI 加载；网络/CORS/SRI 不可用时回退到已校验源码的 Blob Script。
 - 使用 localStorage 保存 Candidate、Last Known Good 与 Previous 完整源码记录；每次写入后读回并验证 SHA-256、UTF-8 字节长度和版本号。
 - IndexedDB 只用于读取旧版本遗留的 LKG / Previous 缓存；它是可选兼容路径，不参与新版本 Candidate 暂存、LKG 写入或 Previous 写入。
-- IndexedDB 连接丢失、重连失败或数据库不可用时，按旧缓存缺失处理并继续远程安全安装；不会清理旧数据库。
 - 健康检查失败时尝试恢复上一份已验证版本。
 - 自动恢复已授权缓存、周期检查远程版本、网络恢复后重试。
 - `checkRemote()` 使用共享 Promise；并发触发的检查复用同一个请求任务。
-- Bootstrap、Loader 与 Core 使用一致的 Tavern Helper 直接父窗口宿主契约。
-- `getInfo()` 提供当前通道、版本、缓存状态，以及最近一次请求的阶段、线路、尝试次数、超时、HTTP 状态、耗时和失败原因。
+- `getInfo()` 提供当前通道、运行版本、可用版本、缓存状态和最近一次请求详情。
 
-## 通道
+## 当前通道版本
 
-- `stable`：默认；读取根目录 `latest.json`。
-- `test`：读取 `channels/test.json`。
+| 通道 | Manifest | Core |
+|---|---|---|
+| Stable | `main/latest.json` | **v0.3.58** |
+| Test | `main/channels/test.json` | **v0.3.59** |
 
-通过 `window.__FREESIA_MESSENGER_REMOTE_LOADER_V1__.setChannel('test')` 切换到测试通道；切换时需要用户确认。切换回 Stable 时，如目标版本较旧，也会要求确认后才允许降级。通道选择保存在独立 localStorage 键中，刷新后仍然保留。
+Core 版本号跨通道全局单调递增；不要在相同版本号下发布不同源码。
 
-Core 版本号必须跨通道单调递增；不要在相同版本号下发布不同源码。
+## 通道选择
+
+- 用户在通讯侠现有扩展设置折叠区的「软件更新」中选择 Stable 或 Test。
+- UI 调用 Loader 的 `setChannel('stable' | 'test')`；切换时需要用户确认，并将选择保存在当前 Tavern host 的 `freesia_messenger_update_channel_v1` localStorage 键中。
+- ST 与 TT 等不同宿主环境拥有各自的本地通道偏好；一台设备切换到 Test 不会自动改变另一台设备。
+- 通道切换后立即检查所选 Manifest；自动更新关闭时，可点击「立即检查更新」手动安装。
+- 切换回较低版本通道时，需要再次确认后才允许跨通道降级；SHA-256 校验和 Last Known Good / Previous 回滚保护不变。
+- 旧 Loader 若支持手动检查和加载但尚不支持 `setChannel()`，仍可手动更新；仅通道选择器保持禁用，待 Bootstrap 更新至 Loader 0.1.9 后即可切换。
 
 ## 存储隔离
 
