@@ -65,6 +65,7 @@
     presetPreviewOpen: false,
     settingsReturnApp: null,
     settingsReturnConversation: false,
+    settingsReturnContactId: null,
     settingsReturnSubscriptionPage: 'accounts',
     settingsReturnSubscriptionId: null,
     settingsReturnArticleId: null,
@@ -2823,7 +2824,7 @@ function contactMessageRows(context) {
     state.contactsPage = 'list';
     state.contactsError = '';
     state.activeContactId = null;
-    if (state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy) {
+    if (state.messageBusy || state.messageSending || state.contactsExtracting || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy) {
       try { getTavernContext()?.stopGeneration?.(); } catch {}
     }
     state.generationEpoch += 1;
@@ -3726,6 +3727,7 @@ function contactMessageRows(context) {
     if (state.currentApp !== 'settings' && state.currentApp !== 'presets' && state.currentApp !== 'mask') {
       state.settingsReturnApp = state.currentApp;
       state.settingsReturnConversation = state.currentApp === 'messages' && state.messagePage === 'conversation';
+      state.settingsReturnContactId = state.settingsReturnConversation ? state.activeContactId : null;
       state.settingsReturnSubscriptionPage = state.subscriptionPage;
       state.settingsReturnSubscriptionId = state.activeSubscriptionId;
       state.settingsReturnArticleId = state.activeArticleId;
@@ -3822,6 +3824,7 @@ function contactMessageRows(context) {
   function returnFromSettings() {
     const target = state.settingsReturnApp;
     const restoreConversation = state.settingsReturnConversation;
+    const restoreContactId = state.settingsReturnContactId;
     const subscriptionPage = state.settingsReturnSubscriptionPage;
     const subscriptionId = state.settingsReturnSubscriptionId;
     const articleId = state.settingsReturnArticleId;
@@ -3831,7 +3834,10 @@ function contactMessageRows(context) {
     state.settingsReturnApp = null;
     if (!target) { showHome(); return; }
     renderApp(target);
-    if (target === 'messages' && restoreConversation) renderMessagesConversation();
+    if (target === 'messages' && restoreConversation) {
+      if (restoreContactId) openContactChat(restoreContactId);
+      else renderMessagesConversation();
+    }
     else if (target === 'community') {
       state.communityView = communityView;
       state.activeCommunityPostId = communityPostId;
@@ -4574,7 +4580,7 @@ function contactMessageRows(context) {
   }
 
   function extensionBusy() {
-    return state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy || state.proactiveRunning || state.apiTesting || state.backupBusy || !!state.memoryRunning;
+    return state.messageBusy || state.messageSending || state.contactsExtracting || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy || state.proactiveRunning || state.apiTesting || state.backupBusy || !!state.memoryRunning;
   }
 
   function storyGenerating(context) {
