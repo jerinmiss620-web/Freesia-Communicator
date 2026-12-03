@@ -1022,9 +1022,12 @@ function contactMessageRows(context) {
     const character = characterIndex !== undefined && characterIndex !== null
       ? context.characters?.[Number(characterIndex)]
       : null;
-    const contact = state.currentApp === 'messages' && state.messagePage === 'conversation' && state.activeContactId
-      ? getContactsRecord(context).contacts.find(c => c.id === state.activeContactId) : null;
-    if (state.currentApp === 'messages' && state.messagePage === 'conversation' && state.activeContactId && !contact)
+    const selectedContactId = state.currentApp === 'messages' && state.messagePage === 'conversation'
+      ? state.activeContactId
+      : state.currentApp === 'settings' && state.settingsReturnApp === 'messages' && state.settingsReturnConversation
+        ? state.settingsReturnContactId : null;
+    const contact = selectedContactId ? getContactsRecord(context).contacts.find(c => c.id === selectedContactId) : null;
+    if (selectedContactId && !contact)
       return { ok: false, reason: '此联系人在当前聊天中不存在。' };
     const characterName = contact?.name || String(context.name2 || character?.name || '').trim();
     if (!characterName) return { ok: false, reason: '请先在酒馆打开一个角色的单人聊天，再进入通讯侠消息。' };
