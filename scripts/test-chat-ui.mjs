@@ -63,6 +63,13 @@ assert.match(cssRule('#${ROOT_ID} .fm-message-chat-header {'), /flex:\s*0 0 35px
 assert.match(cssRule('#${ROOT_ID} .fm-message-composer {'), /padding:\s*8px 15px 4px/);
 assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /gap:\s*11px/);
 assert.match(cssRule('#${ROOT_ID} .fm-message-stream {'), /padding:\s*10px 4px 14px/);
+const messageStreamRule = cssRule('#${ROOT_ID} .fm-message-stream {');
+assert(messageStreamRule.includes('background: linear-gradient(145deg,'), 'Conversation message stream must use a distinct backdrop gradient');
+for (const color of ['#ebe1e8', '#e7e2ee', '#efe5dc']) assert(messageStreamRule.includes(color), 'Conversation backdrop must retain the approved subtle gradient stop: ' + color);
+const charBubbleRule = cssRule('#${ROOT_ID} .fm-message-bubble {');
+assert(charBubbleRule.includes('background: light-dark(#f2eef2, var(--fm-card))'), 'Char bubble fill must remain unchanged');
+assert(charBubbleRule.includes('border: 0'), 'Char bubble must remain borderless');
+assert(charBubbleRule.includes('box-shadow: none'), 'Char bubble must remain flat without a shadow');
 assert(source.includes('@supports (-webkit-touch-callout: none)'), 'iOS must receive a dedicated overlay-scrollbar inset');
 assert(source.includes('@media (max-width: 821px) and (any-pointer: coarse)'), 'iOS inset must be limited to touch-sized viewports');
 assert.match(source, /fm-message-stream \{ padding: 10px 15px 14px; \}/, 'iOS message stream must restore 15px side insets');
