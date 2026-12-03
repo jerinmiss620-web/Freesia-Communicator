@@ -15,8 +15,10 @@ assert(source.includes('info?.lastStatus?.message'), 'Manual update must surface
 assert(source.includes('SHA-256') || source.includes('校验'), 'UI must explain verified update behavior');
 assert(source.includes('Last Known Good') || source.includes('回滚'), 'UI must explain rollback protection');
 assert(source.includes('远程更新组件未就绪'), 'Missing Loader must fail clearly instead of bypassing update chain');
-assert.equal(manifest.latest_version, '0.3.43');
 assert.equal(manifest.release.version, manifest.latest_version);
+const [major, minor, patch] = manifest.latest_version.split('.').map(Number);
+const previousVersion = `${major}.${minor}.${patch - 1}`;
+assert(manifest.adoptable_releases.some(x => x.version === previousVersion), 'Immediately previous Test release must remain adoptable');
 assert.equal(manifest.release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert(manifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
 assert.equal(manifest.adoptable_releases.find(x => x.version === '0.3.41')?.size_bytes, 394757);
