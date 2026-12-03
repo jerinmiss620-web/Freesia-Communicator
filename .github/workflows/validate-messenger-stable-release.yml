@@ -17,6 +17,7 @@ on:
       - 'core/v0.3.42/**'
       - 'core/v0.3.43/**'
       - 'core/v0.3.44/**'
+      - 'core/v0.3.45/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
@@ -39,6 +40,7 @@ on:
       - 'core/v0.3.42/**'
       - 'core/v0.3.43/**'
       - 'core/v0.3.44/**'
+      - 'core/v0.3.45/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
@@ -66,6 +68,7 @@ jobs:
           node --check core/v0.3.42/Freesia-Messenger.js
           node --check core/v0.3.43/Freesia-Messenger.js
           node --check core/v0.3.44/Freesia-Messenger.js
+          node --check core/v0.3.45/Freesia-Messenger.js
           node --check core/current/Freesia-Messenger-ESM.js
       - name: Stable release integrity and migration contracts
         run: |
