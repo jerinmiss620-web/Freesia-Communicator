@@ -34,7 +34,6 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
   assert(source.includes('updateButton.disabled = !manualUpdateSupported || Boolean(updateInfo?.busy)'), label + ' must keep manual update available on older Loaders');
   assert(source.includes('updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy)'), label + ' must disable unsupported channel selection');
   const actualSha256 = (await import('node:crypto')).createHash('sha256').update(source, 'utf8').digest('hex');
-  console.log(label + ' Core SHA-256:', actualSha256);
   assert.equal(manifest.release.size_bytes, Buffer.byteLength(source, 'utf8'), label + ' release byte length must match source');
   assert.equal(manifest.release.sha256, actualSha256, label + ' release SHA-256 must match source');
 }
