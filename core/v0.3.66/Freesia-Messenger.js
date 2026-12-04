@@ -886,6 +886,17 @@ function contactHistorySkipReason(item) {
   return '';
 }
 
+function contactSelectHistoryMessages(messages, range = 'recent', floorStart = null, floorEnd = null) {
+  const items = Array.isArray(messages) ? messages : [];
+  if (range === 'range') {
+    const start = Number(floorStart), end = Number(floorEnd);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start) return [];
+    return items.filter(item => Number.isSafeInteger(item?.floor) && item.floor >= start && item.floor <= end);
+  }
+  if (range === 'recent') return items.slice(-30);
+  return items;
+}
+
 function contactSplitText(value, maxChars = CONTACT_HISTORY_MAX_CHUNK_CHARS) {
   const text = contactNormalizeUnicode(String(value ?? '').trim());
   if (!text) return [];
@@ -1268,7 +1279,7 @@ function renderContacts() {
         '<div class="fm-contact-source-range"><label>聊天记录范围<select data-fm-contact-chat-range' + disabled(!chatCount) + '><option value="recent"' + (draft.chatRange === 'recent' || !['full','range'].includes(draft.chatRange) ? ' selected' : '') + '>最近 30 条消息</option><option value="full"' + (draft.chatRange === 'full' ? ' selected' : '') + '>完整聊天记录（' + chatCount + ' 条）</option><option value="range"' + (draft.chatRange === 'range' ? ' selected' : '') + '>指定楼层范围</option></select></label>' +
         '<div class="fm-contact-source-floor-fields" data-fm-contact-floor-fields' + (draft.chatRange === 'range' ? '' : ' hidden') + '><label>起始楼层<input type="number" inputmode="numeric" min="0" max="' + chatMaxFloor + '" step="1" data-fm-contact-floor-start value="' + escapeHtml(draft.chatFloorStart ?? '') + '"></label><label>结束楼层<input type="number" inputmode="numeric" min="0" max="' + chatMaxFloor + '" step="1" data-fm-contact-floor-end value="' + escapeHtml(draft.chatFloorEnd ?? '') + '"></label></div>' +
         '<small>楼层编号与酒馆一致，从 0 开始；起止楼层均包含。系统、隐藏、已删除和空白消息会跳过。长消息会自动拆成连续片段完整处理，不再按单条消息硬截断；按总长度分批扫描。勾选世界书时，仍会在本地按完整聊天匹配触发词。</small>' +
-        '<details class="fm-contact-filter-settings"><summary>提取过滤规则 · 自动移除 AI 草稿</summary>' +
+        '<details class="fm-contact-filter-settings"' + (state.contactsFilterStatus ? ' open' : '') + '><summary>提取过滤规则 · 自动移除 AI 草稿</summary>' +
           '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-filter-enabled' + (filterDraft.builtInEnabled ? ' checked' : '') + '><span class="fm-contact-source-copy"><strong>启用内置草稿过滤</strong><small>自动删除 &lt;draft&gt;…&lt;/draft&gt; 和 &lt;!-- draft:… --&gt; 区块，支持跨行、多段及大小写变化。开始标记未闭合时会跳过整条消息，避免误发草稿。</small></span></label>' +
           '<label class="fm-contact-filter-rules"><strong>自定义正则（可选）</strong><small>每行一条，格式为 /正则表达式/gi；匹配内容会被删除，自动按全局匹配处理。以 # 开头的行可写注释，最多 20 条。</small><textarea data-fm-contact-filter-rules rows="4" spellcheck="false" placeholder="/\\[private\\][\\s\\S]*?\\[\\/private\\]/gi">' + escapeHtml(filterDraft.customRulesText) + '</textarea></label>' +
           '<div class="fm-contact-filter-actions"><button type="button" data-fm-action="contact-filter-save">保存过滤规则</button>' + filterStatus + '</div>' +
@@ -1366,8 +1377,11 @@ async function extractContactCandidates() {
     return;
   }
   state.contactsFilterDraft = filterConfig;
+  const selectedHistoryMessages = draft.chatHistory
+    ? contactSelectHistoryMessages(availableMessages, chatRange, draft.chatFloorStart, draft.chatFloorEnd)
+    : [];
   const filteredHistory = draft.chatHistory
-    ? contactFilterHistoryMessages(availableMessages, filterConfig, compiledFilters)
+    ? contactFilterHistoryMessages(selectedHistoryMessages, filterConfig, compiledFilters)
     : { messages: [], skipped: [] };
   if (filteredHistory.error) {
     state.contactsError = '过滤规则无效：' + filteredHistory.error;
@@ -1382,8 +1396,8 @@ async function extractContactCandidates() {
     if (chatRange === 'range') {
       const start = Number(draft.chatFloorStart), end = Number(draft.chatFloorEnd);
       const rawRangeMessages = Array.isArray(info.context.chat) ? info.context.chat.slice(start, end + 1) : [];
-      const rawValidCount = availableMessages.filter(item => item.floor >= start && item.floor <= end).length;
-      const filteredRangeCount = filteredMessages.filter(item => item.floor >= start && item.floor <= end).length;
+      const rawValidCount = selectedHistoryMessages.length;
+      const filteredRangeCount = filteredMessages.length;
       state.contactsError = '酒馆第 ' + start + '–' + end + ' 楼范围内没有可发送的有效消息（原始范围 ' + rawRangeMessages.length + ' 条，基础过滤后 ' + rawValidCount + ' 条，草稿过滤后 ' + filteredRangeCount + ' 条）。系统、隐藏、删除、空白及过滤后无正文的消息会跳过。';
     } else {
       state.contactsError = '所选聊天范围内的消息经草稿过滤后没有可发送内容。';
