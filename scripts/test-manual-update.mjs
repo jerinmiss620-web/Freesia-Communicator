@@ -46,7 +46,7 @@ assert(test.adoptable_releases.some(x => x.version === '0.3.63'), 'Previous Test
 assert(test.adoptable_releases.some(x => x.version === '0.3.64'), 'Previous Test v0.3.64 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.65'), 'Previous Test v0.3.65 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.66'), 'Previous Test v0.3.66 must remain adoptable');
-assert(test.adoptable_releases.some(x => x.version === '0.3.61'), 'Previous Test v0.3.61 must remain adoptable');
+assert(test.adoptable_releases.some(x => x.version === '0.3.67'), 'Previous Test v0.3.67 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.57'), 'Previous Test v0.3.57 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.52'), 'Current TT v0.3.52 installations must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.41'), 'Legacy v0.3.41 installations must remain adoptable');
