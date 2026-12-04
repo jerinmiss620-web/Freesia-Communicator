@@ -225,10 +225,11 @@ function renderContactHistoryPreview(context,draft,info,tagConfig=contactTagDefa
   if(preview.error)return '<section class="fm-contact-preview"><strong>无法生成预览</strong><p>'+escapeHtml(preview.error)+'</p></section>';
   const rows=preview.rows.map(entry=>{
     const status=entry.eligible?'将发送给 AI':'未提取 · '+entry.skipReason;
-    const rawBody='<small>原始正文（完整）</small><pre>'+escapeHtml(entry.rawText||'（空内容）')+'</pre>';
     const tagNote=entry.matchedBlocks?'<small>匹配标签 · '+escapeHtml(entry.matchedTags.join('、'))+' · 提取 '+entry.matchedBlocks+' 段</small>':'';
-    const extractedBody=entry.eligible?'<small>标签内部内容 · AI 实际收到 · '+entry.role+(entry.partCount>1?' · 拆分为 '+entry.partCount+' 个连续片段':'')+'</small>'+entry.promptContents.map(x=>'<pre>'+escapeHtml(x)+'</pre>').join(''):'<small>没有发送 · '+escapeHtml(entry.skipReason||'未找到指定标签')+'</small>';
-    return '<article class="fm-contact-preview-item '+(entry.eligible?'is-included':'is-skipped')+'"><header><strong>第 '+entry.floor+' 楼 · '+escapeHtml(entry.speaker)+'</strong><span>'+escapeHtml(status)+'</span></header>'+rawBody+tagNote+extractedBody+'</article>';
+    const extractedBody=entry.eligible
+      ? '<small>指定标签内部内容 · '+entry.role+(entry.partCount>1?' · 实际发送时拆分为 '+entry.partCount+' 个连续片段':'')+'</small><pre>'+escapeHtml(entry.extractedText)+'</pre>'
+      : '<small>没有发送 · '+escapeHtml(entry.skipReason||'未找到指定标签')+'</small>';
+    return '<article class="fm-contact-preview-item '+(entry.eligible?'is-included':'is-skipped')+'"><header><strong>第 '+entry.floor+' 楼 · '+escapeHtml(entry.speaker)+'</strong><span>'+escapeHtml(status)+'</span></header>'+tagNote+extractedBody+'</article>';
   }).join('');
   const more=preview.hasMore?'<p class="fm-contact-preview-more">当前只显示前 '+preview.rows.length+' 条；实际提取仍会按所选范围处理全部消息。</p>':'';
   return '<section class="fm-contact-preview"><div class="fm-contact-preview-heading"><strong>标签提取预览</strong><small>原始记录 '+preview.total+' 条 · 提取成功 '+preview.eligibleCount+' 条 · 未匹配/跳过 '+preview.skippedCount+' 条 · 标签片段 '+preview.matchedBlockCount+' 段</small></div><div class="fm-contact-preview-list">'+(rows||'<p>所选范围内没有原始消息。</p>')+'</div>'+more+'</section>';
@@ -462,8 +463,23 @@ if (state.contactsPage === 'extracting') {
     return;
   }
   if (state.contactsPage === 'candidates') {
-    detail.innerHTML = '<div class="fm-contact-page"><header class="fm-contact-heading"><button type="button" class="fm-contact-link" data-fm-action="contact-back">‹ 联系人</button><h1>提取结果</h1><small>勾选确认后才会建立联系人，不会直接生成角色卡。</small></header>' +
-      '<div class="fm-contact-list">' + state.contactsCandidates.map((c,i) => '<label class="fm-contact-candidate"><input type="checkbox" data-fm-candidate="' + i + '" checked><span><strong>' + displayHtml(c.name) + '</strong><small>' + displayHtml(c.identity || c.relationship || '暂无身份资料') + '</small></span></label>').join('') + (state.contactsCandidates.length ? '' : '<p>没有识别出合适的独立通讯人物。</p>') + '</div>' +
+    const candidates = state.contactsCandidates.map((c,i) => {
+      const fields = [
+        ['identity','基础身份'],
+        ['personality','人物性格'],
+        ['relationship','与 User 的关系'],
+        ['communication','通讯习惯'],
+        ['special','特殊设定'],
+      ].map(([key,label]) => {
+        const value = String(c?.[key] || '').trim();
+        return value ? '<div class="fm-contact-candidate-field"><strong>'+label+'</strong><p>'+escapeHtml(value)+'</p></div>' : '';
+      }).filter(Boolean).join('');
+      const details = fields || '<p class="fm-contact-candidate-empty">AI 没有返回其他资料。</p>';
+      return '<article class="fm-contact-candidate-card"><label class="fm-contact-candidate"><input type="checkbox" data-fm-candidate="' + i + '" checked><span><strong>' + displayHtml(c.name) + '</strong><small>' + displayHtml(c.identity || c.relationship || '暂无身份资料') + '</small></span></label>' +
+        '<details class="fm-contact-candidate-details"><summary><span>查看完整提取资料</span><span class="fm-contact-candidate-chevron" aria-hidden="true">⌄</span></summary><div class="fm-contact-candidate-fields">' + details + '</div></details></article>';
+    }).join('');
+    detail.innerHTML = '<div class="fm-contact-page"><header class="fm-contact-heading"><button type="button" class="fm-contact-link" data-fm-action="contact-back">‹ 联系人</button><h1>提取结果</h1><small>勾选确认后才会建立联系人；展开每个人物即可查看完整提取资料。</small></header>' +
+      '<div class="fm-contact-list">' + candidates + (state.contactsCandidates.length ? '' : '<p>没有识别出合适的独立通讯人物。</p>') + '</div>' +
       '<div class="fm-contact-actions"><button type="button" class="fm-contact-primary" data-fm-action="contact-adopt"' + disabled(!state.contactsCandidates.length) + '>添加选中联系人</button><button type="button" data-fm-action="contact-back">取消</button></div>' + status + '</div>';
     return;
   }
