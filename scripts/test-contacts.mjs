@@ -216,7 +216,7 @@ assert.doesNotThrow(() => renderContactsForTest(), 'AI candidate page must rende
 assert.match(renderDetail.innerHTML, /待确认人物/, 'AI candidates must be displayed');
 
 renderSandbox.state.contactsPage = 'sources';
-renderStorage.chat = Array.from({ length: 80 }, (_, index) => ({ mes: 'floor ' + (index + 1), name: 'Simulator' }));
+renderStorage.chat = Array.from({ length: 80 }, (_, index) => ({ mes: '<Msg>floor ' + (index + 1) + '</Msg>', name: 'Simulator' }));
 renderSandbox.state.contactsSourceDraft = {
   characterCard: false, chatHistory: true, chatRange: 'range',
   chatFloorStart: 31, chatFloorEnd: 65, chatPreviewOpen: true,
@@ -227,12 +227,12 @@ assert.match(renderDetail.innerHTML, /指定楼层范围/, 'The range selector m
 assert.match(renderDetail.innerHTML, /data-fm-contact-floor-start[^>]*value="31"/, 'The start-floor input must preserve its draft');
 assert.match(renderDetail.innerHTML, /min="0" max="79" step="1" data-fm-contact-floor-end[^>]*value="65"/, 'The end-floor input must use zero-based limits and preserve its draft');
 assert.match(renderDetail.innerHTML, /data-fm-action="contact-preview-open"/, 'Source selection must expose the extraction preview action');
-assert.match(renderDetail.innerHTML, /实际提取内容预览/, 'Source selection must render the exact extraction preview');
+assert.match(renderDetail.innerHTML, /标签提取预览/, 'Source selection must render the exact tag extraction preview');
 assert.match(renderDetail.innerHTML, /第 31 楼/, 'Preview entries must display original zero-based floor numbers');
 assert.match(renderDetail.innerHTML, /AI 实际收到/, 'Preview must distinguish the exact content sent to AI');
-assert.match(renderDetail.innerHTML, /data-fm-contact-filter-enabled/, 'Contacts source page must expose the built-in draft filter toggle');
-assert.match(renderDetail.innerHTML, /data-fm-contact-filter-rules/, 'Contacts source page must expose custom regex rules');
-assert.match(renderDetail.innerHTML, /contact-filter-save/, 'Contacts source page must expose an explicit filter save action');
+assert.match(renderDetail.innerHTML, /data-fm-contact-tags/, 'Contacts source page must expose the include-tag setting');
+assert.match(renderDetail.innerHTML, /contact-tags-save/, 'Contacts source page must expose an explicit tag-setting save action');
+assert.doesNotMatch(renderDetail.innerHTML, /data-fm-contact-filter|contact-filter-save/, 'The old draft-deletion filter UI must be removed');
 
 const sourceDefaults = methods.contactSourceDefaults();
 for (const key of ['characterCard','chatHistory','memorySummary','triggeredWorldInfo','manualNotes']) assert.equal(sourceDefaults[key], false, key + ' must default to unchecked');
