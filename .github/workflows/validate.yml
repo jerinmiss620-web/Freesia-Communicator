@@ -30,7 +30,7 @@ jobs:
       - name: Verify manifests, hashes, lengths and syntax
         run: node scripts/verify-release.mjs
 
-      - name: Verify and refresh jsDelivr mutable update manifests
+      - name: Verify GitHub Raw mutable update manifests
         if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         shell: bash
         run: |
@@ -38,61 +38,37 @@ jobs:
           TEST_VERSION="$(node -e "process.stdout.write(require('./channels/test.json').latest_version)")"
           LOADER_VERSION="$(node -e "process.stdout.write(require('./loader/latest.json').latest_version)")"
 
-          BRANCH_PURGE_URL="https://purge.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main"
-          BRANCH_PURGED=false
-
-          purge_branch_cache() {
-            if [[ "$BRANCH_PURGED" == "true" ]]; then return 0; fi
-            echo "Purging jsDelivr @main branch-to-commit cache: $BRANCH_PURGE_URL"
-            curl -fsSL --connect-timeout 5 --max-time 20 --retry 2 --retry-all-errors --retry-delay 2 "$BRANCH_PURGE_URL" || true
-            BRANCH_PURGED=true
-          }
-
-          # A path-only purge does not invalidate jsDelivr's separate @main -> commit mapping.
-          # Purge the branch alias first on every release push / manual refresh.
-          if [[ "$GITHUB_EVENT_NAME" == "push" || "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            purge_branch_cache
-          fi
-
           manifest_matches() {
             node -e 'try { process.exit(JSON.parse(process.argv[1]).latest_version === process.argv[2] ? 0 : 1) } catch { process.exit(1) }' "$1" "$2"
           }
 
-          refresh_manifest() {
+          verify_raw_manifest() {
             local path="$1"
             local expected="$2"
-            local cdn_url="https://cdn.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/$path"
-            local purge_url="https://purge.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/$path"
+            local raw_url="https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/main/$path"
             local body
-
-            body="$(curl -fsSL --connect-timeout 5 --max-time 15 "$cdn_url?fm_ci=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" || true)"
-            if [[ "$GITHUB_EVENT_NAME" != "push" && "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]] && manifest_matches "$body" "$expected"; then
-              echo "jsDelivr manifest $path already serves v$expected."
+            body="$(curl -fsSL --connect-timeout 5 --max-time 20 --retry 2 --retry-all-errors "$raw_url?fm_ci=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" || true)"
+            if manifest_matches "$body" "$expected"; then
+              echo "GitHub Raw serves $path v$expected."
               return 0
             fi
-
-            purge_branch_cache
-            echo "Purging mutable jsDelivr manifest cache: $path (expected v$expected)"
-            curl -fsSL --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors --retry-delay 2 "$purge_url" || true
-
-            for attempt in $(seq 1 12); do
-              body="$(curl -fsSL --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors "$cdn_url?fm_ci=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}" || true)"
-              if manifest_matches "$body" "$expected"; then
-                echo "jsDelivr now serves $path v$expected."
-                return 0
-              fi
-              echo "Waiting for jsDelivr manifest $path v$expected (attempt $attempt/12)"
-              sleep 5
-            done
-
-            echo "jsDelivr is still serving a stale or unavailable manifest: $path" >&2
+            echo "GitHub Raw manifest mismatch: $path (expected v$expected)" >&2
             head -n 12 <<<"$body" >&2
             return 1
           }
 
-          refresh_manifest latest.json "$STABLE_VERSION"
-          refresh_manifest channels/test.json "$TEST_VERSION"
-          refresh_manifest loader/latest.json "$LOADER_VERSION"
+          # Remote Loader 0.1.9 fetches mutable manifests from GitHub Raw first.
+          # jsDelivr is only a best-effort cache purge here; it is not the manifest source of truth.
+          verify_raw_manifest latest.json "$STABLE_VERSION"
+          verify_raw_manifest channels/test.json "$TEST_VERSION"
+          verify_raw_manifest loader/latest.json "$LOADER_VERSION"
+
+          curl -fsSL --connect-timeout 5 --max-time 20 --retry 2 --retry-all-errors --retry-delay 2 \
+            "https://purge.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main" || true
+          for path in latest.json channels/test.json loader/latest.json; do
+            curl -fsSL --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors --retry-delay 2 \
+              "https://purge.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/$path" || true
+          done
 
       - name: Verify and refresh jsDelivr Stable Core on every main push
         if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' }}
