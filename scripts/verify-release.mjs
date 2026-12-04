@@ -4,9 +4,9 @@ import { Script } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const EXPECTED_ID = '6ba49b66-ace8-4db4-acbd-292b6dde4ced';
-const EXPECTED_VERSION = '0.3.62';
-const EXPECTED_SHA256 = '6fb5b2e8c6b99755469a54cc279a9d8756abff4c837ff7def90d475ff4b0b4ff';
-const EXPECTED_SIZE_BYTES = 452851;
+const EXPECTED_VERSION = '0.3.70';
+const EXPECTED_SHA256 = '6a31a3209e0c967009efa7f549b92abaecf85ba84479dd083c05d567ad160b3f';
+const EXPECTED_SIZE_BYTES = 479373;
 const EXPECTED_IMPORT_URL = 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/core/current/Freesia-Messenger-ESM.js';
 const EXPECTED_IMPORT = "import '" + EXPECTED_IMPORT_URL + "'";
 
@@ -17,36 +17,43 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const sourcePath = 'core/v0.3.62/Freesia-Messenger.js';
+const sourcePath = 'core/v0.3.70/Freesia-Messenger.js';
 const currentPath = 'core/current/Freesia-Messenger-ESM.js';
-const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.62.json';
-const previousPath = 'core/v0.3.47/Freesia-Messenger.js';
-const manifestPath = 'core/v0.3.62/release.json';
+const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json';
+const previousPath = 'core/v0.3.62/Freesia-Messenger.js';
+const manifestPath = 'core/v0.3.70/release.json';
 
-const [source, current, previous, packageText, manifestText] = await Promise.all([
+const [source, current, previous, packageText, manifestText, contactsModule] = await Promise.all([
   readText(sourcePath),
   readText(currentPath),
   readText(previousPath),
   readText(packagePath),
   readText(manifestPath),
+  readText('src/contacts-runtime.js'),
 ]);
 const pkg = JSON.parse(packageText);
 const manifest = JSON.parse(manifestText);
 
 assert(source === current, 'core/current must exactly match the versioned release source');
+assert(source.includes(contactsModule), 'Stable Core must inline the exact release-neutral Contacts module source');
+assert(source.includes('if (!wanted.size)'), 'Stable Contacts extraction must accept a blank optional tag field');
+assert(source.includes('完整正文预览'), 'Stable Contacts preview must label full-body mode');
+assert(source.includes('不要替用户判断人物是否适合通讯'), 'Stable Contacts extraction must leave adoption eligibility to the user');
+assert(source.includes('首轮未返回人物，正在复核模拟器人设和人物档案'), 'Stable Contacts extraction must retry an empty simulator scan');
 assert(manifest.version === EXPECTED_VERSION, 'Release manifest version must match Core');
 assert(manifest.channel === 'stable-esm-import', 'Release manifest must identify the Stable ESM-import channel');
 assert(manifest.source_path === sourcePath, 'Release manifest source path must match');
 assert(manifest.current_path === currentPath, 'Release manifest current alias path must match');
-assert(manifest.source_commit === 'af138c6c644573fe7a256cdb19f1795e7a1ea8b8', 'Release manifest must pin the immutable source commit');
-assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/af138c6c644573fe7a256cdb19f1795e7a1ea8b8/core/v0.3.62/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
+assert(manifest.source_commit === 'b7ada648671bab1e1094ca0a7dffc0586435373f', 'Release manifest must pin the immutable source commit');
+assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/b7ada648671bab1e1094ca0a7dffc0586435373f/core/v0.3.70/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
 assert(manifest.sha256 === EXPECTED_SHA256, 'Release manifest SHA-256 must match');
 assert(manifest.size_bytes === EXPECTED_SIZE_BYTES, 'Release manifest byte length must match');
 assert(manifest.import_package_path === packagePath, 'Release manifest must point to the ESM import package');
 assert(manifest.import_statement === EXPECTED_IMPORT, 'Release manifest must record the exact static import');
 const sourceBytes = Buffer.from(source, 'utf8');
 assert(sourceBytes.length === EXPECTED_SIZE_BYTES, 'Core UTF-8 byte length mismatch');
-assert(createHash('sha256').update(sourceBytes).digest('hex') === EXPECTED_SHA256, 'Core SHA-256 mismatch');
+const actualSha256 = createHash('sha256').update(sourceBytes).digest('hex');
+assert(actualSha256 === EXPECTED_SHA256, 'Core SHA-256 mismatch: expected=' + EXPECTED_SHA256 + ' actual=' + actualSha256);
 
 assert(pkg.type === 'script', 'Tavern Helper package type must be script');
 assert(pkg.id === EXPECTED_ID, 'Tavern Helper script ID must be preserved');
