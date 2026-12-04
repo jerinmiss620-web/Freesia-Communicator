@@ -83,6 +83,7 @@ on:
       - 'core/v0.3.59/**'
       - 'core/v0.3.62/**'
       - 'core/v0.3.63/**'
+      - 'core/v0.3.64/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
