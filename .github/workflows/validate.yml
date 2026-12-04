@@ -29,6 +29,53 @@ jobs:
       - name: Verify manifests, hashes, lengths and syntax
         run: node scripts/verify-release.mjs
 
+      - name: Verify and refresh jsDelivr mutable update manifests
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' }}
+        shell: bash
+        run: |
+          STABLE_VERSION="$(node -e "process.stdout.write(require('./latest.json').latest_version)")"
+          TEST_VERSION="$(node -e "process.stdout.write(require('./channels/test.json').latest_version)")"
+          LOADER_VERSION="$(node -e "process.stdout.write(require('./loader/latest.json').latest_version)")"
+
+          manifest_matches() {
+            node -e 'try { process.exit(JSON.parse(process.argv[1]).latest_version === process.argv[2] ? 0 : 1) } catch { process.exit(1) }' "$1" "$2"
+          }
+
+          refresh_manifest() {
+            local path="$1"
+            local expected="$2"
+            local cdn_url="https://cdn.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/$path"
+            local purge_url="https://purge.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/$path"
+            local body
+
+            body="$(curl -fsSL --connect-timeout 5 --max-time 15 "$cdn_url?fm_ci=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" || true)"
+            if manifest_matches "$body" "$expected"; then
+              echo "jsDelivr manifest $path already serves v$expected."
+              return 0
+            fi
+
+            echo "Purging stale or unavailable jsDelivr manifest: $path (expected v$expected)"
+            curl -fsSL --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors --retry-delay 2 "$purge_url" || true
+
+            for attempt in $(seq 1 12); do
+              body="$(curl -fsSL --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors "$cdn_url?fm_ci=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}" || true)"
+              if manifest_matches "$body" "$expected"; then
+                echo "jsDelivr now serves $path v$expected."
+                return 0
+              fi
+              echo "Waiting for jsDelivr manifest $path v$expected (attempt $attempt/12)"
+              sleep 5
+            done
+
+            echo "jsDelivr is still serving a stale or unavailable manifest: $path" >&2
+            head -n 12 <<<"$body" >&2
+            return 1
+          }
+
+          refresh_manifest latest.json "$STABLE_VERSION"
+          refresh_manifest channels/test.json "$TEST_VERSION"
+          refresh_manifest loader/latest.json "$LOADER_VERSION"
+
       - name: Verify and refresh jsDelivr Stable Core on every main push
         if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' }}
         shell: bash
