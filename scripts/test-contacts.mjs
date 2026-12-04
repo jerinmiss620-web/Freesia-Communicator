@@ -18,6 +18,8 @@ assert(core.includes('>AI 提取人物</button>'), 'AI extraction action label m
 assert(core.includes('＋ 手动创建</button>'), 'Manual contact action label must be concise');
 assert(core.includes('min-height:30px;padding:5px 10px;'), 'Contact actions must use compact button dimensions');
 assert(core.includes('font-size:max(var(--fm-font-cn-min),12px);line-height:1.35;'), 'Contact action labels must use compact typography');
+assert(core.includes('.fm-contact-heading h1 {margin:0;font-size:18px;'), 'Contacts page headings must use a compact title size');
+assert(core.includes('.fm-contact-candidate-details summary') && core.includes('.fm-contact-candidate-chevron'), 'Candidate detail rows must have a visible expandable affordance');
 assert(core.includes('data-fm-app="${key}"'), 'Home tiles continue using a single source of truth');
 assert(core.includes('function renderContacts()'), 'Contacts detail page must be included');
 assert(core.includes('function getContactsContext()'), 'Contacts must resolve the active chat independently from single-character messaging');
@@ -211,12 +213,17 @@ assert.doesNotThrow(() => renderContactsForTest(), 'An empty Contacts list must 
 assert.match(renderDetail.innerHTML, /暂无联系人/, 'Empty state must be visible rather than a blank page');
 
 renderSandbox.state.contactsPage = 'candidates';
-renderSandbox.state.contactsCandidates = [{ name: '待确认人物', identity: '候选资料' }];
+renderSandbox.state.contactsCandidates = [{ name: '待确认人物', identity: '候选身份', personality: '谨慎观察', relationship: '旧友', communication: '偏好简短消息', special: '尚未透露秘密' }];
 assert.doesNotThrow(() => renderContactsForTest(), 'AI candidate page must render without a ReferenceError');
 assert.match(renderDetail.innerHTML, /待确认人物/, 'AI candidates must be displayed');
+assert.match(renderDetail.innerHTML, /<details class="fm-contact-candidate-details">/, 'Every extracted candidate must expose an expandable details section before adoption');
+assert.match(renderDetail.innerHTML, /查看完整提取资料/, 'Candidate details must show a visible expand affordance');
+assert.match(renderDetail.innerHTML, /谨慎观察/, 'Candidate personality must be viewable before adding the contact');
+assert.match(renderDetail.innerHTML, /与 User 的关系/, 'Candidate relationship field must be included in the details');
+assert.match(renderDetail.innerHTML, /偏好简短消息/, 'Candidate communication field must be viewable before adding the contact');
 
 renderSandbox.state.contactsPage = 'sources';
-renderStorage.chat = Array.from({ length: 80 }, (_, index) => ({ mes: '<Msg>floor ' + (index + 1) + '</Msg>', name: 'Simulator' }));
+renderStorage.chat = Array.from({ length: 80 }, (_, index) => ({ mes: '<Msg>floor ' + (index + 1) + '</Msg> outside text', name: 'Simulator' }));
 renderSandbox.state.contactsSourceDraft = {
   characterCard: false, chatHistory: true, chatRange: 'range',
   chatFloorStart: 31, chatFloorEnd: 65, chatPreviewOpen: true,
@@ -229,7 +236,9 @@ assert.match(renderDetail.innerHTML, /min="0" max="79" step="1" data-fm-contact-
 assert.match(renderDetail.innerHTML, /data-fm-action="contact-preview-open"/, 'Source selection must expose the extraction preview action');
 assert.match(renderDetail.innerHTML, /标签提取预览/, 'Source selection must render the exact tag extraction preview');
 assert.match(renderDetail.innerHTML, /第 31 楼/, 'Preview entries must display original zero-based floor numbers');
-assert.match(renderDetail.innerHTML, /AI 实际收到/, 'Preview must distinguish the exact content sent to AI');
+assert.match(renderDetail.innerHTML, /指定标签内部内容/, 'Preview must label the selected-tag content');
+assert.match(renderDetail.innerHTML, /floor 32/, 'Preview must show the content extracted from the selected tag');
+assert.doesNotMatch(renderDetail.innerHTML, /原始正文（完整）|outside text/, 'Preview must not expose the unfiltered raw message content');
 assert.match(renderDetail.innerHTML, /data-fm-contact-tags/, 'Contacts source page must expose the include-tag setting');
 assert.match(renderDetail.innerHTML, /contact-tags-save/, 'Contacts source page must expose an explicit tag-setting save action');
 assert.doesNotMatch(renderDetail.innerHTML, /data-fm-contact-filter|contact-filter-save/, 'The old draft-deletion filter UI must be removed');
@@ -281,6 +290,7 @@ assert.equal(preview.total, 4, 'Range preview must inspect every original raw fl
 assert.equal(preview.eligibleCount, 2, 'Range preview must count only messages eligible for AI');
 assert.equal(preview.skippedCount, 2, 'Range preview must expose skipped messages');
 assert.equal(preview.rows[0].floor, 0, 'Preview floor numbering must be zero-based');
+assert.equal(preview.rows[0].extractedText, 'floor zero content', 'Preview data must expose only the selected tag interior');
 assert.equal(preview.rows[0].promptContents[0], '【第 0 楼】\n【发言者：Simulator】\nfloor zero content', 'Preview must show the exact chat content sent to AI');
 assert.equal(preview.rows[1].skipReason, '隐藏消息', 'Preview must identify hidden messages');
 assert.equal(preview.rows[2].skipReason, '系统消息', 'Preview must identify system messages');
