@@ -22,10 +22,13 @@ assert(core.includes('data-fm-app="${key}"'), 'Home tiles continue using a singl
 assert(core.includes('function renderContacts()'), 'Contacts detail page must be included');
 assert(core.includes('function getContactsContext()'), 'Contacts must resolve the active chat independently from single-character messaging');
 assert(core.includes('contactHistoryPromptContent(item, info.userName, info.characterName)'), 'The outgoing contact prompt must use the same full-text formatter as preview');
-assert(core.includes('contactFilterMessageText(') && core.includes('contactFilterHistoryMessages('), 'Chat extraction must apply local draft filtering before batching');
+assert(core.includes('contactExtractTaggedContent(') && core.includes('contactExtractTaggedHistoryMessages('), 'Chat extraction must only send content inside explicitly selected tags');
 assert(core.includes('CONTACT_HISTORY_MAX_BATCH_CHARS') && core.includes('CONTACT_HISTORY_MAX_CHUNK_CHARS'), 'Long chat history must be batched by total text size and split without truncation');
 assert(!core.includes('contactClipPromptText(item.mes, 1200)'), 'Contact chat messages must not be hard-clipped to 1200 characters');
-assert(core.includes('data-fm-contact-filter-enabled') && core.includes('data-fm-contact-filter-rules'), 'The source page must expose built-in and custom local filters');
+assert(core.includes('data-fm-contact-tags') && core.includes('data-fm-action="contact-tags-save"'), 'The source page must expose saved include-tag settings');
+assert(!core.includes('data-fm-contact-filter') && !core.includes('自定义正则'), 'The old deletion-filter UI must be removed');
+assert(core.includes("data-fm-action=\"contact-preview-open\"' + disabled(!chatFloorCount)"), 'Preview must be enabled whenever chat history exists, even if the source checkbox is unchecked');
+assert(core.includes('.fm-app-view:has(.fm-contact-page)') && core.includes('.fm-contact-page {display:flex;flex:1 1 auto;'), 'Contacts pages must use the full available width and one main scroll area');
 assert(core.includes('data-fm-action=\"contact-preview-open\"'), 'The Core must expose the extraction preview action');
 assert(core.includes('const info = getContactsContext();'), 'Contacts rendering and extraction must use the contacts-specific context');
 assert(!moduleSource.includes('getMessageContext()'), 'Contacts list and extraction must not be blocked by the single-character message guard');
@@ -41,7 +44,7 @@ assert(core.includes('data-fm-contact-source="memorySummary"') && core.includes(
 assert(core.includes("contactsSourceDraft: { characterCard: false, chatHistory: false"), 'Every extraction source must default to unchecked');
 assert(core.includes('data-fm-contact-chat-range') && core.includes('最近 30 条消息') && core.includes('完整聊天记录') && core.includes('指定楼层范围'), 'Chat history must support recent, full and selected floor ranges');
 assert(core.includes('data-fm-contact-floor-start') && core.includes('data-fm-contact-floor-end'), 'Selected floor range must expose start and end inputs');
-assert(core.includes('contactSelectHistoryMessages(availableMessages, chatRange') && core.includes('contactHistoryBatches(filteredMessages, chatRange'), 'Extraction must select the requested raw range, filter it locally, then batch only the selected filtered messages');
+assert(core.includes('contactSelectHistoryMessages(availableMessages,chatRange') && core.includes('contactExtractTaggedHistoryMessages(selectedHistoryMessages') && core.includes('contactHistoryBatches(extractedMessages,chatRange'), 'Extraction must select the requested raw range, extract only selected tag contents, then batch only extracted messages');
 assert(core.includes("target.matches?.('[data-fm-contact-chat-range]')"), 'Changing the range selector must reveal or hide the floor inputs');
 assert(core.includes('function contactHistoryPromptContent(') && core.includes("'【第 ' + floor + ' 楼' + part + '】\\n'"), 'Chat history prompts must retain original floor numbers and chunk labels');
 assert(core.includes('本次聊天证据仅来自酒馆原始楼层第 ') && core.includes('0-based，包含起止楼层'), 'The extraction prompt must explicitly constrain conclusions to the selected zero-based floors');
@@ -93,7 +96,7 @@ assert(core.includes('class="fm-message-scroll-bottom'), 'Return-to-bottom butto
 
 const storage = { chatMetadata: {}, saveMetadata: async () => {} };
 const sandbox = { CONTACTS_DATA_KEY: 'contacts', CHAT_DATA_KEY: 'legacy', state: { generationEpoch: 0, destroyed: false }, getTavernContext: () => storage, Date, console };
-runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,contactNormalizeUnicode,contactSafeSlice,contactClipPromptText,contactFilterDefaults,contactCompileCustomRules,contactFilterMessageText,contactFilterHistoryMessages,contactSelectHistoryMessages,contactSplitText,contactSplitHistoryMessage,contactHistoryPromptContent,contactHistorySkipReason,getContactHistoryPreview,mergeContactCandidateLists,contactPromptFindings,getContactsContext,extractContactCandidates};', sandbox);
+runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,contactNormalizeUnicode,contactSafeSlice,contactClipPromptText,contactTagDefaults,contactNormalizeTagConfig,contactParseTagNames,contactExtractTaggedContent,contactExtractTaggedHistoryMessages,contactSelectHistoryMessages,contactSplitText,contactSplitHistoryMessage,contactHistoryPromptContent,contactHistorySkipReason,getContactHistoryPreview,mergeContactCandidateLists,contactPromptFindings,getContactsContext,extractContactCandidates};', sandbox);
 const methods = sandbox.exportsForTest;
 
 const astral = String.fromCodePoint(0x1F642);
@@ -213,7 +216,7 @@ assert.doesNotThrow(() => renderContactsForTest(), 'AI candidate page must rende
 assert.match(renderDetail.innerHTML, /待确认人物/, 'AI candidates must be displayed');
 
 renderSandbox.state.contactsPage = 'sources';
-renderStorage.chat = Array.from({ length: 80 }, (_, index) => ({ mes: 'floor ' + (index + 1), name: 'Simulator' }));
+renderStorage.chat = Array.from({ length: 80 }, (_, index) => ({ mes: '<Msg>floor ' + (index + 1) + '</Msg>', name: 'Simulator' }));
 renderSandbox.state.contactsSourceDraft = {
   characterCard: false, chatHistory: true, chatRange: 'range',
   chatFloorStart: 31, chatFloorEnd: 65, chatPreviewOpen: true,
@@ -224,12 +227,12 @@ assert.match(renderDetail.innerHTML, /指定楼层范围/, 'The range selector m
 assert.match(renderDetail.innerHTML, /data-fm-contact-floor-start[^>]*value="31"/, 'The start-floor input must preserve its draft');
 assert.match(renderDetail.innerHTML, /min="0" max="79" step="1" data-fm-contact-floor-end[^>]*value="65"/, 'The end-floor input must use zero-based limits and preserve its draft');
 assert.match(renderDetail.innerHTML, /data-fm-action="contact-preview-open"/, 'Source selection must expose the extraction preview action');
-assert.match(renderDetail.innerHTML, /实际提取内容预览/, 'Source selection must render the exact extraction preview');
+assert.match(renderDetail.innerHTML, /标签提取预览/, 'Source selection must render the exact tag extraction preview');
 assert.match(renderDetail.innerHTML, /第 31 楼/, 'Preview entries must display original zero-based floor numbers');
 assert.match(renderDetail.innerHTML, /AI 实际收到/, 'Preview must distinguish the exact content sent to AI');
-assert.match(renderDetail.innerHTML, /data-fm-contact-filter-enabled/, 'Contacts source page must expose the built-in draft filter toggle');
-assert.match(renderDetail.innerHTML, /data-fm-contact-filter-rules/, 'Contacts source page must expose custom regex rules');
-assert.match(renderDetail.innerHTML, /contact-filter-save/, 'Contacts source page must expose an explicit filter save action');
+assert.match(renderDetail.innerHTML, /data-fm-contact-tags/, 'Contacts source page must expose the include-tag setting');
+assert.match(renderDetail.innerHTML, /contact-tags-save/, 'Contacts source page must expose an explicit tag-setting save action');
+assert.doesNotMatch(renderDetail.innerHTML, /data-fm-contact-filter|contact-filter-save/, 'The old draft-deletion filter UI must be removed');
 
 const sourceDefaults = methods.contactSourceDefaults();
 for (const key of ['characterCard','chatHistory','memorySummary','triggeredWorldInfo','manualNotes']) assert.equal(sourceDefaults[key], false, key + ' must default to unchecked');
@@ -269,10 +272,10 @@ assert.equal(methods.contactHistoryBatches(manyMessages, 'range', 0, 0)[0][0].fl
 assert.equal(methods.contactHistoryBatches(manyMessages, 'range', 49, 49)[0][0].floor, 49, 'The last raw floor must remain selectable');
 assert.equal(methods.contactHistoryBatches(manyMessages, 'range', -1, 0).length, 0, 'Negative floor indices must be rejected');
 const preview = methods.getContactHistoryPreview({ chat: [
-  { mes: 'floor zero content', name: 'Simulator' },
+  { mes: '<Msg>floor zero content</Msg>', name: 'Simulator' },
   { mes: 'hidden floor content', name: 'Simulator', is_hidden: true },
   { mes: 'system floor content', is_system: true },
-  { mes: 'floor three content', is_user: true },
+  { mes: '<Msg>floor three content</Msg>', is_user: true },
 ] }, 'range', 0, 3, 'User', 'Simulator');
 assert.equal(preview.total, 4, 'Range preview must inspect every original raw floor, including filtered records');
 assert.equal(preview.eligibleCount, 2, 'Range preview must count only messages eligible for AI');
@@ -284,27 +287,33 @@ assert.equal(preview.rows[2].skipReason, '系统消息', 'Preview must identify 
 assert.equal(preview.rows[3].promptContents[0], '【第 3 楼】\n【发言者：User】\nfloor three content', 'Preview must use the same user speaker label as the AI prompt');
 assert.equal(methods.contactClipPromptText('a'.repeat(1199) + String.fromCodePoint(0x1F642) + 'tail', 1200), 'a'.repeat(1199) + '\n（内容已截断）', 'The generic clipping helper must remain Unicode-safe for non-contact prompts');
 
-const filterConfig = methods.contactFilterDefaults();
-assert.equal(filterConfig.builtInEnabled, true, 'Built-in draft filters must be enabled by default');
-const mixedDraftText = '前文\n<DrAfT>\n这是 XML 草稿，不应发送\n</dRaFt>\n中间正文\n<!-- DRAFT:\n这是注释草稿，也不应发送\n-->\n后文';
-const filteredDraft = methods.contactFilterMessageText(mixedDraftText, filterConfig);
-assert.equal(filteredDraft.skipReason, '', 'A message with visible text around drafts must remain eligible');
-assert.match(filteredDraft.text, /前文/);
-assert.match(filteredDraft.text, /中间正文/);
-assert.match(filteredDraft.text, /后文/);
-assert.doesNotMatch(filteredDraft.text, /XML 草稿|注释草稿/);
-assert.equal(filteredDraft.removedBlocks, 2, 'Both built-in draft syntaxes must be removed');
-const unclosedDraft = methods.contactFilterMessageText('正常正文\n<draft>未闭合草稿', filterConfig);
-assert.match(unclosedDraft.skipReason, /未闭合/);
-const unclosedComment = methods.contactFilterMessageText('正常正文 <!-- draft:没有闭合', filterConfig);
-assert.match(unclosedComment.skipReason, /未闭合/);
-assert.equal(unclosedComment.text, '', 'An unclosed HTML draft comment must fail closed');
-assert.equal(unclosedDraft.text, '', 'An unclosed draft marker must fail closed instead of sending the message');
-const customFilterConfig = { builtInEnabled: true, customRulesText: '/\\[private\\][\\s\\S]*?\\[\\/private\\]/gi' };
-const customFiltered = methods.contactFilterMessageText('A [private]secret[/private] B', customFilterConfig);
-assert.equal(customFiltered.text, 'A  B', 'User-defined regex rules must remove matching content');
-assert.equal(customFiltered.customHits[0].hits, 1);
-assert.equal(methods.contactCompileCustomRules('/(bad/gi').ok, false, 'Invalid custom regex must be rejected before extraction');
+const tagConfig = methods.contactTagDefaults();
+assert.equal(tagConfig.tagsText, 'Msg', 'The default allowlist tag must match the Msg wrapper visible in current simulator output');
+assert.deepEqual(Array.from(methods.contactParseTagNames('<Msg>, Body\nsummary').tags), ['Msg', 'Body', 'summary'], 'Tag settings must accept bare or bracketed names and multiple separators');
+assert.equal(methods.contactParseTagNames('Msg, <bad tag>').ok, false, 'Malformed tag names must be rejected before extraction');
+const taggedText = '<!-- draft: <Msg>comment draft must not be selected</Msg> -->\n<Msg>first block</Msg> outside text <msg data-kind="story">second block</msg><Other>not included</Other>';
+const extracted = methods.contactExtractTaggedContent(taggedText, ['Msg']);
+assert.equal(extracted.skipReason, '');
+assert.equal(extracted.text, 'first block\n\nsecond block', 'Only the contents of selected tags should be extracted in source order');
+assert.equal(extracted.matchedBlocks, 2, 'Repeated matching tags in one message must all be extracted');
+assert.deepEqual(Array.from(extracted.matchedTags), ['Msg'], 'The preview should report matched tag names');
+const multiTag = methods.contactExtractTaggedContent('<Body>body</Body><Msg>message</Msg>', ['Msg', 'Body']);
+assert.equal(multiTag.text, 'body\n\nmessage', 'Multiple selected tag types must be extracted in original order');
+const nestedTag = methods.contactExtractTaggedContent('<Msg>outer <Msg>inner</Msg> end</Msg>', ['Msg']);
+assert.equal(nestedTag.text, 'outer <Msg>inner</Msg> end', 'Nested matching tags must not duplicate content');
+const missingTag = methods.contactExtractTaggedContent('plain text outside all selected tags', ['Msg']);
+assert.match(missingTag.skipReason, /未找到/);
+const unclosedTag = methods.contactExtractTaggedContent('before <Msg>unclosed body', ['Msg']);
+assert.match(unclosedTag.skipReason, /未闭合/);
+const commentOnlyTag = methods.contactExtractTaggedContent('<!-- <Msg>draft only</Msg> -->', ['Msg']);
+assert.match(commentOnlyTag.skipReason, /未找到/);
+const taggedHistory = methods.contactExtractTaggedHistoryMessages([
+  { floor: 4, mes: '<Msg>included</Msg> outside', name: 'Simulator' },
+  { floor: 5, mes: 'no wrapper here', name: 'Simulator' },
+], tagConfig);
+assert.equal(taggedHistory.messages.length, 1);
+assert.equal(taggedHistory.messages[0].mes, 'included');
+assert.equal(taggedHistory.skipped[0].reason.includes('未找到'), true, 'Messages without a configured tag must be skipped, never sent as raw text');
 
 const longMessage = '长消息内容🙂\n'.repeat(3000);
 const longSegments = methods.contactSplitHistoryMessage({ floor: 9, is_user: false, name: 'Simulator', mes: longMessage });
@@ -316,9 +325,10 @@ assert.equal(longSegments[0].partCount, longSegments.length);
 const longBatches = methods.contactHistoryBatches([{ floor: 9, is_user: false, name: 'Simulator', mes: longMessage }], 'full');
 assert(longBatches.length > 1, 'A single oversized floor must be split across bounded AI batches');
 assert.equal(longBatches.flat().map(item => item.mes).join(''), longMessage.trim(), 'Batched long history must remain lossless');
-const longPreview = methods.getContactHistoryPreview({ chat: [{ mes: longMessage, name: 'Simulator' }] }, 'range', 0, 0, 'User', 'Simulator');
-assert.equal(longPreview.rows[0].rawText, longMessage, 'Preview must show the complete original message, not a 3000-character preview clip');
-assert.equal(longPreview.rows[0].promptContents.map(item => item.split('\n').slice(2).join('\n')).join(''), longMessage.trim(), 'Preview must expose every complete AI segment');
+const longWrappedMessage = '<Msg>' + longMessage + '</Msg>';
+const longPreview = methods.getContactHistoryPreview({ chat: [{ mes: longWrappedMessage, name: 'Simulator' }] }, 'range', 0, 0, 'User', 'Simulator');
+assert.equal(longPreview.rows[0].rawText, longWrappedMessage, 'Preview must show the complete original message');
+assert.equal(longPreview.rows[0].promptContents.map(item => item.split('\n').slice(2).join('\n')).join(''), longMessage.trim(), 'Preview must expose every complete tag-extracted AI segment without wrappers or truncation');
 const mergedCandidates = methods.mergeContactCandidateLists(
   [{ name: 'Alpha', identity: '大学同学' }],
   [{ name: 'Alpha', personality: '外向' }, { name: 'Beta', identity: '同事' }],
@@ -337,12 +347,12 @@ const rangeContext = {
   groupId: 'simulator-group',
   groupName: '多人模拟器',
   name1: 'User',
-  chat: Array.from({ length: 80 }, (_, index) => ({ mes: 'simulator line ' + (index + 1), name: 'Simulator' })),
+  chat: Array.from({ length: 80 }, (_, index) => ({ mes: '<Msg>simulator line ' + (index + 1) + '</Msg>', name: 'Simulator' })),
   generateRaw: async () => '',
 };
-rangeContext.chat[32].mes = 'visible before <draft>private XML draft</draft> visible after';
-rangeContext.chat[33].mes = 'visible before <!-- draft:\nprivate comment draft\n--> visible after';
-rangeContext.chat[34].mes = 'visible before <draft>unclosed private draft';
+rangeContext.chat[32].mes = '<!-- draft: <Msg>comment draft</Msg> -->\n<Msg>visible story from floor 32</Msg><Notes>do not send notes</Notes>';
+rangeContext.chat[33].mes = '<draft>draft text remains untouched in the raw record</draft><Msg>visible story from floor 33</Msg>';
+rangeContext.chat[34].mes = 'ordinary text without the configured Msg wrapper';
 const rangeDetail = { classList: { remove() {} }, innerHTML: '' };
 const rangeView = { classList: { remove() {} }, querySelector() { return null; } };
 const rangeControls = {
@@ -355,8 +365,7 @@ const rangeControls = {
   '[data-fm-contact-floor-start]': { value: '31' },
   '[data-fm-contact-floor-end]': { value: '40' },
   '[data-fm-contact-manual-notes]': { value: '' },
-  '[data-fm-contact-filter-enabled]': { checked: true },
-  '[data-fm-contact-filter-rules]': { value: '' },
+  '[data-fm-contact-tags]': { value: 'Msg' },
 };
 const rangeRoot = {
   classList: { remove() {} },
@@ -389,11 +398,27 @@ runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {extractContactCan
 await rangeSandbox.exportsForTest.extractContactCandidates();
 assert.equal(sentBatches.length, 1, 'A ten-floor selection should require one AI call');
 assert.deepEqual(Array.from(sentBatches[0], item => item.floor), [31,32,33,35,36,37,38,39,40], 'AI must receive selected floors except the malformed draft floor, including both endpoints where eligible');
-assert.match(sentBatches[0].find(item => item.floor === 32).mes, /visible before/);
-assert.doesNotMatch(sentBatches[0].find(item => item.floor === 32).mes, /private XML draft/);
-assert.doesNotMatch(sentBatches[0].find(item => item.floor === 33).mes, /private comment draft/);
-assert.equal(sentBatches[0].find(item => item.floor === 34), undefined, 'An unclosed draft block must never be sent to AI');
+assert.equal(sentBatches[0].find(item => item.floor === 32).mes, 'visible story from floor 32', 'AI must receive only the contents of the selected Msg tag, excluding comment drafts and other tags');
+assert.equal(sentBatches[0].find(item => item.floor === 33).mes, 'visible story from floor 33', 'Draft syntax outside the selected tag must not affect tag extraction');
+assert.equal(sentBatches[0].find(item => item.floor === 34), undefined, 'A message without the selected tag must not be sent as raw text');
 assert.equal(rangeState.contactsPage, 'candidates', 'A successful selected-range extraction must finish normally');
+
+
+const sourceRenderDetail = { classList: { remove() {} }, innerHTML: '' };
+const sourceRenderView = { classList: { remove() {} }, querySelector() { return { setAttribute() {}, querySelector() { return { textContent: '' }; } }; } };
+const sourceRenderRoot = { classList: { remove() {} }, querySelector(selector) { if (selector === '[data-fm-view="app"]') return sourceRenderView; if (selector === '[data-fm-app-detail]') return sourceRenderDetail; return null; } };
+const sourceRenderStorage = { chatMetadata: { contacts: { version: 1, contacts: [], conversations: {} } }, groupId: 'simulator-group', groupName: '多人模拟器', name1: 'User', chat: [{ mes: '<Msg>one tagged story</Msg>', name: 'Simulator' }] };
+const sourceRenderSandbox = {
+  CONTACTS_DATA_KEY: 'contacts', CHAT_DATA_KEY: 'legacy',
+  state: { generationEpoch: 0, destroyed: false, currentApp: 'contacts', contactsPage: 'sources', contactsSelectedId: null, contactsCandidates: [], contactsExtracting: false, contactsError: '', contactsSourceDraft: { ...methods.contactSourceDefaults(), chatRange: 'range', chatFloorStart: '0', chatFloorEnd: '0' }, contactsTagDraft: null, contactsTagStatus: '', root: sourceRenderRoot },
+  getTavernContext: () => sourceRenderStorage, escapeHtml: value => String(value ?? ''), displayHtml: value => String(value ?? ''), getInitial: value => String(value || '').slice(0,1), extensionBusy: () => false, ICONS: { sparkle: '*' }, Date, console,
+};
+runInNewContext(moduleSource + '\nglobalThis.renderContactsForTest = renderContacts;', sourceRenderSandbox);
+sourceRenderSandbox.renderContactsForTest();
+const previewButton = sourceRenderDetail.innerHTML.match(/<button[^>]*data-fm-action="contact-preview-open"[^>]*>/)?.[0] || '';
+assert(previewButton && !/\sdisabled(?:\s|>)/.test(previewButton), 'The first preview action must be clickable even when chatHistory has not yet been checked');
+assert.match(sourceRenderDetail.innerHTML, /data-fm-contact-tags/, 'The source page must render the selected tag setting');
+assert.doesNotMatch(sourceRenderDetail.innerHTML, /data-fm-contact-filter/, 'The old deletion filter controls must no longer render');
 
 const person = methods.contactCompact({ name: 'Alpha', personality: 'x'.repeat(999), communication: 'y'.repeat(999) });
 assert.equal(person.personality.length, 220);
@@ -408,4 +433,4 @@ assert.equal(storage.chatMetadata.legacy, undefined);
 assert.equal(storage.chatMetadata.contacts.conversations.one.messages.length, 1);
 const two = methods.contactConversation(storage, 'two');
 assert.equal(two.messages.length, 0);
-console.log('PASS: Contact source opt-in, chat-range batching, candidate merge, compact profiles, scoped storage, private chat isolation and mobile margins');
+console.log('PASS: Contact source opt-in, include-tag extraction, exact preview parity, chat-range batching, candidate merge, compact profiles, scoped storage, private chat isolation and full-width mobile layout');
