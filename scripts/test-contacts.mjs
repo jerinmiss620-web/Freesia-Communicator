@@ -21,6 +21,8 @@ assert(core.includes('font-size:max(var(--fm-font-cn-min),12px);line-height:1.35
 assert(core.includes('data-fm-app="${key}"'), 'Home tiles continue using a single source of truth');
 assert(core.includes('function renderContacts()'), 'Contacts detail page must be included');
 assert(core.includes('function getContactsContext()'), 'Contacts must resolve the active chat independently from single-character messaging');
+assert(core.includes('contactClipPromptText(item.mes, 1200)'), 'The preview and outgoing chat prompt must share the same clipping helper');
+assert(core.includes('data-fm-action=\"contact-preview-open\"'), 'The Core must expose the extraction preview action');
 assert(core.includes('const info = getContactsContext();'), 'Contacts rendering and extraction must use the contacts-specific context');
 assert(!moduleSource.includes('getMessageContext()'), 'Contacts list and extraction must not be blocked by the single-character message guard');
 assert(core.includes('function renderGroupContactMessagesList(context, groupName)'), 'Group chats must show their independent contact conversations in the Messages app');
@@ -38,7 +40,7 @@ assert(core.includes('data-fm-contact-floor-start') && core.includes('data-fm-co
 assert(core.includes('contactHistoryBatches(availableMessages, chatRange, draft.chatFloorStart, draft.chatFloorEnd)'), 'Extraction must batch only messages selected by the requested floor range');
 assert(core.includes("target.matches?.('[data-fm-contact-chat-range]')"), 'Changing the range selector must reveal or hide the floor inputs');
 assert(core.includes("'【第 ' + item.floor + ' 楼】\\n'"), 'Chat history prompts must retain original floor numbers');
-assert(core.includes('本次聊天证据仅来自第 '), 'The extraction prompt must explicitly constrain conclusions to the selected floors');
+assert(core.includes('本次聊天证据仅来自酒馆原始楼层第 ') && core.includes('0-based，包含起止楼层'), 'The extraction prompt must explicitly constrain conclusions to the selected zero-based floors');
 assert(core.includes("const includeStoryContext = contactExtractor ? false : options.includeStoryContext !== false;"), 'Contact extraction must not inherit the default full story context');
 assert(core.includes('const includeCharacterCard = contactExtractor ? !!contactSources.characterCard : includeStoryContext;'), 'Role-card fields must be opt-in');
 assert(core.includes('const includeChatHistory = contactExtractor ? !!contactSources.chatHistory : includeStoryContext;'), 'Chat history must be opt-in');
@@ -59,7 +61,7 @@ assert(core.includes('const rawChat = contactExtractor\n      ? (includeChatHist
 assert(core.includes("state.contactsPage = 'extracting'") && core.includes('正在扫描第 '), 'Long scans must expose progress');
 assert(core.includes('contactSafeSlice(text, maxLength)'), 'Prompt clipping must preserve Unicode code points');
 assert(core.includes('message.content = contactNormalizeUnicode(message.content);'), 'Every outgoing prompt message must be normalized to well-formed Unicode');
-assert(core.includes('原始范围 ') && core.includes('系统、隐藏、已删除和空白消息会被跳过'), 'Empty floor ranges must explain the raw floor mapping and exclusion rules');
+assert(core.includes('原始范围 ') && core.includes('系统、隐藏、已删除和空白消息会跳过'), 'Empty floor ranges must explain the raw floor mapping and exclusion rules');
 const moduleBlock = moduleSource.slice(moduleSource.indexOf('function getContactsRecord(')).trim();
 assert(moduleBlock.length > 0 && core.includes(moduleBlock), 'Standalone contacts source must match the implementation bundled into Core');
 assert(core.includes('data-fm-action="contact-adopt"'), 'AI candidates must require manual confirmation');
@@ -87,7 +89,7 @@ assert(core.includes('class="fm-message-scroll-bottom'), 'Return-to-bottom butto
 
 const storage = { chatMetadata: {}, saveMetadata: async () => {} };
 const sandbox = { CONTACTS_DATA_KEY: 'contacts', CHAT_DATA_KEY: 'legacy', state: { generationEpoch: 0, destroyed: false }, getTavernContext: () => storage, Date, console };
-runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,contactNormalizeUnicode,contactSafeSlice,mergeContactCandidateLists,contactPromptFindings,getContactsContext,extractContactCandidates};', sandbox);
+runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,contactNormalizeUnicode,contactSafeSlice,contactClipPromptText,contactHistorySkipReason,getContactHistoryPreview,mergeContactCandidateLists,contactPromptFindings,getContactsContext,extractContactCandidates};', sandbox);
 const methods = sandbox.exportsForTest;
 
 const astral = String.fromCodePoint(0x1F642);
@@ -105,13 +107,13 @@ const sparseHistory = methods.getContactHistoryMessages({ chat: [
   { mes: 'system floor', is_system: true },
   { mes: 'visible floor four', name: 'Beta' },
 ] });
-assert.deepEqual(Array.from(sparseHistory, item => item.floor), [2, 4], 'Filtered messages must retain their original raw floor numbers');
-assert.deepEqual(Array.from(methods.contactHistoryBatches(sparseHistory, 'range', 2, 2)[0], item => item.floor), [2], 'Range selection must use original raw floor numbers');
-assert.equal(methods.contactHistoryBatches(sparseHistory, 'range', 1, 1).length, 0, 'A range containing only hidden messages must be rejected as empty');
+assert.deepEqual(Array.from(sparseHistory, item => item.floor), [1, 3], 'Filtered messages must retain their original zero-based raw floor indices');
+assert.deepEqual(Array.from(methods.contactHistoryBatches(sparseHistory, 'range', 1, 1)[0], item => item.floor), [1], 'Range selection must use original zero-based raw floor indices');
+assert.equal(methods.contactHistoryBatches(sparseHistory, 'range', 0, 0).length, 0, 'A range containing only hidden messages must be rejected as empty');
 const clipStart = core.indexOf('  function clipPromptText(');
 const clipEnd = core.indexOf('\n  }', clipStart) + 4;
 assert(clipStart >= 0 && clipEnd > clipStart, 'Prompt clipping helper must be locatable for direct regression testing');
-const clipSandbox = { contactNormalizeUnicode: methods.contactNormalizeUnicode, contactSafeSlice: methods.contactSafeSlice };
+const clipSandbox = { contactNormalizeUnicode: methods.contactNormalizeUnicode, contactSafeSlice: methods.contactSafeSlice, contactClipPromptText: methods.contactClipPromptText };
 runInNewContext(core.slice(clipStart, clipEnd) + '\nglobalThis.clipPromptText = clipPromptText;', clipSandbox);
 assert.equal(clipSandbox.clipPromptText('a'.repeat(1199) + astral + 'tail', 1200), 'a'.repeat(1199) + '\n（内容已截断）', 'Prompt clipping must back off instead of splitting an emoji');
 const groupStorage = {
@@ -210,19 +212,24 @@ renderSandbox.state.contactsPage = 'sources';
 renderStorage.chat = Array.from({ length: 80 }, (_, index) => ({ mes: 'floor ' + (index + 1), name: 'Simulator' }));
 renderSandbox.state.contactsSourceDraft = {
   characterCard: false, chatHistory: true, chatRange: 'range',
-  chatFloorStart: 31, chatFloorEnd: 65,
+  chatFloorStart: 31, chatFloorEnd: 65, chatPreviewOpen: true,
   memorySummary: false, triggeredWorldInfo: false, manualNotes: false, manualText: '',
 };
 assert.doesNotThrow(() => renderContactsForTest(), 'Source selection page must render the custom floor-range controls');
 assert.match(renderDetail.innerHTML, /指定楼层范围/, 'The range selector must offer a custom floor range');
 assert.match(renderDetail.innerHTML, /data-fm-contact-floor-start[^>]*value="31"/, 'The start-floor input must preserve its draft');
-assert.match(renderDetail.innerHTML, /data-fm-contact-floor-end[^>]*value="65"/, 'The end-floor input must preserve its draft');
+assert.match(renderDetail.innerHTML, /min="0" max="79" step="1" data-fm-contact-floor-end[^>]*value="65"/, 'The end-floor input must use zero-based limits and preserve its draft');
+assert.match(renderDetail.innerHTML, /data-fm-action="contact-preview-open"/, 'Source selection must expose the extraction preview action');
+assert.match(renderDetail.innerHTML, /实际提取内容预览/, 'Source selection must render the exact extraction preview');
+assert.match(renderDetail.innerHTML, /第 31 楼/, 'Preview entries must display original zero-based floor numbers');
+assert.match(renderDetail.innerHTML, /AI 实际收到/, 'Preview must distinguish the exact content sent to AI');
 
 const sourceDefaults = methods.contactSourceDefaults();
 for (const key of ['characterCard','chatHistory','memorySummary','triggeredWorldInfo','manualNotes']) assert.equal(sourceDefaults[key], false, key + ' must default to unchecked');
 assert.equal(sourceDefaults.chatRange, 'recent');
 assert.equal(sourceDefaults.chatFloorStart, '');
 assert.equal(sourceDefaults.chatFloorEnd, '');
+assert.equal(sourceDefaults.chatPreviewOpen, false);
 const history = methods.getContactHistoryMessages({ chat: [
   { mes: 'visible assistant line', name: 'Simulator' },
   { mes: 'visible user line', is_user: true },
@@ -233,8 +240,8 @@ const history = methods.getContactHistoryMessages({ chat: [
 ] });
 assert.equal(history.length, 2, 'Only visible non-system chat messages may be scanned');
 assert.equal(history[0].name, 'Simulator');
-assert.deepEqual(Array.from(history, item => item.floor), [1, 2], 'Original floor numbers must survive filtering hidden, deleted and system messages');
-const manyMessages = Array.from({ length: 50 }, (_, index) => ({ floor: index + 1, mes: String(index) }));
+assert.deepEqual(Array.from(history, item => item.floor), [0, 1], 'Original zero-based floor numbers must survive filtering hidden, deleted and system messages');
+const manyMessages = Array.from({ length: 50 }, (_, index) => ({ floor: index, mes: String(index) }));
 const fullBatches = methods.contactHistoryBatches(manyMessages, 'full');
 assert.deepEqual(Array.from(fullBatches, batch => batch.length), [24,24,2], 'Full history must use bounded 24-message batches');
 const recentBatches = methods.contactHistoryBatches(manyMessages, 'recent');
@@ -247,6 +254,24 @@ assert.equal(rangeBatches[0][0].floor, 10, 'The selected range must include its 
 assert.equal(rangeBatches[1][6].floor, 40, 'The selected range must include its ending floor');
 assert.equal(methods.contactHistoryBatches(manyMessages, 'range', 40, 10).length, 0, 'Reversed floor ranges must be rejected');
 assert.equal(methods.contactHistoryBatches(manyMessages, 'range', 60, 70).length, 0, 'Ranges with no matching floors must return no batches');
+assert.equal(methods.contactHistoryBatches(manyMessages, 'range', 0, 0)[0][0].floor, 0, 'Floor zero must be a valid selectable floor');
+assert.equal(methods.contactHistoryBatches(manyMessages, 'range', 49, 49)[0][0].floor, 49, 'The last raw floor must remain selectable');
+assert.equal(methods.contactHistoryBatches(manyMessages, 'range', -1, 0).length, 0, 'Negative floor indices must be rejected');
+const preview = methods.getContactHistoryPreview({ chat: [
+  { mes: 'floor zero content', name: 'Simulator' },
+  { mes: 'hidden floor content', name: 'Simulator', is_hidden: true },
+  { mes: 'system floor content', is_system: true },
+  { mes: 'floor three content', is_user: true },
+] }, 'range', 0, 3, 'User', 'Simulator');
+assert.equal(preview.total, 4, 'Range preview must inspect every original raw floor, including filtered records');
+assert.equal(preview.eligibleCount, 2, 'Range preview must count only messages eligible for AI');
+assert.equal(preview.skippedCount, 2, 'Range preview must expose skipped messages');
+assert.equal(preview.rows[0].floor, 0, 'Preview floor numbering must be zero-based');
+assert.equal(preview.rows[0].promptContent, '【第 0 楼】\n【发言者：Simulator】\nfloor zero content', 'Preview must show the exact chat content sent to AI');
+assert.equal(preview.rows[1].skipReason, '隐藏消息', 'Preview must identify hidden messages');
+assert.equal(preview.rows[2].skipReason, '系统消息', 'Preview must identify system messages');
+assert.equal(preview.rows[3].promptContent, '【第 3 楼】\n【发言者：User】\nfloor three content', 'Preview must use the same user speaker label as the AI prompt');
+assert.equal(methods.contactClipPromptText('a'.repeat(1199) + String.fromCodePoint(0x1F642) + 'tail', 1200), 'a'.repeat(1199) + '\n（内容已截断）', 'Preview clipping must match the Unicode-safe outgoing prompt clipping');
 const mergedCandidates = methods.mergeContactCandidateLists(
   [{ name: 'Alpha', identity: '大学同学' }],
   [{ name: 'Alpha', personality: '外向' }, { name: 'Beta', identity: '同事' }],
