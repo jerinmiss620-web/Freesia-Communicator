@@ -231,6 +231,7 @@ renderSandbox.state.contactsSourceDraft = {
   chatFloorStart: 31, chatFloorEnd: 65, chatPreviewOpen: true,
   memorySummary: false, triggeredWorldInfo: false, manualNotes: false, manualText: '',
 };
+renderSandbox.state.contactsTagDraft = { tagsText: 'Msg' };
 assert.doesNotThrow(() => renderContactsForTest(), 'Source selection page must render the custom floor-range controls');
 assert.match(renderDetail.innerHTML, /指定楼层范围/, 'The range selector must offer a custom floor range');
 assert.match(renderDetail.innerHTML, /data-fm-contact-floor-start[^>]*value="31"/, 'The start-floor input must preserve its draft');
