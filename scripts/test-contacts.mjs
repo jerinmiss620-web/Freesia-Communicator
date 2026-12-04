@@ -212,13 +212,13 @@ renderSandbox.state.contactsPage = 'sources';
 renderStorage.chat = Array.from({ length: 80 }, (_, index) => ({ mes: 'floor ' + (index + 1), name: 'Simulator' }));
 renderSandbox.state.contactsSourceDraft = {
   characterCard: false, chatHistory: true, chatRange: 'range',
-  chatFloorStart: 31, chatFloorEnd: 65,
+  chatFloorStart: 31, chatFloorEnd: 65, chatPreviewOpen: true,
   memorySummary: false, triggeredWorldInfo: false, manualNotes: false, manualText: '',
 };
 assert.doesNotThrow(() => renderContactsForTest(), 'Source selection page must render the custom floor-range controls');
 assert.match(renderDetail.innerHTML, /指定楼层范围/, 'The range selector must offer a custom floor range');
 assert.match(renderDetail.innerHTML, /data-fm-contact-floor-start[^>]*value="31"/, 'The start-floor input must preserve its draft');
-assert.match(renderDetail.innerHTML, /data-fm-contact-floor-end[^>]*min="0"[^>]*max="79"[^>]*value="65"/, 'The end-floor input must use zero-based limits and preserve its draft');
+assert.match(renderDetail.innerHTML, /min="0" max="79" step="1" data-fm-contact-floor-end[^>]*value="65"/, 'The end-floor input must use zero-based limits and preserve its draft');
 assert.match(renderDetail.innerHTML, /data-fm-action="contact-preview-open"/, 'Source selection must expose the extraction preview action');
 assert.match(renderDetail.innerHTML, /实际提取内容预览/, 'Source selection must render the exact extraction preview');
 assert.match(renderDetail.innerHTML, /第 31 楼/, 'Preview entries must display original zero-based floor numbers');
