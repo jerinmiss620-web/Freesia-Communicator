@@ -761,13 +761,13 @@ function contactExtractTaggedContent(value, tagNames) {
   const source = contactNormalizeUnicode(String(value ?? ''));
   const wanted = new Map((Array.isArray(tagNames) ? tagNames : []).map(name => [String(name).toLowerCase(), String(name)]));
   const openTags = new Map(), matches = [];
-  const tokenPattern = /<!--[\\s\\S]*?(?:-->|$)|<(\\/?)[\\s]*([A-Za-z][A-Za-z0-9_.:-]*)\\b([^>]*)>/g;
+  const tokenPattern = /<!--[\s\S]*?(?:-->|$)|<(\/?)\s*([A-Za-z][A-Za-z0-9_.:-]*)\b([^>]*)>/g;
   let token;
   while ((token = tokenPattern.exec(source))) {
     if (!token[2]) continue;
     const key = token[2].toLowerCase();
     if (!wanted.has(key)) continue;
-    const isClosing = token[1] === '/', isSelfClosing = !isClosing && /\\/\\s*$/.test(token[3] || '');
+    const isClosing = token[1] === '/', isSelfClosing = !isClosing && /\/\s*$/.test(token[3] || '');
     if (!isClosing) {
       if (isSelfClosing) continue;
       const open = openTags.get(key);
