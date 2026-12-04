@@ -126,8 +126,7 @@ const checkboxRule = cssRule(internalStyle, '#${ROOT_ID} input[type="checkbox"] 
 assert(/width:\s*38px/.test(checkboxRule), 'Phone checkbox switch width must be 38px');
 assert(/height:\s*22px/.test(checkboxRule), 'Phone checkbox switch height must be 22px');
 assert(/background-position:\s*18px 50%/.test(cssRule(internalStyle, '#${ROOT_ID} input[type="checkbox"]:checked {')), 'Checked phone switch must move its thumb to the right');
-assert(/appearance:\s*none/.test(cssRule(externalStyle, '#${EXTENSION_ID} .fm-ext-check input[type="checkbox"] {')), 'Extension checkbox must use the custom switch');
-assert(/background-position:\s*18px 50%/.test(cssRule(externalStyle, '#${EXTENSION_ID} .fm-ext-check input[type="checkbox"]:checked {')), 'Checked extension switch must move its thumb to the right');
+assert(!externalStyle.includes('input[type="checkbox"]'), 'Tavern extension foldout checkboxes must remain host-themed');
 assert(source.includes('HOST_DOC.head.appendChild(buildExtensionStyle())'), 'Only the extension stylesheet may be added to the host document head');
 assert(!source.includes('HOST_DOC.head.appendChild(style)'), 'Phone stylesheet must never be added to the host document head');
 assert(source.includes('host.appendChild(scopedStyle)'), 'Non-Shadow-DOM fallback must keep phone CSS inside its root host');
