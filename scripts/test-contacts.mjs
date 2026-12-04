@@ -278,7 +278,7 @@ assert.equal(preview.rows[0].promptContents[0], '【第 0 楼】\n【发言者�
 assert.equal(preview.rows[1].skipReason, '隐藏消息', 'Preview must identify hidden messages');
 assert.equal(preview.rows[2].skipReason, '系统消息', 'Preview must identify system messages');
 assert.equal(preview.rows[3].promptContents[0], '【第 3 楼】\n【发言者：User】\nfloor three content', 'Preview must use the same user speaker label as the AI prompt');
-assert.equal(methods.contactClipPromptText('a'.repeat(1199) + String.fromCodePoint(0x1F642) + 'tail', 1200), 'a'.repeat(1199), 'The generic clipping helper must remain Unicode-safe for non-contact prompts');
+assert.equal(methods.contactClipPromptText('a'.repeat(1199) + String.fromCodePoint(0x1F642) + 'tail', 1200), 'a'.repeat(1199) + '\n（内容已截断）', 'The generic clipping helper must remain Unicode-safe for non-contact prompts');
 
 const filterConfig = methods.contactFilterDefaults();
 assert.equal(filterConfig.builtInEnabled, true, 'Built-in draft filters must be enabled by default');
@@ -292,6 +292,9 @@ assert.doesNotMatch(filteredDraft.text, /XML 草稿|注释草稿/);
 assert.equal(filteredDraft.removedBlocks, 2, 'Both built-in draft syntaxes must be removed');
 const unclosedDraft = methods.contactFilterMessageText('正常正文\n<draft>未闭合草稿', filterConfig);
 assert.match(unclosedDraft.skipReason, /未闭合/);
+const unclosedComment = methods.contactFilterMessageText('正常正文 <!-- draft:没有闭合', filterConfig);
+assert.match(unclosedComment.skipReason, /未闭合/);
+assert.equal(unclosedComment.text, '', 'An unclosed HTML draft comment must fail closed');
 assert.equal(unclosedDraft.text, '', 'An unclosed draft marker must fail closed instead of sending the message');
 const customFilterConfig = { builtInEnabled: true, customRulesText: '/\\[private\\][\\s\\S]*?\\[\\/private\\]/gi' };
 const customFiltered = methods.contactFilterMessageText('A [private]secret[/private] B', customFilterConfig);
@@ -311,7 +314,7 @@ assert(longBatches.length > 1, 'A single oversized floor must be split across bo
 assert.equal(longBatches.flat().map(item => item.mes).join(''), longMessage.trim(), 'Batched long history must remain lossless');
 const longPreview = methods.getContactHistoryPreview({ chat: [{ mes: longMessage, name: 'Simulator' }] }, 'range', 0, 0, 'User', 'Simulator');
 assert.equal(longPreview.rows[0].rawText, longMessage, 'Preview must show the complete original message, not a 3000-character preview clip');
-assert.equal(longPreview.rows[0].promptContents.map(item => item.split('\\n').slice(2).join('\\n')).join(''), longMessage.trim(), 'Preview must expose every complete AI segment');
+assert.equal(longPreview.rows[0].promptContents.map(item => item.split('\n').slice(2).join('\n')).join(''), longMessage.trim(), 'Preview must expose every complete AI segment');
 const mergedCandidates = methods.mergeContactCandidateLists(
   [{ name: 'Alpha', identity: '大学同学' }],
   [{ name: 'Alpha', personality: '外向' }, { name: 'Beta', identity: '同事' }],
