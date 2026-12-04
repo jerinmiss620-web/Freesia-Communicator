@@ -4,9 +4,9 @@ import { Script } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const EXPECTED_ID = '6ba49b66-ace8-4db4-acbd-292b6dde4ced';
-const EXPECTED_VERSION = '0.3.60';
-const EXPECTED_SHA256 = 'c0987060ddd4e7fed2bf55fa2f4d0815165a8acdec3d7826a14ae63d60fab35b';
-const EXPECTED_SIZE_BYTES = 454125;
+const EXPECTED_VERSION = '0.3.62';
+const EXPECTED_SHA256 = '6fb5b2e8c6b99755469a54cc279a9d8756abff4c837ff7def90d475ff4b0b4ff';
+const EXPECTED_SIZE_BYTES = 452851;
 const EXPECTED_IMPORT_URL = 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/core/current/Freesia-Messenger-ESM.js';
 const EXPECTED_IMPORT = "import '" + EXPECTED_IMPORT_URL + "'";
 
@@ -17,11 +17,11 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const sourcePath = 'core/v0.3.60/Freesia-Messenger.js';
+const sourcePath = 'core/v0.3.62/Freesia-Messenger.js';
 const currentPath = 'core/current/Freesia-Messenger-ESM.js';
-const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.60.json';
+const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.62.json';
 const previousPath = 'core/v0.3.47/Freesia-Messenger.js';
-const manifestPath = 'core/v0.3.60/release.json';
+const manifestPath = 'core/v0.3.62/release.json';
 
 const [source, current, previous, packageText, manifestText] = await Promise.all([
   readText(sourcePath),
@@ -38,8 +38,8 @@ assert(manifest.version === EXPECTED_VERSION, 'Release manifest version must mat
 assert(manifest.channel === 'stable-esm-import', 'Release manifest must identify the Stable ESM-import channel');
 assert(manifest.source_path === sourcePath, 'Release manifest source path must match');
 assert(manifest.current_path === currentPath, 'Release manifest current alias path must match');
-assert(manifest.source_commit === 'f533df3e7bb3524b917a2ad4fb0e5b97d2090961', 'Release manifest must pin the immutable source commit');
-assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/f533df3e7bb3524b917a2ad4fb0e5b97d2090961/core/v0.3.60/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
+assert(manifest.source_commit === 'af138c6c644573fe7a256cdb19f1795e7a1ea8b8', 'Release manifest must pin the immutable source commit');
+assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/af138c6c644573fe7a256cdb19f1795e7a1ea8b8/core/v0.3.62/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
 assert(manifest.sha256 === EXPECTED_SHA256, 'Release manifest SHA-256 must match');
 assert(manifest.size_bytes === EXPECTED_SIZE_BYTES, 'Release manifest byte length must match');
 assert(manifest.import_package_path === packagePath, 'Release manifest must point to the ESM import package');
@@ -57,6 +57,13 @@ assert(pkg.content === EXPECTED_IMPORT, 'Tavern Helper content must be exactly o
 assert(pkg.info.includes('GitHub 正式本体引入入口'), 'Importer information must identify the Stable GitHub Core');
 assert(!pkg.content.includes('import('), 'Importer must not use a dynamic import wrapper');
 assert(!pkg.content.includes('window.'), 'Importer must not contain a custom host/bootstrap wrapper');
+
+const extensionStyleStart = source.indexOf('function buildExtensionStyle()');
+const extensionStyleEnd = source.indexOf('\n  function destroy()', extensionStyleStart);
+assert(extensionStyleStart >= 0 && extensionStyleEnd > extensionStyleStart, 'Extension style builder must remain identifiable');
+const extensionStyle = source.slice(extensionStyleStart, extensionStyleEnd);
+assert(source.includes('#${ROOT_ID} input[type="checkbox"] {'), 'Messenger-window checkboxes must retain internal Toggle styling');
+assert(!extensionStyle.includes('input[type="checkbox"]'), 'Tavern extension foldout checkboxes must remain host-themed');
 
 const apiVersion = source.match(/version:\s*'([^']+)'/)?.[1];
 assert(apiVersion === EXPECTED_VERSION, 'Core API version must be ' + EXPECTED_VERSION);
@@ -98,7 +105,7 @@ assert(internalStyleStart >= 0 && externalStyleStart > internalStyleStart && des
 assert(!internalStyle.includes('#${EXTENSION_ID}'), 'Phone Shadow DOM stylesheet must not target the Tavern extension panel');
 assert(internalStyle.includes('#${ROOT_ID} input[type="checkbox"]'), 'Phone checkboxes must use the scoped custom switch');
 assert(internalStyle.includes('#${ROOT_ID} input[type="radio"]'), 'Phone radio controls must retain their native appearance');
-assert(externalStyle.includes('#${EXTENSION_ID} .fm-ext-check input[type="checkbox"]'), 'Messenger extension-panel checkboxes must use the scoped custom switch');
+assert(!externalStyle.includes('input[type="checkbox"]'), 'Tavern extension foldout checkboxes must retain host-theme styling');
 assert(!externalStyle.includes('#${EXTENSION_ID} input'), 'Extension styles must not target unrelated Tavern inputs');
 const cssRule = (text, selector) => {
   const start = text.indexOf(selector);
@@ -119,8 +126,7 @@ const checkboxRule = cssRule(internalStyle, '#${ROOT_ID} input[type="checkbox"] 
 assert(/width:\s*38px/.test(checkboxRule), 'Phone checkbox switch width must be 38px');
 assert(/height:\s*22px/.test(checkboxRule), 'Phone checkbox switch height must be 22px');
 assert(/background-position:\s*18px 50%/.test(cssRule(internalStyle, '#${ROOT_ID} input[type="checkbox"]:checked {')), 'Checked phone switch must move its thumb to the right');
-assert(/appearance:\s*none/.test(cssRule(externalStyle, '#${EXTENSION_ID} .fm-ext-check input[type="checkbox"] {')), 'Extension checkbox must use the custom switch');
-assert(/background-position:\s*18px 50%/.test(cssRule(externalStyle, '#${EXTENSION_ID} .fm-ext-check input[type="checkbox"]:checked {')), 'Checked extension switch must move its thumb to the right');
+assert(!externalStyle.includes('input[type="checkbox"]'), 'Tavern extension foldout checkboxes must remain host-themed');
 assert(source.includes('HOST_DOC.head.appendChild(buildExtensionStyle())'), 'Only the extension stylesheet may be added to the host document head');
 assert(!source.includes('HOST_DOC.head.appendChild(style)'), 'Phone stylesheet must never be added to the host document head');
 assert(source.includes('host.appendChild(scopedStyle)'), 'Non-Shadow-DOM fallback must keep phone CSS inside its root host');

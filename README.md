@@ -2,7 +2,7 @@
 
 SillyTavern / Tavern Helper 的独立通讯面板。
 
-## 当前正式版本：Core v0.3.60
+## 当前正式版本：Core v0.3.62
 
 ### 两种安装方式
 
@@ -11,14 +11,14 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 #### 方式 A：Permanent Bootstrap（推荐用于远程更新）
 
 - 导入 [Permanent Bootstrap 1.0.8 Stable](install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json) 并启用。
-- 单入口更新链：Bootstrap 1.0.8 → Remote Loader 0.1.9 → Core 0.3.60。
+- 单入口更新链：Bootstrap 1.0.8 → Remote Loader 0.1.9 → Core 0.3.62。
 - 用户只需管理 Bootstrap；不需要另外导入或启用 Loader。
 - Bootstrap 先检查远程 Loader；已验证缓存只作为离线回退，并保留上一版本以便恢复。
 - 自动更新可在通讯侠现有扩展设置中关闭；手动更新仍保留确认流程。
 
 #### 方式 B：GitHub 静态 ES Module 引入
 
-- 首次安装导入 [GitHub ESM Import JSON v0.3.60](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.60.json) 一次。
+- 首次安装导入 [GitHub ESM Import JSON v0.3.62](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.62.json) 一次。
 - 酒馆助手 JSON 只保留一条静态 `import`，不内嵌通讯侠本体。
 - 已安装该入口的用户无需重复导入；后续更新 `core/current/Freesia-Messenger-ESM.js` 后刷新酒馆即可。
 
@@ -32,10 +32,11 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 |---|---|
 | [Permanent Bootstrap 1.0.8](install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json) | 单入口远程更新安装包 |
 | [当前正式本体](core/current/Freesia-Messenger-ESM.js) | GitHub ESM 入口加载的完整源码 |
-| [v0.3.60 版本快照](core/v0.3.60/Freesia-Messenger.js) | 不可变正式版本 |
-| [v0.3.60 更新记录](core/v0.3.60/CHANGELOG.md) | 联系人、独立通讯、私聊与移动端界面优化 |
-| [v0.3.60 发布清单](core/v0.3.60/release.json) | 固定源码 Commit、SHA-256 和字节长度 |
-| [v0.3.60 ESM 导入入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.60.json) | GitHub 静态 import 包 |
+| [v0.3.62 版本快照](core/v0.3.62/Freesia-Messenger.js) | 不可变正式版本 |
+| [v0.3.62 更新记录](core/v0.3.62/CHANGELOG.md) | 联系人、独立通讯、私聊与移动端界面优化 |
+| [v0.3.62 发布清单](core/v0.3.62/release.json) | 固定源码 Commit、SHA-256 和字节长度 |
+| [v0.3.62 ESM 导入入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.62.json) | GitHub 静态 import 包 |
+| [CSS 样式隔离契约](docs/CSS-SCOPE-CONTRACT.md) | 内部 Toggle 与酒馆扩展面板原生控件的边界规则 |
 | [Bootstrap 1.0.8 更新说明](bootstrap/CHANGELOG-1.0.8.md) | 远程更新链迁移修复 |
 
 ## Core v0.3.58 新增与整合
@@ -65,7 +66,7 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - 增加独立通讯记忆，支持手动与可选自动总结；自动总结默认关闭，并保留原始通讯记录。
 - 保留消息编辑、复制、重新生成、删除、发送与停止生成等操作。
 - 夜间 User 气泡渐变降低对比；聊天页渐变背景覆盖整个会话容器，顶栏、消息流和输入栏共享连续底色。
-- 通讯侠窗口及其酒馆助手扩展面板中的复选框统一为藕紫色圆角开关；radio 保留原生样式。
+- 通讯侠独立窗口内部复选框统一为 Toggle；酒馆扩展折叠面板内的复选框保留酒馆主题原生样式。radio 保留原生样式。
 
 ### 移动端界面
 
@@ -82,13 +83,20 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - 移动端标题栏左侧留白调整为 20px，并保留顶部安全区。
 - 这些修改只涉及界面样式；联系人、私聊、记忆、消息存储和远程更新链保持不变。
 
+## Core v0.3.62 · CSS 样式边界修正
+
+- 通讯侠独立窗口内部 checkbox 由 #freesia-messenger-root 限定，继续使用 Toggle。
+- 酒馆扩展列表中的通讯侠折叠面板由宿主主题管理 checkbox 外观；通讯侠不得覆盖其 appearance、尺寸、背景、边框或焦点样式。
+- 扩展面板只保留必要的容器与标签布局，不接管宿主 checkbox 控件本身。
+- 回归测试同时验证内部 Toggle 存在、外部样式构建器不含 checkbox 控件选择器。
+
 ## 更新与迁移
 
 - Permanent Bootstrap 与 GitHub ESM Import 是两种独立安装方式，不应同时启用。
 - 切换安装方式时停用旧入口即可；不要为更新通讯侠清除酒馆站点数据。
 - 只使用一份 Permanent Bootstrap；不要再单独启用 Remote Loader。
-- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.61。
-- Stable v0.3.60 与 Test v0.3.61 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
+- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.63。
+- Stable v0.3.62 与 Test v0.3.63 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
 - 通道选择由 Remote Loader 0.1.9 保存到当前设备；切换前会二次确认，切换后立即检查所选通道。点击「立即检查更新」安装已校验版本。
 - 从 Test 切回较低版本 Stable 时，只有明确切换并确认后才允许降级；仍保留 SHA-256 校验与 Last Known Good / Previous 回滚保护。
 - 通道选择需要 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9；仅使用静态 ESM 引入且没有 Loader 时，选择器会显示为不可用，不会绕过安全更新链。

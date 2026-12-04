@@ -6,7 +6,7 @@
 
 - **Stable Bootstrap：** 1.0.8
 - **Stable Remote Loader：** 0.1.9
-- **Stable Core：** 0.3.60
+- **Stable Core：** 0.3.62
 - **正式安装包：** [Freesia Messenger Permanent Bootstrap 1.0.8](../install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json)
 
 ## 更新链

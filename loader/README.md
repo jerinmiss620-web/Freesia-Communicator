@@ -19,8 +19,8 @@
 
 | 通道 | Manifest | Core |
 |---|---|---|
-| Stable | `main/latest.json` | **v0.3.58** |
-| Test | `main/channels/test.json` | **v0.3.59** |
+| Stable | `main/latest.json` | **v0.3.62** |
+| Test | `main/channels/test.json` | **v0.3.63** |
 
 Core 版本号跨通道全局单调递增；不要在相同版本号下发布不同源码。
 
