@@ -57,6 +57,9 @@ assert(core.includes('worldInfoMessages: draft.triggeredWorldInfo && firstBatch 
 assert(core.includes('const worldInfoItems = contactExtractor\n      ? (includeTriggeredWorldInfo && Array.isArray(options.worldInfoMessages) ? options.worldInfoMessages : [])'), 'Worldbook scanning must use a separate local trigger input');
 assert(core.includes('const rawChat = contactExtractor\n      ? (includeChatHistory && Array.isArray(options.chatMessages) ? options.chatMessages : [])'), 'Raw chat must only enter the AI prompt when chat history is selected');
 assert(core.includes("state.contactsPage = 'extracting'") && core.includes('正在扫描第 '), 'Long scans must expose progress');
+assert(core.includes('contactSafeSlice(text, maxLength)'), 'Prompt clipping must preserve Unicode code points');
+assert(core.includes('message.content = contactNormalizeUnicode(message.content);'), 'Every outgoing prompt message must be normalized to well-formed Unicode');
+assert(core.includes('原始范围 ') && core.includes('系统、隐藏、已删除和空白消息会被跳过'), 'Empty floor ranges must explain the raw floor mapping and exclusion rules');
 const moduleBlock = moduleSource.slice(moduleSource.indexOf('function getContactsRecord(')).trim();
 assert(moduleBlock.length > 0 && core.includes(moduleBlock), 'Standalone contacts source must match the implementation bundled into Core');
 assert(core.includes('data-fm-action="contact-adopt"'), 'AI candidates must require manual confirmation');
@@ -84,8 +87,33 @@ assert(core.includes('class="fm-message-scroll-bottom'), 'Return-to-bottom butto
 
 const storage = { chatMetadata: {}, saveMetadata: async () => {} };
 const sandbox = { CONTACTS_DATA_KEY: 'contacts', CHAT_DATA_KEY: 'legacy', state: { generationEpoch: 0, destroyed: false }, getTavernContext: () => storage, Date, console };
-runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,mergeContactCandidateLists,contactPromptFindings,getContactsContext,extractContactCandidates};', sandbox);
+runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,contactNormalizeUnicode,contactSafeSlice,mergeContactCandidateLists,contactPromptFindings,getContactsContext,extractContactCandidates};', sandbox);
 const methods = sandbox.exportsForTest;
+
+const astral = String.fromCodePoint(0x1F642);
+assert.equal(methods.contactNormalizeUnicode('\uD83D'), '\uFFFD', 'A lone high surrogate must be replaced before request serialization');
+assert.equal(methods.contactNormalizeUnicode('\uDE42'), '\uFFFD', 'A lone low surrogate must be replaced before request serialization');
+assert.equal(methods.contactNormalizeUnicode('\uD83D\uDE42'), astral, 'A valid surrogate pair must remain unchanged');
+const literalEscape = '\\uD83D';
+assert.equal(methods.contactNormalizeUnicode(literalEscape), literalEscape, 'Literal backslash-u text must remain unchanged');
+assert.equal(JSON.parse(JSON.stringify(methods.contactNormalizeUnicode('\uD83D'))), '\uFFFD', 'Normalized text must round-trip through JSON');
+assert.equal(methods.contactSafeSlice('a'.repeat(1199) + astral + 'tail', 1200), 'a'.repeat(1199), 'Text clipping must never split a surrogate pair');
+assert.equal(methods.contactCompact({ name: 'a'.repeat(64) + astral }).name, 'a'.repeat(64), 'Contact field limits must not split emoji');
+const sparseHistory = methods.getContactHistoryMessages({ chat: [
+  { mes: 'hidden floor', is_hidden: true },
+  { mes: 'visible floor two', name: 'Alpha' },
+  { mes: 'system floor', is_system: true },
+  { mes: 'visible floor four', name: 'Beta' },
+] });
+assert.deepEqual(Array.from(sparseHistory, item => item.floor), [2, 4], 'Filtered messages must retain their original raw floor numbers');
+assert.deepEqual(Array.from(methods.contactHistoryBatches(sparseHistory, 'range', 2, 2)[0], item => item.floor), [2], 'Range selection must use original raw floor numbers');
+assert.equal(methods.contactHistoryBatches(sparseHistory, 'range', 1, 1).length, 0, 'A range containing only hidden messages must be rejected as empty');
+const clipStart = core.indexOf('  function clipPromptText(');
+const clipEnd = core.indexOf('\n  }', clipStart) + 4;
+assert(clipStart >= 0 && clipEnd > clipStart, 'Prompt clipping helper must be locatable for direct regression testing');
+const clipSandbox = { contactNormalizeUnicode: methods.contactNormalizeUnicode, contactSafeSlice: methods.contactSafeSlice };
+runInNewContext(core.slice(clipStart, clipEnd) + '\nglobalThis.clipPromptText = clipPromptText;', clipSandbox);
+assert.equal(clipSandbox.clipPromptText('a'.repeat(1199) + astral + 'tail', 1200), 'a'.repeat(1199) + '\n（内容已截断）', 'Prompt clipping must back off instead of splitting an emoji');
 const groupStorage = {
   chatMetadata: {},
   groupId: 'simulator-group',
