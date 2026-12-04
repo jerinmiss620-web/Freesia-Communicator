@@ -479,7 +479,7 @@ if (state.contactsPage === 'extracting') {
         '<details class="fm-contact-candidate-details"><summary><span>查看完整提取资料</span><span class="fm-contact-candidate-chevron" aria-hidden="true">⌄</span></summary><div class="fm-contact-candidate-fields">' + details + '</div></details></article>';
     }).join('');
     detail.innerHTML = '<div class="fm-contact-page"><header class="fm-contact-heading"><button type="button" class="fm-contact-link" data-fm-action="contact-back">‹ 联系人</button><h1>提取结果</h1><small>勾选确认后才会建立联系人；展开每个人物即可查看完整提取资料。</small></header>' +
-      '<div class="fm-contact-list">' + candidates + (state.contactsCandidates.length ? '' : '<p>没有识别出合适的独立通讯人物。</p>') + '</div>' +
+      '<div class="fm-contact-list">' + candidates + (state.contactsCandidates.length ? '' : '<p>AI 本次没有返回具名人物。人物资料可以不完整，也不要求当前楼层已有台词或互动；请确认预览中包含人物姓名、稳定称呼或人物介绍。</p>') + '</div>' +
       '<div class="fm-contact-actions"><button type="button" class="fm-contact-primary" data-fm-action="contact-adopt"' + disabled(!state.contactsCandidates.length) + '>添加选中联系人</button><button type="button" data-fm-action="contact-back">取消</button></div>' + status + '</div>';
     return;
   }
