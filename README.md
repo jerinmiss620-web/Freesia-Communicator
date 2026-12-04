@@ -85,7 +85,7 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 
 ## Core v0.3.62 · CSS 样式边界修正
 
-- 通讯侠独立窗口内部 checkbox 由 #ROOT_ID 限定，继续使用 Toggle。
+- 通讯侠独立窗口内部 checkbox 由 #freesia-messenger-root 限定，继续使用 Toggle。
 - 酒馆扩展列表中的通讯侠折叠面板由宿主主题管理 checkbox 外观；通讯侠不得覆盖其 appearance、尺寸、背景、边框或焦点样式。
 - 扩展面板只保留必要的容器与标签布局，不接管宿主 checkbox 控件本身。
 - 回归测试同时验证内部 Toggle 存在、外部样式构建器不含 checkbox 控件选择器。

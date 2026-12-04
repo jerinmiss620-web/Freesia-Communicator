@@ -42,7 +42,7 @@
 
 ## CSS ownership boundary
 
-- #ROOT_ID input[type=checkbox] inside the communicator-owned window keeps the Toggle appearance.
+- #freesia-messenger-root input[type=checkbox] inside the communicator-owned window keeps the Toggle appearance.
 - The Tavern extension foldout is host-owned UI: buildExtensionStyle() must not style checkbox controls; the active Tavern theme owns their native appearance.
 - External panel layout rules may arrange labels and sections, but must not set checkbox appearance, dimensions, background, border, focus outline, or checked-state visuals.
 - CI verifies both channel snapshots and the actual CDN source for this boundary.

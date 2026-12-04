@@ -6,7 +6,7 @@
 
 - 通讯侠独立窗口由通讯侠自己创建和管理；其内容样式位于通讯侠窗口自己的样式作用域内。
 - 内部所有由通讯侠创建的 checkbox 控件统一使用 Toggle 外观。
-- 内部 Toggle 规则只能以通讯侠自己的根容器为边界（当前源码选择器：#ROOT_ID input[type=checkbox]）。
+- 内部 Toggle 规则只能以通讯侠自己的根容器为边界（当前源码选择器：#freesia-messenger-root input[type=checkbox]）。
 - radio、range、文件选择器及其他原生控件不因 checkbox Toggle 规则而被改写。
 
 ## 2. 酒馆扩展折叠面板
@@ -14,7 +14,7 @@
 - 通讯侠在酒馆扩展列表中的「通讯侠」折叠标题与折叠内容属于酒馆宿主页面，不属于通讯侠独立窗口。
 - 折叠内容中的 checkbox 外观由当前酒馆主题决定，必须保留宿主原生样式。
 - buildExtensionStyle() 只允许负责扩展面板自身必要的容器、分组、标签排版；不得对 checkbox 控件本身设置 appearance、-webkit-appearance、宽高、flex 尺寸、背景、边框、阴影、checked 状态或 focus 外观。
-- 不得通过 EXTENSION_ID 下的 checkbox 选择器接管宿主控件。
+- 不得通过 #freesia-messenger-extension 下的 checkbox 选择器接管宿主控件。
 
 ## 3. 禁止事项
 
