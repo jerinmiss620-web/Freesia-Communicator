@@ -36,8 +36,8 @@ on:
       - 'core/v0.3.63/**'
       - 'core/v0.3.64/**'
       - 'core/v0.3.65/**'
-      - 'core/v0.3.66/**
-      - 'core/v0.3.67/**''
+      - 'core/v0.3.66/**'
+      - 'core/v0.3.67/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
@@ -90,8 +90,8 @@ on:
       - 'core/v0.3.63/**'
       - 'core/v0.3.64/**'
       - 'core/v0.3.65/**'
-      - 'core/v0.3.66/**
-      - 'core/v0.3.67/**''
+      - 'core/v0.3.66/**'
+      - 'core/v0.3.67/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
