@@ -38,6 +38,22 @@ jobs:
           TEST_VERSION="$(node -e "process.stdout.write(require('./channels/test.json').latest_version)")"
           LOADER_VERSION="$(node -e "process.stdout.write(require('./loader/latest.json').latest_version)")"
 
+          BRANCH_PURGE_URL="https://purge.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main"
+          BRANCH_PURGED=false
+
+          purge_branch_cache() {
+            if [[ "$BRANCH_PURGED" == "true" ]]; then return 0; fi
+            echo "Purging jsDelivr @main branch-to-commit cache: $BRANCH_PURGE_URL"
+            curl -fsSL --connect-timeout 5 --max-time 20 --retry 2 --retry-all-errors --retry-delay 2 "$BRANCH_PURGE_URL" || true
+            BRANCH_PURGED=true
+          }
+
+          # A path-only purge does not invalidate jsDelivr's separate @main -> commit mapping.
+          # Purge the branch alias first on every release push / manual refresh.
+          if [[ "$GITHUB_EVENT_NAME" == "push" || "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            purge_branch_cache
+          fi
+
           manifest_matches() {
             node -e 'try { process.exit(JSON.parse(process.argv[1]).latest_version === process.argv[2] ? 0 : 1) } catch { process.exit(1) }' "$1" "$2"
           }
@@ -55,6 +71,7 @@ jobs:
               return 0
             fi
 
+            purge_branch_cache
             echo "Purging mutable jsDelivr manifest cache: $path (expected v$expected)"
             curl -fsSL --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors --retry-delay 2 "$purge_url" || true
 
