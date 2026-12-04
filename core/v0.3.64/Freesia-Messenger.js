@@ -1378,8 +1378,7 @@ function contactMessageRows(context) {
     const text = contactNormalizeUnicode(String(value ?? '').trim());
     if (!text) return '';
     const clipped = contactSafeSlice(text, maxLength);
-    return text.length > clipped.length ? \`${clipped} 
-（内容已截断）\` : text;
+    return text.length > clipped.length ? clipped + '\n（内容已截断）' : text;
   }
 
   // The real-time option is off by default. UI time still works while the
