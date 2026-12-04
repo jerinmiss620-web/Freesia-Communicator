@@ -1,4 +1,4 @@
-// Freesia Messenger Contacts module. Inlined into immutable Test Core at release; no runtime fetch.
+// Freesia Messenger Contacts module. Inlined into immutable Core release snapshots; no runtime fetch.
 
 function contactNormalizeUnicode(value) {
   const text = String(value ?? '');
@@ -278,6 +278,8 @@ function saveContactTagDraft() {
   if(!result.ok){state.contactsTagDraft=next;state.contactsTagStatus=result.error;renderContacts();return false;}
   state.contactsTagDraft=result.config;state.contactsTagStatus=result.tags.length?'已保存：只发送指定标签内部内容。':'已保存：未指定标签，将发送所选消息的完整正文。';state.contactsError='';renderContacts();return true;
 }
+// Contact data belongs to current Tavern chat metadata; existing private chats are unchanged.
+
 function getContactsRecord(context = getTavernContext()) {
   const raw = context?.chatMetadata?.[CONTACTS_DATA_KEY];
   return raw && typeof raw === 'object' && Array.isArray(raw.contacts) && raw.conversations && typeof raw.conversations === 'object' && !Array.isArray(raw.conversations)
