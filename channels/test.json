@@ -2,22 +2,22 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.63",
+  "latest_version": "0.3.64",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.63",
-    "source_path": "core/v0.3.63/Freesia-Messenger.js",
-    "source_commit": "af138c6c644573fe7a256cdb19f1795e7a1ea8b8",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/af138c6c644573fe7a256cdb19f1795e7a1ea8b8/core/v0.3.63/Freesia-Messenger.js",
-    "sha256": "22f067f5a3360454b4e09e17dce46bc1c192316c6ee3bf6e5a746561d6a261fe",
-    "size_bytes": 452851,
-    "changelog_path": "core/v0.3.63/CHANGELOG.md"
+    "version": "0.3.64",
+    "source_path": "core/v0.3.64/Freesia-Messenger.js",
+    "source_commit": "3b42f5138d31bbd00a6525174b3c023687ae34dd",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/3b42f5138d31bbd00a6525174b3c023687ae34dd/core/v0.3.64/Freesia-Messenger.js",
+    "sha256": "3023a0c26899728575b9aa646e6297307c9a47b2b943ae62fa9a31060adb69d0",
+    "size_bytes": 455105,
+    "changelog_path": "core/v0.3.64/CHANGELOG.md"
   },
-  "status": "Test v0.3.63 mirrors Stable v0.3.62: Messenger-window checkboxes retain internal Toggle styling; Tavern extension foldout checkboxes remain host-themed.",
-  "notes": "Adoptable list preserves TT v0.3.52, pinned legacy v0.3.41 / v0.3.42, Stable v0.3.62, previous Test v0.3.61 and recent releases within the ten-entry cap.",
+  "status": "Test v0.3.64 修复聊天文本截断切断 UTF-16 代理对的问题，并在请求边界统一修复不完整 Unicode；楼层范围无有效消息时显示原始楼层与过滤规则。",
+  "notes": "保留 TT v0.3.52、固定旧版 v0.3.41 / v0.3.42、Stable v0.3.62，以及最近的测试与正式版本；采用列表保持十项上限。",
   "adoptable_releases": [
     {
       "version": "0.3.41",
@@ -42,14 +42,6 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/2e4bac32a0724d0967f0343bd409444e74e01475/core/v0.3.52/Freesia-Messenger.js",
       "sha256": "7aeb07207e3b2ac68457103dce4edea9f7f2101d0f40e94e893a424e54429085",
       "size_bytes": 441784
-    },
-    {
-      "version": "0.3.56",
-      "source_path": "core/v0.3.56/Freesia-Messenger.js",
-      "source_commit": "d22c6698fb906a415a03f9810bc08e14c55918d2",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/d22c6698fb906a415a03f9810bc08e14c55918d2/core/v0.3.56/Freesia-Messenger.js",
-      "sha256": "50713543997604e91c3ede727cfab4df8839a1662908582009b026343465b7cf",
-      "size_bytes": 446266
     },
     {
       "version": "0.3.57",
@@ -98,6 +90,18 @@
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/af138c6c644573fe7a256cdb19f1795e7a1ea8b8/core/v0.3.62/Freesia-Messenger.js",
       "sha256": "6fb5b2e8c6b99755469a54cc279a9d8756abff4c837ff7def90d475ff4b0b4ff",
       "size_bytes": 452851
+    },
+    {
+      "schema_version": 1,
+      "project": "Freesia Messenger",
+      "channel": "test",
+      "version": "0.3.63",
+      "source_path": "core/v0.3.63/Freesia-Messenger.js",
+      "source_commit": "af138c6c644573fe7a256cdb19f1795e7a1ea8b8",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/af138c6c644573fe7a256cdb19f1795e7a1ea8b8/core/v0.3.63/Freesia-Messenger.js",
+      "sha256": "22f067f5a3360454b4e09e17dce46bc1c192316c6ee3bf6e5a746561d6a261fe",
+      "size_bytes": 452851,
+      "changelog_path": "core/v0.3.63/CHANGELOG.md"
     }
   ]
 }
