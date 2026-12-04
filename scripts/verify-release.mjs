@@ -53,7 +53,6 @@ assert(manifest.import_statement === EXPECTED_IMPORT, 'Release manifest must rec
 const sourceBytes = Buffer.from(source, 'utf8');
 assert(sourceBytes.length === EXPECTED_SIZE_BYTES, 'Core UTF-8 byte length mismatch');
 const actualSha256 = createHash('sha256').update(sourceBytes).digest('hex');
-console.log('Stable Core SHA-256:', actualSha256);
 assert(actualSha256 === EXPECTED_SHA256, 'Core SHA-256 mismatch: expected=' + EXPECTED_SHA256 + ' actual=' + actualSha256);
 
 assert(pkg.type === 'script', 'Tavern Helper package type must be script');
