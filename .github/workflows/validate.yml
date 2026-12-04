@@ -7,6 +7,7 @@ on:
     branches: [main]
   schedule:
     - cron: '0,30 * * * *'
+  workflow_dispatch:
 
 jobs:
   validate:
@@ -30,7 +31,7 @@ jobs:
         run: node scripts/verify-release.mjs
 
       - name: Verify and refresh jsDelivr mutable update manifests
-        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' }}
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         shell: bash
         run: |
           STABLE_VERSION="$(node -e "process.stdout.write(require('./latest.json').latest_version)")"
@@ -49,12 +50,12 @@ jobs:
             local body
 
             body="$(curl -fsSL --connect-timeout 5 --max-time 15 "$cdn_url?fm_ci=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" || true)"
-            if manifest_matches "$body" "$expected"; then
+            if [[ "$GITHUB_EVENT_NAME" != "push" && "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]] && manifest_matches "$body" "$expected"; then
               echo "jsDelivr manifest $path already serves v$expected."
               return 0
             fi
 
-            echo "Purging stale or unavailable jsDelivr manifest: $path (expected v$expected)"
+            echo "Purging mutable jsDelivr manifest cache: $path (expected v$expected)"
             curl -fsSL --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors --retry-delay 2 "$purge_url" || true
 
             for attempt in $(seq 1 12); do
