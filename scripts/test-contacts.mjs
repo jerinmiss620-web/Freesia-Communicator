@@ -107,7 +107,7 @@ const sparseHistory = methods.getContactHistoryMessages({ chat: [
   { mes: 'system floor', is_system: true },
   { mes: 'visible floor four', name: 'Beta' },
 ] });
-assert.deepEqual(Array.from(sparseHistory, item => item.floor), [2, 4], 'Filtered messages must retain their original raw floor numbers');
+assert.deepEqual(Array.from(sparseHistory, item => item.floor), [1, 3], 'Filtered messages must retain their original zero-based raw floor indices');
 assert.deepEqual(Array.from(methods.contactHistoryBatches(sparseHistory, 'range', 2, 2)[0], item => item.floor), [2], 'Range selection must use original raw floor numbers');
 assert.equal(methods.contactHistoryBatches(sparseHistory, 'range', 1, 1).length, 0, 'A range containing only hidden messages must be rejected as empty');
 const clipStart = core.indexOf('  function clipPromptText(');
