@@ -53,7 +53,7 @@ function contactNormalizeTagConfig(raw) {
   return { tagsText: typeof raw?.tagsText === 'string' ? contactSafeSlice(raw.tagsText, 2000) : 'Msg' };
 }
 function contactParseTagNames(value) {
-  const tokens = String(value ?? '').split(/[\r\n,，;；]+/).flatMap(part => part.trim().split(/\s+/)).filter(Boolean);
+  const tokens = String(value ?? '').split(/[\r\n,，;；]+/).flatMap(part => { const value = part.trim(); return value ? (/[<>]/.test(value) ? [value] : value.split(/\s+/)) : []; });
   if (!tokens.length) return { ok: false, error: '请至少填写一个标签名，例如 Msg。' };
   if (tokens.length > 20) return { ok: false, error: '最多指定 20 个标签名。' };
   const tags = [], seen = new Set();
