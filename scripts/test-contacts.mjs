@@ -108,8 +108,8 @@ const sparseHistory = methods.getContactHistoryMessages({ chat: [
   { mes: 'visible floor four', name: 'Beta' },
 ] });
 assert.deepEqual(Array.from(sparseHistory, item => item.floor), [1, 3], 'Filtered messages must retain their original zero-based raw floor indices');
-assert.deepEqual(Array.from(methods.contactHistoryBatches(sparseHistory, 'range', 2, 2)[0], item => item.floor), [2], 'Range selection must use original raw floor numbers');
-assert.equal(methods.contactHistoryBatches(sparseHistory, 'range', 1, 1).length, 0, 'A range containing only hidden messages must be rejected as empty');
+assert.deepEqual(Array.from(methods.contactHistoryBatches(sparseHistory, 'range', 1, 1)[0], item => item.floor), [1], 'Range selection must use original zero-based raw floor indices');
+assert.equal(methods.contactHistoryBatches(sparseHistory, 'range', 0, 0).length, 0, 'A range containing only hidden messages must be rejected as empty');
 const clipStart = core.indexOf('  function clipPromptText(');
 const clipEnd = core.indexOf('\n  }', clipStart) + 4;
 assert(clipStart >= 0 && clipEnd > clipStart, 'Prompt clipping helper must be locatable for direct regression testing');
