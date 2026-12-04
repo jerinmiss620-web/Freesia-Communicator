@@ -105,7 +105,7 @@ assert(internalStyleStart >= 0 && externalStyleStart > internalStyleStart && des
 assert(!internalStyle.includes('#${EXTENSION_ID}'), 'Phone Shadow DOM stylesheet must not target the Tavern extension panel');
 assert(internalStyle.includes('#${ROOT_ID} input[type="checkbox"]'), 'Phone checkboxes must use the scoped custom switch');
 assert(internalStyle.includes('#${ROOT_ID} input[type="radio"]'), 'Phone radio controls must retain their native appearance');
-assert(externalStyle.includes('#${EXTENSION_ID} .fm-ext-check input[type="checkbox"]'), 'Messenger extension-panel checkboxes must use the scoped custom switch');
+assert(!externalStyle.includes('input[type="checkbox"]'), 'Tavern extension foldout checkboxes must retain host-theme styling');
 assert(!externalStyle.includes('#${EXTENSION_ID} input'), 'Extension styles must not target unrelated Tavern inputs');
 const cssRule = (text, selector) => {
   const start = text.indexOf(selector);
