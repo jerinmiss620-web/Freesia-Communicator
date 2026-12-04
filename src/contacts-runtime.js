@@ -1,5 +1,41 @@
 // Freesia Messenger Contacts module. Inlined into immutable Test Core at release; no runtime fetch.
 
+function contactNormalizeUnicode(value) {
+  const text = String(value ?? '');
+  if (typeof text.toWellFormed === 'function') return text.toWellFormed();
+  let output = '';
+  for (let index = 0; index < text.length; index++) {
+    const unit = text.charCodeAt(index);
+    if (unit >= 0xD800 && unit <= 0xDBFF) {
+      const next = text.charCodeAt(index + 1);
+      if (next >= 0xDC00 && next <= 0xDFFF) {
+        output += text[index] + text[index + 1];
+        index++;
+      } else {
+        output += '\uFFFD';
+      }
+    } else if (unit >= 0xDC00 && unit <= 0xDFFF) {
+      output += '\uFFFD';
+    } else {
+      output += text[index];
+    }
+  }
+  return output;
+}
+
+function contactSafeSlice(value, maxLength) {
+  const text = contactNormalizeUnicode(value);
+  const requested = Number(maxLength);
+  const limit = Number.isFinite(requested) ? Math.max(0, Math.floor(requested)) : text.length;
+  let end = Math.min(text.length, limit);
+  if (end > 0 && end < text.length) {
+    const previous = text.charCodeAt(end - 1);
+    const next = text.charCodeAt(end);
+    if (previous >= 0xD800 && previous <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) end--;
+  }
+  return text.slice(0, end);
+}
+
 function getContactsRecord(context = getTavernContext()) {
   const raw = context?.chatMetadata?.[CONTACTS_DATA_KEY];
   return raw && typeof raw === 'object' && Array.isArray(raw.contacts) && raw.conversations && typeof raw.conversations === 'object' && !Array.isArray(raw.conversations)
@@ -7,7 +43,7 @@ function getContactsRecord(context = getTavernContext()) {
 }
 
 function contactCompact(raw) {
-  const clip = (k, n) => String(raw?.[k] || '').trim().slice(0, n);
+  const clip = (k, n) => contactSafeSlice(String(raw?.[k] || '').trim(), n).trim();
   return { name: clip('name', 65), identity: clip('identity', 170), personality: clip('personality', 220), relationship: clip('relationship', 220), communication: clip('communication', 280), special: clip('special', 220) };
 }
 
@@ -45,7 +81,7 @@ function getContactHistoryMessages(context) {
   return context.chat
     .map((item, index) => ({ item, floor: index + 1 }))
     .filter(({ item }) => item && !item.is_system && !item.is_hidden && !item.is_deleted && typeof item.mes === 'string' && item.mes.trim())
-    .map(({ item, floor }) => ({ floor, is_user: !!item.is_user, name: String(item.name || '').trim().slice(0, 80), mes: String(item.mes).trim() }));
+    .map(({ item, floor }) => ({ floor, is_user: !!item.is_user, name: contactSafeSlice(String(item.name || '').trim(), 80), mes: String(item.mes).trim() }));
 }
 
 function contactHistoryBatches(messages, range = 'recent', floorStart = null, floorEnd = null) {
@@ -77,7 +113,7 @@ function mergeContactCandidateLists(existing, incoming, limit = 24) {
     if (!current) { merged.set(key, person); continue; }
     for (const [field, max] of Object.entries(fields)) {
       const parts = [...new Set([current[field], person[field]].flatMap(value => String(value || '').split(/[；;]\s*/).map(part => part.trim()).filter(Boolean)))];
-      current[field] = parts.join('；').slice(0, max);
+      current[field] = contactSafeSlice(parts.join('；'), max);
     }
   }
   return Array.from(merged.values()).slice(0, limit);
@@ -85,12 +121,12 @@ function mergeContactCandidateLists(existing, incoming, limit = 24) {
 
 function contactPromptFindings(contacts) {
   return (Array.isArray(contacts) ? contacts : []).slice(0, 24).map(person => ({
-    name: String(person?.name || '').slice(0, 65),
-    identity: String(person?.identity || '').slice(0, 110),
-    personality: String(person?.personality || '').slice(0, 110),
-    relationship: String(person?.relationship || '').slice(0, 110),
-    communication: String(person?.communication || '').slice(0, 110),
-    special: String(person?.special || '').slice(0, 110),
+    name: contactSafeSlice(String(person?.name || ''), 65),
+    identity: contactSafeSlice(String(person?.identity || ''), 110),
+    personality: contactSafeSlice(String(person?.personality || ''), 110),
+    relationship: contactSafeSlice(String(person?.relationship || ''), 110),
+    communication: contactSafeSlice(String(person?.communication || ''), 110),
+    special: contactSafeSlice(String(person?.special || ''), 110),
   })).filter(person => person.name);
 }
 
@@ -153,7 +189,7 @@ function renderContacts() {
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="chatHistory"' + checked('chatHistory') + disabled(!chatCount) + '><span class="fm-contact-source-copy"><strong>当前聊天记录</strong><small>从模拟器实际生成的剧情中识别人物。当前有 ' + chatCount + ' 条可用消息。</small></span></label>' +
         '<div class="fm-contact-source-range"><label>聊天记录范围<select data-fm-contact-chat-range' + disabled(!chatCount) + '><option value="recent"' + (draft.chatRange === 'recent' || !['full','range'].includes(draft.chatRange) ? ' selected' : '') + '>最近 30 条消息</option><option value="full"' + (draft.chatRange === 'full' ? ' selected' : '') + '>完整聊天记录（' + chatCount + ' 条）</option><option value="range"' + (draft.chatRange === 'range' ? ' selected' : '') + '>指定楼层范围</option></select></label>' +
         '<div class="fm-contact-source-floor-fields" data-fm-contact-floor-fields' + (draft.chatRange === 'range' ? '' : ' hidden') + '><label>起始楼层<input type="number" inputmode="numeric" min="1" max="' + chatFloorCount + '" step="1" data-fm-contact-floor-start value="' + escapeHtml(draft.chatFloorStart ?? '') + '"></label><label>结束楼层<input type="number" inputmode="numeric" min="1" max="' + chatFloorCount + '" step="1" data-fm-contact-floor-end value="' + escapeHtml(draft.chatFloorEnd ?? '') + '"></label></div>' +
-        '<small>楼层从 1 开始编号，包含起止楼层；指定范围只发送范围内有效消息，超过 24 条自动分段扫描。勾选世界书时，仍会在本地按完整聊天匹配触发词。</small></div>' +
+        '<small>楼层按聊天原始记录从 1 开始编号，包含起止楼层；系统、隐藏、已删除和空白消息会跳过。指定范围只发送范围内有效消息，超过 24 条自动分段扫描。勾选世界书时，仍会在本地按完整聊天匹配触发词。</small></div>' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="triggeredWorldInfo"' + checked('triggeredWorldInfo') + disabled(!worldInfoAvailable) + '><span class="fm-contact-source-copy"><strong>当前触发的世界书</strong><small>本地使用当前完整聊天匹配触发词；只发送命中条目，不发送聊天原文或未触发的全局世界书。</small></span></label>' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="memorySummary"' + checked('memorySummary') + disabled(!memoryText) + '><span class="fm-contact-source-copy"><strong>当前聊天的记忆摘要</strong><small>' + (memoryText ? '检测到已有摘要，约 ' + memoryText.length + ' 字；只读取这一份摘要。' : '当前没有可读取的记忆摘要。') + '</small></span></label>' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="manualNotes"' + checked('manualNotes') + '><span class="fm-contact-source-copy"><strong>手动补充资料</strong><small>你自行提供的人物线索，只在勾选后发送，最多 3000 字。</small></span></label>' +
@@ -237,7 +273,14 @@ async function extractContactCandidates() {
     ? contactHistoryBatches(availableMessages, chatRange, draft.chatFloorStart, draft.chatFloorEnd)
     : [[]];
   if (!batches.length) {
-    state.contactsError = chatRange === 'range' ? '所选楼层范围内没有可扫描的有效消息。' : '所选聊天范围内没有可扫描的消息。';
+    if (chatRange === 'range') {
+      const start = Number(draft.chatFloorStart), end = Number(draft.chatFloorEnd);
+      const rawRangeMessages = Array.isArray(info.context.chat) ? info.context.chat.slice(start - 1, end) : [];
+      const validRangeCount = availableMessages.filter(item => item.floor >= start && item.floor <= end).length;
+      state.contactsError = '第 ' + start + '–' + end + ' 楼范围内没有可扫描的有效消息（原始范围 ' + rawRangeMessages.length + ' 条，可扫描 ' + validRangeCount + ' 条）。楼层按原始聊天记录从 1 开始编号；系统、隐藏、已删除和空白消息会被跳过。';
+    } else {
+      state.contactsError = '所选聊天范围内没有可扫描的消息。';
+    }
     renderContacts();
     return;
   }
