@@ -43,6 +43,162 @@ function contactClipPromptText(value, maxLength = 5000) {
   return text.length > clipped.length ? clipped + '\n（内容已截断）' : text;
 }
 
+const CONTACT_FILTER_STORAGE_KEY = 'freesia_messenger_contact_filter_v1';
+const CONTACT_HISTORY_MAX_BATCH_CHARS = 18000;
+const CONTACT_HISTORY_MAX_CHUNK_CHARS = 8000;
+const CONTACT_HISTORY_MAX_BATCH_MESSAGES = 24;
+
+function contactFilterDefaults() {
+  return { builtInEnabled: true, customRulesText: '' };
+}
+
+function contactNormalizeFilterConfig(raw) {
+  return {
+    builtInEnabled: raw?.builtInEnabled !== false,
+    customRulesText: typeof raw?.customRulesText === 'string' ? contactSafeSlice(raw.customRulesText, 8000) : '',
+  };
+}
+
+function loadContactFilterConfig() {
+  try {
+    if (typeof HOST_WIN === 'undefined' || !HOST_WIN.localStorage) return contactFilterDefaults();
+    const raw = JSON.parse(HOST_WIN.localStorage.getItem(CONTACT_FILTER_STORAGE_KEY) || 'null');
+    return contactNormalizeFilterConfig(raw);
+  } catch {
+    return contactFilterDefaults();
+  }
+}
+
+function contactParseRegexRule(line, lineNumber) {
+  const value = String(line || '').trim();
+  if (!value || value.startsWith('#')) return null;
+  if (!value.startsWith('/')) throw new Error('第 ' + lineNumber + ' 行格式错误：请使用 /正则表达式/gi 格式。');
+  let delimiter = -1;
+  let escaped = false;
+  let inCharacterClass = false;
+  for (let index = 1; index < value.length; index++) {
+    const char = value[index];
+    if (escaped) { escaped = false; continue; }
+    if (char === '\\') { escaped = true; continue; }
+    if (char === '[') { inCharacterClass = true; continue; }
+    if (char === ']') { inCharacterClass = false; continue; }
+    if (char === '/' && !inCharacterClass) { delimiter = index; break; }
+  }
+  if (delimiter <= 0) throw new Error('第 ' + lineNumber + ' 行缺少正则表达式结束的 /。');
+  const pattern = value.slice(1, delimiter);
+  let flags = value.slice(delimiter + 1);
+  if (!/^[gimsu]*$/.test(flags)) throw new Error('第 ' + lineNumber + ' 行只支持 g、i、m、s、u 标记。');
+  if (!flags.includes('g')) flags += 'g';
+  try {
+    return { regex: new RegExp(pattern, flags), pattern, flags, lineNumber };
+  } catch (error) {
+    throw new Error('第 ' + lineNumber + ' 行正则无效：' + String(error?.message || error));
+  }
+}
+
+function contactCompileCustomRules(text) {
+  const lines = String(text || '').split(/\r?\n/);
+  const rules = [];
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index].trim();
+    if (!line || line.startsWith('#')) continue;
+    if (rules.length >= 20) return { ok: false, error: '自定义过滤规则最多 20 条。' };
+    try {
+      const rule = contactParseRegexRule(line, index + 1);
+      if (rule) rules.push(rule);
+    } catch (error) {
+      return { ok: false, error: String(error?.message || error) };
+    }
+  }
+  return { ok: true, rules };
+}
+
+function saveContactFilterConfig(raw) {
+  const config = contactNormalizeFilterConfig(raw);
+  const compiled = contactCompileCustomRules(config.customRulesText);
+  if (!compiled.ok) return compiled;
+  try {
+    if (typeof HOST_WIN === 'undefined' || !HOST_WIN.localStorage) return { ok: false, error: '本地存储不可用，无法保存过滤规则。' };
+    HOST_WIN.localStorage.setItem(CONTACT_FILTER_STORAGE_KEY, JSON.stringify(config));
+    return { ok: true, config };
+  } catch (error) {
+    return { ok: false, error: '保存过滤规则失败：' + String(error?.message || error) };
+  }
+}
+
+function contactStripDelimitedBlocks(source, openPattern, closePattern, label) {
+  const openRegex = new RegExp(openPattern, 'ig');
+  let cursor = 0;
+  let output = '';
+  let removed = 0;
+  while (true) {
+    openRegex.lastIndex = cursor;
+    const open = openRegex.exec(source);
+    if (!open) break;
+    const closeRegex = new RegExp(closePattern, 'ig');
+    closeRegex.lastIndex = open.index + open[0].length;
+    const close = closeRegex.exec(source);
+    if (!close) return { error: label + '开始标记未闭合，整条消息已跳过。', text: '', removed };
+    output += source.slice(cursor, open.index);
+    cursor = close.index + close[0].length;
+    removed++;
+  }
+  return { text: output + source.slice(cursor), removed };
+}
+
+function contactFilterMessageText(value, config = contactFilterDefaults(), compiledRules = null) {
+  let text = contactNormalizeUnicode(String(value ?? ''));
+  let removedBlocks = 0;
+  const customHits = [];
+  if (config?.builtInEnabled !== false) {
+    const comments = contactStripDelimitedBlocks(text, '<!--\\s*draft\\s*:', '-->', 'HTML 注释草稿');
+    if (comments.error) return { text: '', skipReason: comments.error, removedBlocks, customHits };
+    text = comments.text;
+    removedBlocks += comments.removed;
+    const xml = contactStripDelimitedBlocks(text, '<draft(?:\\s[^>]*)?>', '<\\/draft\\s*>', 'XML draft 草稿');
+    if (xml.error) return { text: '', skipReason: xml.error, removedBlocks, customHits };
+    text = xml.text;
+    removedBlocks += xml.removed;
+  }
+  const compiled = compiledRules || contactCompileCustomRules(config?.customRulesText || '');
+  if (!compiled.ok) return { text: '', skipReason: compiled.error, removedBlocks, customHits };
+  for (const rule of compiled.rules) {
+    let hits = 0;
+    text = text.replace(rule.regex, () => { hits++; return ''; });
+    if (hits) customHits.push({ lineNumber: rule.lineNumber, hits });
+  }
+  text = text.trim();
+  return {
+    text,
+    skipReason: text ? '' : '过滤后没有剩余正文',
+    removedBlocks,
+    customHits,
+  };
+}
+
+function contactFilterHistoryMessages(messages, config = contactFilterDefaults(), compiledRules = null) {
+  const compiled = compiledRules || contactCompileCustomRules(config?.customRulesText || '');
+  if (!compiled.ok) return { error: compiled.error, messages: [], skipped: [] };
+  const output = [];
+  const skipped = [];
+  for (const item of Array.isArray(messages) ? messages : []) {
+    const filtered = contactFilterMessageText(item?.mes, config, compiled);
+    if (filtered.skipReason) {
+      skipped.push({ floor: item?.floor, reason: filtered.skipReason, removedBlocks: filtered.removedBlocks, customHits: filtered.customHits });
+      continue;
+    }
+    output.push({
+      ...item,
+      mes: filtered.text,
+      filterStats: {
+        removedBlocks: filtered.removedBlocks,
+        customHits: filtered.customHits,
+      },
+    });
+  }
+  return { messages: output, skipped, compiled };
+}
+
 function contactHistorySkipReason(item) {
   if (!item || typeof item !== 'object') return '空记录';
   if (item.is_system) return '系统消息';
@@ -53,8 +209,69 @@ function contactHistorySkipReason(item) {
   return '';
 }
 
-function getContactHistoryPreview(context, range = 'range', floorStart = null, floorEnd = null, userName = '你', characterName = '当前聊天', limit = 80) {
+function contactSelectHistoryMessages(messages, range = 'recent', floorStart = null, floorEnd = null) {
+  const items = Array.isArray(messages) ? messages : [];
+  if (range === 'range') {
+    const start = Number(floorStart), end = Number(floorEnd);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start) return [];
+    return items.filter(item => Number.isSafeInteger(item?.floor) && item.floor >= start && item.floor <= end);
+  }
+  if (range === 'recent') return items.slice(-30);
+  return items;
+}
+
+function contactSplitText(value, maxChars = CONTACT_HISTORY_MAX_CHUNK_CHARS) {
+  const text = contactNormalizeUnicode(String(value ?? '').trim());
+  if (!text) return [];
+  const limit = Math.max(256, Math.floor(Number(maxChars) || CONTACT_HISTORY_MAX_CHUNK_CHARS));
+  const chunks = [];
+  let cursor = 0;
+  while (cursor < text.length) {
+    let end = Math.min(text.length, cursor + limit);
+    if (end < text.length) {
+      if (end > cursor && text.charCodeAt(end - 1) >= 0xD800 && text.charCodeAt(end - 1) <= 0xDBFF &&
+          text.charCodeAt(end) >= 0xDC00 && text.charCodeAt(end) <= 0xDFFF) end--;
+      const preferredStart = cursor + Math.floor(limit * 0.65);
+      const newline = text.lastIndexOf('\n', end - 1);
+      if (newline >= preferredStart) end = newline + 1;
+      else {
+        const whitespace = text.lastIndexOf(' ', end - 1);
+        if (whitespace >= preferredStart) end = whitespace + 1;
+      }
+    }
+    if (end <= cursor) end = Math.min(text.length, cursor + limit);
+    chunks.push(text.slice(cursor, end));
+    cursor = end;
+  }
+  return chunks;
+}
+
+function contactSplitHistoryMessage(item, maxChars = CONTACT_HISTORY_MAX_CHUNK_CHARS) {
+  const chunks = contactSplitText(item?.mes, maxChars);
+  return chunks.map((mes, index) => ({
+    ...item,
+    mes,
+    partIndex: index + 1,
+    partCount: chunks.length,
+  }));
+}
+
+function contactHistoryPromptContent(item, userName = '你', characterName = '当前聊天') {
+  const floor = Number.isSafeInteger(item?.floor) ? item.floor : null;
+  const part = Number.isSafeInteger(item?.partCount) && item.partCount > 1
+    ? ' · 片段 ' + item.partIndex + '/' + item.partCount
+    : '';
+  const speaker = item?.is_user
+    ? (userName || '你')
+    : (String(item?.name || '').trim() || characterName || '未知发言者');
+  return (floor === null ? '' : '【第 ' + floor + ' 楼' + part + '】\n') +
+    '【发言者：' + speaker + '】\n' + String(item?.mes ?? '');
+}
+
+function getContactHistoryPreview(context, range = 'range', floorStart = null, floorEnd = null, userName = '你', characterName = '当前聊天', limit = 80, filterConfig = contactFilterDefaults()) {
   const chat = Array.isArray(context?.chat) ? context.chat : [];
+  const compiled = contactCompileCustomRules(filterConfig?.customRulesText || '');
+  if (!compiled.ok) return { error: compiled.error };
   let selectedRows = [];
   if (range === 'range') {
     const startText = String(floorStart ?? '').trim();
@@ -71,40 +288,53 @@ function getContactHistoryPreview(context, range = 'range', floorStart = null, f
   }
 
   const entries = selectedRows.map(({ item, floor }) => {
-    const skipReason = contactHistorySkipReason(item);
-    const eligible = !skipReason;
+    const rawSkipReason = contactHistorySkipReason(item);
     const name = contactSafeSlice(String(item?.name || '').trim(), 80);
     const speaker = item?.is_user ? userName : (name || characterName || '未知发言者');
     const role = item?.is_user ? 'user' : 'assistant';
     const rawText = typeof item?.mes === 'string' ? String(item.mes) : '';
-    const messageText = eligible ? rawText.trim() : rawText;
-    const promptContent = eligible
-      ? '【第 ' + floor + ' 楼】\n【发言者：' + speaker + '】\n' + contactClipPromptText(messageText, 1200)
-      : '';
+    const filtered = rawSkipReason
+      ? { text: '', skipReason: rawSkipReason, removedBlocks: 0, customHits: [] }
+      : contactFilterMessageText(rawText, filterConfig, compiled);
+    const skipReason = rawSkipReason || filtered.skipReason;
+    const eligible = !skipReason;
+    const segments = eligible
+      ? contactSplitHistoryMessage({ floor, is_user: !!item.is_user, name, mes: filtered.text })
+      : [];
+    const promptContents = segments.map(segment => contactHistoryPromptContent(segment, userName, characterName));
+    const customHitCount = filtered.customHits.reduce((total, hit) => total + hit.hits, 0);
     return {
       floor,
       eligible,
       skipReason,
       speaker,
       role,
-      rawText: contactSafeSlice(rawText, 3000),
-      rawTruncated: rawText.length > 3000,
-      promptContent,
+      rawText,
+      filteredText: filtered.text,
+      removedBlocks: filtered.removedBlocks,
+      customHitCount,
+      promptContents,
+      partCount: segments.length,
     };
   });
   const eligibleCount = entries.filter(entry => entry.eligible).length;
+  const skippedCount = entries.length - eligibleCount;
+  const filteredCount = entries.filter(entry => entry.removedBlocks > 0 || entry.customHitCount > 0).length;
+  const removedBlockCount = entries.reduce((total, entry) => total + entry.removedBlocks, 0);
   const safeLimit = Number.isSafeInteger(Number(limit)) ? Math.max(1, Math.min(200, Number(limit))) : 80;
   return {
     total: selectedRows.length,
     eligibleCount,
-    skippedCount: selectedRows.length - eligibleCount,
+    skippedCount,
+    filteredCount,
+    removedBlockCount,
     rows: entries.slice(0, safeLimit),
     hasMore: entries.length > safeLimit,
     range,
   };
 }
 
-function renderContactHistoryPreview(context, draft, info) {
+function renderContactHistoryPreview(context, draft, info, filterConfig = contactFilterDefaults()) {
   const preview = getContactHistoryPreview(
     context,
     draft.chatRange,
@@ -112,21 +342,28 @@ function renderContactHistoryPreview(context, draft, info) {
     draft.chatFloorEnd,
     info.userName,
     info.characterName,
+    80,
+    filterConfig,
   );
   if (preview.error) {
     return '<section class="fm-contact-preview"><strong>无法生成预览</strong><p>' + escapeHtml(preview.error) + '</p></section>';
   }
   const rows = preview.rows.map(entry => {
     const status = entry.eligible ? '将发送给 AI' : '跳过 · ' + entry.skipReason;
-    const body = entry.eligible
-      ? '<small>AI 实际收到 · ' + entry.role + '</small><pre>' + escapeHtml(entry.promptContent) + '</pre>'
-      : '<small>原始正文 · 已过滤' + (entry.rawTruncated ? '（预览截断）' : '') + '</small><pre>' + escapeHtml(entry.rawText || '（空内容）') + '</pre>';
-    return '<article class="fm-contact-preview-item ' + (entry.eligible ? 'is-included' : 'is-skipped') + '"><header><strong>第 ' + entry.floor + ' 楼 · ' + escapeHtml(entry.speaker) + '</strong><span>' + escapeHtml(status) + '</span></header>' + body + '</article>';
+    const rawBody = '<small>原始正文（完整）</small><pre>' + escapeHtml(entry.rawText || '（空内容）') + '</pre>';
+    const filterNote = entry.removedBlocks || entry.customHitCount
+      ? '<small>过滤命中 · 内置草稿块 ' + entry.removedBlocks + ' 处 · 自定义规则 ' + entry.customHitCount + ' 次</small>'
+      : '';
+    const filteredBody = entry.eligible
+      ? '<small>过滤后 · AI 实际收到 · ' + entry.role + (entry.partCount > 1 ? ' · 拆分为 ' + entry.partCount + ' 个连续片段' : '') + '</small>' +
+        entry.promptContents.map(content => '<pre>' + escapeHtml(content) + '</pre>').join('')
+      : '<small>过滤结果 · 已跳过</small><pre>' + escapeHtml(entry.filteredText || entry.skipReason || '（无剩余正文）') + '</pre>';
+    return '<article class="fm-contact-preview-item ' + (entry.eligible ? 'is-included' : 'is-skipped') + '"><header><strong>第 ' + entry.floor + ' 楼 · ' + escapeHtml(entry.speaker) + '</strong><span>' + escapeHtml(status) + '</span></header>' + rawBody + filterNote + filteredBody + '</article>';
   }).join('');
   const more = preview.hasMore
     ? '<p class="fm-contact-preview-more">当前只显示前 ' + preview.rows.length + ' 条；实际提取仍会按所选范围处理全部消息。</p>'
     : '';
-  return '<section class="fm-contact-preview"><div class="fm-contact-preview-heading"><strong>实际提取内容预览</strong><small>原始记录 ' + preview.total + ' 条 · 可发送 ' + preview.eligibleCount + ' 条 · 跳过 ' + preview.skippedCount + ' 条</small></div>' +
+  return '<section class="fm-contact-preview"><div class="fm-contact-preview-heading"><strong>实际提取内容预览</strong><small>原始记录 ' + preview.total + ' 条 · 可发送 ' + preview.eligibleCount + ' 条 · 跳过 ' + preview.skippedCount + ' 条 · 过滤命中 ' + preview.filteredCount + ' 条</small></div>' +
     '<div class="fm-contact-preview-list">' + (rows || '<p>所选范围内没有原始消息。</p>') + '</div>' + more + '</section>';
 }
 
@@ -151,14 +388,45 @@ function readContactSourceDraftFromRoot(overrides = {}) {
 }
 
 function openContactHistoryPreview() {
+  const filterConfig = readContactFilterDraftFromRoot();
+  const compiled = contactCompileCustomRules(filterConfig.customRulesText);
+  if (!compiled.ok) { state.contactsFilterDraft = filterConfig; state.contactsFilterStatus = compiled.error; renderContacts(); return; }
+  state.contactsFilterDraft = filterConfig;
   state.contactsSourceDraft = readContactSourceDraftFromRoot({ chatPreviewOpen: true });
   state.contactsError = '';
   renderContacts();
 }
 
 function closeContactHistoryPreview() {
+  state.contactsFilterDraft = readContactFilterDraftFromRoot();
   state.contactsSourceDraft = readContactSourceDraftFromRoot({ chatPreviewOpen: false });
   renderContacts();
+}
+
+function readContactFilterDraftFromRoot() {
+  const root = state.root;
+  const previous = state.contactsFilterDraft || loadContactFilterConfig();
+  const enabled = root?.querySelector('[data-fm-contact-filter-enabled]');
+  const rules = root?.querySelector('[data-fm-contact-filter-rules]');
+  return contactNormalizeFilterConfig({
+    builtInEnabled: enabled ? !!enabled.checked : previous.builtInEnabled,
+    customRulesText: rules ? String(rules.value ?? '') : previous.customRulesText,
+  });
+}
+
+function saveContactFilterDraft() {
+  const next = readContactFilterDraftFromRoot();
+  const result = saveContactFilterConfig(next);
+  if (!result.ok) {
+    state.contactsFilterStatus = result.error;
+    renderContacts();
+    return false;
+  }
+  state.contactsFilterDraft = result.config;
+  state.contactsFilterStatus = '过滤规则已保存；之后所有联系人提取都会使用。';
+  state.contactsError = '';
+  renderContacts();
+  return true;
 }
 
 function getContactsRecord(context = getTavernContext()) {
@@ -217,13 +485,28 @@ function contactHistoryBatches(messages, range = 'recent', floorStart = null, fl
     const start = Number(floorStart), end = Number(floorEnd);
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start) return [];
     selected = items.filter(item => Number.isSafeInteger(item?.floor) && item.floor >= start && item.floor <= end);
-  } else if (range !== 'full') {
+  } else if (range === 'recent') {
     selected = items.slice(-30);
   }
   if (!selected.length) return [];
-  if (range === 'recent') return [selected];
+
+  const segments = selected.flatMap(item => contactSplitHistoryMessage(item));
+  if (!segments.length) return [];
+  const maxItems = range === 'recent' ? 30 : CONTACT_HISTORY_MAX_BATCH_MESSAGES;
   const batches = [];
-  for (let index = 0; index < selected.length; index += 24) batches.push(selected.slice(index, index + 24));
+  let current = [];
+  let currentChars = 0;
+  for (const segment of segments) {
+    const size = String(segment.mes || '').length + 120;
+    if (current.length && (current.length >= maxItems || currentChars + size > CONTACT_HISTORY_MAX_BATCH_CHARS)) {
+      batches.push(current);
+      current = [];
+      currentChars = 0;
+    }
+    current.push(segment);
+    currentChars += size;
+  }
+  if (current.length) batches.push(current);
   return batches;
 }
 
@@ -301,6 +584,9 @@ function renderContacts() {
   }
   if (state.contactsPage === 'sources') {
     const draft = state.contactsSourceDraft || contactSourceDefaults();
+    const filterDraft = state.contactsFilterDraft || loadContactFilterConfig();
+    state.contactsFilterDraft = filterDraft;
+    const filterStatus = state.contactsFilterStatus ? '<small class="fm-contact-filter-status" data-fm-contact-filter-status>' + escapeHtml(state.contactsFilterStatus) + '</small>' : '<small class="fm-contact-filter-status" data-fm-contact-filter-status></small>';
     const chatCount = getContactHistoryMessages(info.context).length;
     const chatFloorCount = Array.isArray(info.context.chat) ? info.context.chat.length : 0;
     const chatMaxFloor = chatFloorCount - 1;
@@ -315,9 +601,14 @@ function renderContacts() {
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="chatHistory"' + checked('chatHistory') + disabled(!chatCount) + '><span class="fm-contact-source-copy"><strong>当前聊天记录</strong><small>从模拟器实际生成的剧情中识别人物。当前有 ' + chatCount + ' 条可用消息。</small></span></label>' +
         '<div class="fm-contact-source-range"><label>聊天记录范围<select data-fm-contact-chat-range' + disabled(!chatCount) + '><option value="recent"' + (draft.chatRange === 'recent' || !['full','range'].includes(draft.chatRange) ? ' selected' : '') + '>最近 30 条消息</option><option value="full"' + (draft.chatRange === 'full' ? ' selected' : '') + '>完整聊天记录（' + chatCount + ' 条）</option><option value="range"' + (draft.chatRange === 'range' ? ' selected' : '') + '>指定楼层范围</option></select></label>' +
         '<div class="fm-contact-source-floor-fields" data-fm-contact-floor-fields' + (draft.chatRange === 'range' ? '' : ' hidden') + '><label>起始楼层<input type="number" inputmode="numeric" min="0" max="' + chatMaxFloor + '" step="1" data-fm-contact-floor-start value="' + escapeHtml(draft.chatFloorStart ?? '') + '"></label><label>结束楼层<input type="number" inputmode="numeric" min="0" max="' + chatMaxFloor + '" step="1" data-fm-contact-floor-end value="' + escapeHtml(draft.chatFloorEnd ?? '') + '"></label></div>' +
-        '<small>楼层编号与酒馆一致，从 0 开始；起止楼层均包含。系统、隐藏、已删除和空白消息会跳过。指定范围只发送范围内有效消息，超过 24 条自动分段扫描。勾选世界书时，仍会在本地按完整聊天匹配触发词。</small>' +
+        '<small>楼层编号与酒馆一致，从 0 开始；起止楼层均包含。系统、隐藏、已删除和空白消息会跳过。长消息会自动拆成连续片段完整处理，不再按单条消息硬截断；按总长度分批扫描。勾选世界书时，仍会在本地按完整聊天匹配触发词。</small>' +
+        '<details class="fm-contact-filter-settings"' + (state.contactsFilterStatus ? ' open' : '') + '><summary>提取过滤规则 · 自动移除 AI 草稿</summary>' +
+          '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-filter-enabled' + (filterDraft.builtInEnabled ? ' checked' : '') + '><span class="fm-contact-source-copy"><strong>启用内置草稿过滤</strong><small>自动删除 &lt;draft&gt;…&lt;/draft&gt; 和 &lt;!-- draft:… --&gt; 区块，支持跨行、多段及大小写变化。开始标记未闭合时会跳过整条消息，避免误发草稿。</small></span></label>' +
+          '<label class="fm-contact-filter-rules"><strong>自定义正则（可选）</strong><small>每行一条，格式为 /正则表达式/gi；匹配内容会被删除，自动按全局匹配处理。以 # 开头的行可写注释，最多 20 条。</small><textarea data-fm-contact-filter-rules rows="4" spellcheck="false" placeholder="/\\[private\\][\\s\\S]*?\\[\\/private\\]/gi">' + escapeHtml(filterDraft.customRulesText) + '</textarea></label>' +
+          '<div class="fm-contact-filter-actions"><button type="button" data-fm-action="contact-filter-save">保存过滤规则</button>' + filterStatus + '</div>' +
+        '</details>' +
         '<div class="fm-contact-preview-actions"><button type="button" data-fm-action="contact-preview-open"' + disabled(!draft.chatHistory) + '>' + (draft.chatPreviewOpen ? '刷新提取预览' : '查看实际提取内容') + '</button>' + (draft.chatPreviewOpen ? '<button type="button" data-fm-action="contact-preview-close">收起预览</button>' : '') + '</div>' +
-        (draft.chatPreviewOpen ? renderContactHistoryPreview(info.context, draft, info) : '') + '</div>' +
+        (draft.chatPreviewOpen ? renderContactHistoryPreview(info.context, draft, info, filterDraft) : '') + '</div>' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="triggeredWorldInfo"' + checked('triggeredWorldInfo') + disabled(!worldInfoAvailable) + '><span class="fm-contact-source-copy"><strong>当前触发的世界书</strong><small>本地使用当前完整聊天匹配触发词；只发送命中条目，不发送聊天原文或未触发的全局世界书。</small></span></label>' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="memorySummary"' + checked('memorySummary') + disabled(!memoryText) + '><span class="fm-contact-source-copy"><strong>当前聊天的记忆摘要</strong><small>' + (memoryText ? '检测到已有摘要，约 ' + memoryText.length + ' 字；只读取这一份摘要。' : '当前没有可读取的记忆摘要。') + '</small></span></label>' +
         '<label class="fm-contact-source-option"><input type="checkbox" data-fm-contact-source="manualNotes"' + checked('manualNotes') + '><span class="fm-contact-source-copy"><strong>手动补充资料</strong><small>你自行提供的人物线索，只在勾选后发送，最多 3000 字。</small></span></label>' +
@@ -327,7 +618,9 @@ function renderContacts() {
       '<div class="fm-contact-actions"><button type="button" class="fm-contact-primary" data-fm-action="contact-extract-start">开始提取</button><button type="button" data-fm-action="contact-back">取消</button></div>' + status + '</div>';
     return;
   }
-  if (state.contactsPage === 'extracting') {
+  
+
+if (state.contactsPage === 'extracting') {
     detail.innerHTML = '<div class="fm-contact-page"><header class="fm-contact-heading"><h1>正在提取人物</h1><small>只处理本次选择的资料来源，不读取其他上下文。</small></header><div class="fm-contact-extraction-progress"><strong>' + escapeHtml(state.contactsExtractionProgress || '正在准备…') + '</strong><small>较长的聊天范围会分段扫描，结束后会合并重复人物。</small></div>' + status + '</div>';
     return;
   }
@@ -397,22 +690,46 @@ async function extractContactCandidates() {
   if (draft.chatHistory && !availableMessages.length) { state.contactsError = '当前聊天没有可扫描的有效消息。'; renderContacts(); return; }
   const worldInfoMessages = draft.triggeredWorldInfo ? currentChatMessages : [];
   if (draft.triggeredWorldInfo && !worldInfoMessages.length) { state.contactsError = '当前聊天没有可用于匹配世界书触发词的消息。'; renderContacts(); return; }
+  const filterConfig = readContactFilterDraftFromRoot();
+  const compiledFilters = contactCompileCustomRules(filterConfig.customRulesText);
+  if (!compiledFilters.ok) {
+    state.contactsFilterDraft = filterConfig;
+    state.contactsFilterStatus = compiledFilters.error;
+    state.contactsError = '请先修正过滤规则。';
+    renderContacts();
+    return;
+  }
+  state.contactsFilterDraft = filterConfig;
+  const selectedHistoryMessages = draft.chatHistory
+    ? contactSelectHistoryMessages(availableMessages, chatRange, draft.chatFloorStart, draft.chatFloorEnd)
+    : [];
+  const filteredHistory = draft.chatHistory
+    ? contactFilterHistoryMessages(selectedHistoryMessages, filterConfig, compiledFilters)
+    : { messages: [], skipped: [] };
+  if (filteredHistory.error) {
+    state.contactsError = '过滤规则无效：' + filteredHistory.error;
+    renderContacts();
+    return;
+  }
+  const filteredMessages = filteredHistory.messages;
   const batches = draft.chatHistory
-    ? contactHistoryBatches(availableMessages, chatRange, draft.chatFloorStart, draft.chatFloorEnd)
+    ? contactHistoryBatches(filteredMessages, chatRange, draft.chatFloorStart, draft.chatFloorEnd)
     : [[]];
   if (!batches.length) {
     if (chatRange === 'range') {
       const start = Number(draft.chatFloorStart), end = Number(draft.chatFloorEnd);
       const rawRangeMessages = Array.isArray(info.context.chat) ? info.context.chat.slice(start, end + 1) : [];
-      const validRangeCount = availableMessages.filter(item => item.floor >= start && item.floor <= end).length;
-      state.contactsError = '酒馆第 ' + start + '–' + end + ' 楼范围内没有可扫描的有效消息（原始范围 ' + rawRangeMessages.length + ' 条，可扫描 ' + validRangeCount + ' 条）。楼层按酒馆原始聊天数组索引从 0 开始；系统、隐藏、已删除和空白消息会跳过。';
+      const rawValidCount = selectedHistoryMessages.length;
+      const filteredRangeCount = filteredMessages.length;
+      state.contactsError = '酒馆第 ' + start + '–' + end + ' 楼范围内没有可发送的有效消息（原始范围 ' + rawRangeMessages.length + ' 条，基础过滤后 ' + rawValidCount + ' 条，草稿过滤后 ' + filteredRangeCount + ' 条）。系统、隐藏、删除、空白及过滤后无正文的消息会跳过。';
     } else {
-      state.contactsError = '所选聊天范围内没有可扫描的消息。';
+      state.contactsError = '所选聊天范围内的消息经草稿过滤后没有可发送内容。';
     }
     renderContacts();
     return;
   }
-  const selectedMessageCount = batches.reduce((total, batch) => total + batch.length, 0);
+  const selectedChunkCount = batches.reduce((total, batch) => total + batch.length, 0);
+  const selectedFloorCount = new Set(batches.flat().map(item => item.floor)).size;
 
   const epoch = state.generationEpoch;
   state.contactsExtracting = true;
@@ -420,13 +737,14 @@ async function extractContactCandidates() {
   state.contactsCandidates = [];
   state.contactsError = '';
   state.contactsExtractionProgress = batches.length > 1
-    ? '准备扫描' + (chatRange === 'range' ? '第 ' + draft.chatFloorStart + '–' + draft.chatFloorEnd + ' 楼范围内 ' : ' ') + selectedMessageCount + ' 条消息，共 ' + batches.length + ' 段…'
+    ? '准备扫描' + (chatRange === 'range' ? '第 ' + draft.chatFloorStart + '–' + draft.chatFloorEnd + ' 楼范围内 ' : ' ') + selectedFloorCount + ' 条消息，拆为 ' + selectedChunkCount + ' 个片段，共 ' + batches.length + ' 段…'
     : '正在准备所选资料…';
   renderContacts();
 
   const task = [
     '你是人物提取器，不是角色扮演者。角色卡名称可能只是剧情或模拟器名称；提取故事中可独立通讯的真实人物，而非标题、旁白或抽象组织。',
     '只使用本次请求明确提供的资料来源和聊天片段。没有提供的来源一律视为未知；不得假装读取过完整主提示词、预设、未勾选的世界书或其他上下文。',
+    '同一酒馆楼层可能因长度拆分为多个连续片段；必须结合片段中的完整证据，不得把片段边界当作剧情边界。',
     draft.chatHistory && chatRange === 'range' ? '本次聊天证据仅来自酒馆原始楼层第 ' + draft.chatFloorStart + ' 楼至第 ' + draft.chatFloorEnd + ' 楼（0-based，包含起止楼层）；不得引用或推测范围之外的剧情。' : '',
     batches.length > 1 ? '分段扫描时最多保留24位有明确证据、适合独立通讯的人物；排除已死亡、仅背景提及、无法正常通讯或纯组织/旁白。' : '本次最多列出12位有明确证据、适合独立通讯的人物；排除已死亡、仅背景提及、无法正常通讯或纯组织/旁白。',
     '不得凭空补充年龄、关系进展、通讯渠道或人物知识。',
@@ -441,7 +759,7 @@ async function extractContactCandidates() {
     for (let index = 0; index < batches.length; index++) {
       if (epoch !== state.generationEpoch || state.destroyed || state.currentApp !== 'contacts') return;
       state.contactsExtractionProgress = batches.length > 1
-        ? '正在扫描第 ' + (index + 1) + ' / ' + batches.length + ' 段（每段最多 24 条消息）…'
+        ? '正在扫描第 ' + (index + 1) + ' / ' + batches.length + ' 段（每段按总长度控制，单条长消息自动拆段）…'
         : '正在分析所选资料…';
       renderContacts();
       const firstBatch = index === 0;
