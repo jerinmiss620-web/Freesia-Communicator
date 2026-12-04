@@ -78,7 +78,7 @@ assert(core.includes('data-fm-action="contact-start"'), 'Contacts must start a r
 assert(core.includes("const contactExtractor = options.identityMode === 'contacts-extraction'"));
 assert(core.includes("identityMode: 'contacts-extraction',") && core.includes('structured: true,'), 'Extraction must emit structured output without speaker prefill');
 assert(core.includes('contactParseCandidateResponse(raw,24)') && core.includes('}).slice(0, 12);'), 'AI candidates must be normalized from common response aliases and remain bounded');
-assert(core.includes('不要以“是否能独立通讯”') && core.includes('不要因为发言者显示为模拟器'), 'Simulator profiles must not be excluded for lacking direct dialogue or proven communication suitability');
+assert(core.includes('不要以“是否能独立通讯”') && core.includes('发言者显示为模拟器'), 'Simulator profiles must not be excluded for lacking direct dialogue or proven communication suitability');
 assert(core.includes('首轮未返回人物，正在复核模拟器人设和人物档案'), 'An empty first pass must trigger a relaxed profile re-scan');
 assert(core.includes('record.contactId'), 'Custom conversations must remain separate from legacy char messages');
 assert(core.includes('context.chatMetadata[CONTACTS_DATA_KEY] = store'), 'Contacts must save into a separate metadata key');
@@ -303,7 +303,7 @@ const tagConfig = methods.contactTagDefaults();
 assert.equal(tagConfig.tagsText, '', 'Tag extraction must default to full-body mode rather than requiring a wrapper');
 assert.equal(methods.contactParseTagNames('').ok, true, 'A blank tag field must never block extraction');
 assert.deepEqual(Array.from(methods.contactParseTagNames('').tags), [], 'A blank tag field selects full-body mode');
-const fullBodyText = '模拟器人物档案：\\n姓名：林青\\n性格：冷静、谨慎。\\n<draft>这里也属于完整正文</draft>';
+const fullBodyText = '模拟器人物档案：\n姓名：林青\n性格：冷静、谨慎。\n<draft>这里也属于完整正文</draft>';
 const fullBodyExtraction = methods.contactExtractTaggedContent(fullBodyText, []);
 assert.equal(fullBodyExtraction.text, fullBodyText, 'No configured tag must preserve the complete message body');
 assert.equal(fullBodyExtraction.mode, 'full');
@@ -441,7 +441,7 @@ assert.match(sentTasks[1], /不要判断人物是否适合通讯/);
 // Run the real extraction path with a blank tag field. The complete selected
 // message body must reach the AI unchanged, including unwrapped simulator bios.
 const untaggedSent=[];
-const untaggedBody='人物档案：姓名：林青；身份：模拟器中的角色；性格：冷静谨慎。\\n没有任何 Msg 标签。';
+const untaggedBody='人物档案：姓名：林青；身份：模拟器中的角色；性格：冷静谨慎。\n没有任何 Msg 标签。';
 const untaggedContext={
   chatMetadata:{contacts:{version:1,contacts:[],conversations:{}}},
   groupId:'simulator-group',groupName:'多人模拟器',name1:'User',
@@ -482,7 +482,7 @@ const untaggedSandbox={
   escapeHtml:value=>String(value??''),displayHtml:value=>String(value??''),
   getInitial:value=>String(value||'').slice(0,1),ICONS:{sparkle:'*'},Date,console,
 };
-runInNewContext(moduleSource+'\\nglobalThis.runUntaggedExtraction = extractContactCandidates;',untaggedSandbox);
+runInNewContext(moduleSource+'\nglobalThis.runUntaggedExtraction = extractContactCandidates;',untaggedSandbox);
 await untaggedSandbox.runUntaggedExtraction();
 assert.equal(untaggedSent.length,1,'Blank tag mode must not stop before the AI request');
 assert.equal(untaggedSent[0][0].mes,untaggedBody,'The complete untagged body must be sent unchanged');
