@@ -61,7 +61,7 @@ assert(core.includes('const rawChat = contactExtractor\n      ? (includeChatHist
 assert(core.includes("state.contactsPage = 'extracting'") && core.includes('正在扫描第 '), 'Long scans must expose progress');
 assert(core.includes('contactSafeSlice(text, maxLength)'), 'Prompt clipping must preserve Unicode code points');
 assert(core.includes('message.content = contactNormalizeUnicode(message.content);'), 'Every outgoing prompt message must be normalized to well-formed Unicode');
-assert(core.includes('原始范围 ') && core.includes('系统、隐藏、已删除和空白消息会被跳过'), 'Empty floor ranges must explain the raw floor mapping and exclusion rules');
+assert(core.includes('原始范围 ') && core.includes('系统、隐藏、已删除和空白消息会跳过'), 'Empty floor ranges must explain the raw floor mapping and exclusion rules');
 const moduleBlock = moduleSource.slice(moduleSource.indexOf('function getContactsRecord(')).trim();
 assert(moduleBlock.length > 0 && core.includes(moduleBlock), 'Standalone contacts source must match the implementation bundled into Core');
 assert(core.includes('data-fm-action="contact-adopt"'), 'AI candidates must require manual confirmation');
