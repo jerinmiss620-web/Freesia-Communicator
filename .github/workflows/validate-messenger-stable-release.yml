@@ -254,7 +254,8 @@ jobs:
           assert.equal(testRelease.sha256, testManifest.release.sha256);
           assert.equal(testRelease.size_bytes, testManifest.release.size_bytes);
           assert.equal(testManifest.release.source_url, repo + testManifest.release.source_commit + '/' + testCorePath);
-          assert.equal(testManifest.release.sha256, sha(testCore));
+          const testCoreSha = sha(testCore);
+          assert.equal(testManifest.release.sha256, testCoreSha, 'Test Core SHA-256 mismatch: manifest=' + testManifest.release.sha256 + ', source=' + testCoreSha);
           assert.equal(testManifest.release.size_bytes, bytes(testCore));
           assert.ok(testCore.includes("version: '" + testManifest.latest_version + "'"));
           assert.ok(testCore.includes('通讯侠 v' + testManifest.latest_version + ' 已启动'));
