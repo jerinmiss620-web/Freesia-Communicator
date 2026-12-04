@@ -93,7 +93,7 @@ assert(core.includes('class="fm-message-scroll-bottom'), 'Return-to-bottom butto
 
 const storage = { chatMetadata: {}, saveMetadata: async () => {} };
 const sandbox = { CONTACTS_DATA_KEY: 'contacts', CHAT_DATA_KEY: 'legacy', state: { generationEpoch: 0, destroyed: false }, getTavernContext: () => storage, Date, console };
-runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,contactNormalizeUnicode,contactSafeSlice,contactClipPromptText,contactFilterDefaults,contactCompileCustomRules,contactFilterMessageText,contactFilterHistoryMessages,contactSplitText,contactSplitHistoryMessage,contactHistoryPromptContent,contactHistorySkipReason,getContactHistoryPreview,mergeContactCandidateLists,contactPromptFindings,getContactsContext,extractContactCandidates};', sandbox);
+runInNewContext(moduleSource + '\nglobalThis.exportsForTest = {getContactsRecord,contactCompact,contactConversation,saveContactsRecord,contactSourceDefaults,getContactHistoryMessages,contactHistoryBatches,contactNormalizeUnicode,contactSafeSlice,contactClipPromptText,contactFilterDefaults,contactCompileCustomRules,contactFilterMessageText,contactFilterHistoryMessages,contactSelectHistoryMessages,contactSplitText,contactSplitHistoryMessage,contactHistoryPromptContent,contactHistorySkipReason,getContactHistoryPreview,mergeContactCandidateLists,contactPromptFindings,getContactsContext,extractContactCandidates};', sandbox);
 const methods = sandbox.exportsForTest;
 
 const astral = String.fromCodePoint(0x1F642);
@@ -249,6 +249,10 @@ assert.equal(history.length, 2, 'Only visible non-system chat messages may be sc
 assert.equal(history[0].name, 'Simulator');
 assert.deepEqual(Array.from(history, item => item.floor), [0, 1], 'Original zero-based floor numbers must survive filtering hidden, deleted and system messages');
 const manyMessages = Array.from({ length: 50 }, (_, index) => ({ floor: index, mes: String(index) }));
+const recentSelection = methods.contactSelectHistoryMessages(manyMessages, 'recent');
+assert.equal(recentSelection.length, 30, 'Recent selection must be made before applying text filters');
+assert.equal(recentSelection[0].floor, 20, 'Recent selection must match the preview source window');
+assert.equal(recentSelection[29].floor, 49);
 const fullBatches = methods.contactHistoryBatches(manyMessages, 'full');
 assert.deepEqual(Array.from(fullBatches, batch => batch.length), [24,24,2], 'Full history must use bounded 24-message batches');
 const recentBatches = methods.contactHistoryBatches(manyMessages, 'recent');
