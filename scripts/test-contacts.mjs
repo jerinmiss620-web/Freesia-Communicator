@@ -27,7 +27,7 @@ assert(core.includes('CONTACT_HISTORY_MAX_BATCH_CHARS') && core.includes('CONTAC
 assert(!core.includes('contactClipPromptText(item.mes, 1200)'), 'Contact chat messages must not be hard-clipped to 1200 characters');
 assert(core.includes('data-fm-contact-tags') && core.includes('data-fm-action="contact-tags-save"'), 'The source page must expose saved include-tag settings');
 assert(!core.includes('data-fm-contact-filter') && !core.includes('自定义正则'), 'The old deletion-filter UI must be removed');
-assert(core.includes("data-fm-action=\"contact-preview-open\"' + disabled(!chatCount)"), 'Preview must be enabled whenever chat history exists, even if the source checkbox is unchecked');
+assert(core.includes("data-fm-action=\"contact-preview-open\"' + disabled(!chatFloorCount)"), 'Preview must be enabled whenever chat history exists, even if the source checkbox is unchecked');
 assert(core.includes('.fm-app-view:has(.fm-contact-page)') && core.includes('.fm-contact-page {display:flex;flex:1 1 auto;'), 'Contacts pages must use the full available width and one main scroll area');
 assert(core.includes('data-fm-action=\"contact-preview-open\"'), 'The Core must expose the extraction preview action');
 assert(core.includes('const info = getContactsContext();'), 'Contacts rendering and extraction must use the contacts-specific context');
