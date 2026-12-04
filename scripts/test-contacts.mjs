@@ -40,7 +40,7 @@ assert(core.includes('data-fm-contact-floor-start') && core.includes('data-fm-co
 assert(core.includes('contactHistoryBatches(availableMessages, chatRange, draft.chatFloorStart, draft.chatFloorEnd)'), 'Extraction must batch only messages selected by the requested floor range');
 assert(core.includes("target.matches?.('[data-fm-contact-chat-range]')"), 'Changing the range selector must reveal or hide the floor inputs');
 assert(core.includes("'【第 ' + item.floor + ' 楼】\\n'"), 'Chat history prompts must retain original floor numbers');
-assert(core.includes('本次聊天证据仅来自第 '), 'The extraction prompt must explicitly constrain conclusions to the selected floors');
+assert(core.includes('本次聊天证据仅来自酒馆原始楼层第 ') && core.includes('0-based，包含起止楼层'), 'The extraction prompt must explicitly constrain conclusions to the selected zero-based floors');
 assert(core.includes("const includeStoryContext = contactExtractor ? false : options.includeStoryContext !== false;"), 'Contact extraction must not inherit the default full story context');
 assert(core.includes('const includeCharacterCard = contactExtractor ? !!contactSources.characterCard : includeStoryContext;'), 'Role-card fields must be opt-in');
 assert(core.includes('const includeChatHistory = contactExtractor ? !!contactSources.chatHistory : includeStoryContext;'), 'Chat history must be opt-in');
