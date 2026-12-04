@@ -113,7 +113,7 @@ assert.equal(methods.contactHistoryBatches(sparseHistory, 'range', 0, 0).length,
 const clipStart = core.indexOf('  function clipPromptText(');
 const clipEnd = core.indexOf('\n  }', clipStart) + 4;
 assert(clipStart >= 0 && clipEnd > clipStart, 'Prompt clipping helper must be locatable for direct regression testing');
-const clipSandbox = { contactNormalizeUnicode: methods.contactNormalizeUnicode, contactSafeSlice: methods.contactSafeSlice };
+const clipSandbox = { contactNormalizeUnicode: methods.contactNormalizeUnicode, contactSafeSlice: methods.contactSafeSlice, contactClipPromptText: methods.contactClipPromptText };
 runInNewContext(core.slice(clipStart, clipEnd) + '\nglobalThis.clipPromptText = clipPromptText;', clipSandbox);
 assert.equal(clipSandbox.clipPromptText('a'.repeat(1199) + astral + 'tail', 1200), 'a'.repeat(1199) + '\n（内容已截断）', 'Prompt clipping must back off instead of splitting an emoji');
 const groupStorage = {
