@@ -267,11 +267,11 @@ assert.equal(preview.total, 4, 'Range preview must inspect every original raw fl
 assert.equal(preview.eligibleCount, 2, 'Range preview must count only messages eligible for AI');
 assert.equal(preview.skippedCount, 2, 'Range preview must expose skipped messages');
 assert.equal(preview.rows[0].floor, 0, 'Preview floor numbering must be zero-based');
-assert.equal(preview.rows[0].promptContent, '【第 0 楼】\\n【发言者：Simulator】\\nfloor zero content', 'Preview must show the exact chat content sent to AI');
+assert.equal(preview.rows[0].promptContent, '【第 0 楼】\n【发言者：Simulator】\nfloor zero content', 'Preview must show the exact chat content sent to AI');
 assert.equal(preview.rows[1].skipReason, '隐藏消息', 'Preview must identify hidden messages');
 assert.equal(preview.rows[2].skipReason, '系统消息', 'Preview must identify system messages');
-assert.equal(preview.rows[3].promptContent, '【第 3 楼】\\n【发言者：User】\\nfloor three content', 'Preview must use the same user speaker label as the AI prompt');
-assert.equal(methods.contactClipPromptText('a'.repeat(1199) + String.fromCodePoint(0x1F642) + 'tail', 1200), 'a'.repeat(1199) + '\\n（内容已截断）', 'Preview clipping must match the Unicode-safe outgoing prompt clipping');
+assert.equal(preview.rows[3].promptContent, '【第 3 楼】\n【发言者：User】\nfloor three content', 'Preview must use the same user speaker label as the AI prompt');
+assert.equal(methods.contactClipPromptText('a'.repeat(1199) + String.fromCodePoint(0x1F642) + 'tail', 1200), 'a'.repeat(1199) + '\n（内容已截断）', 'Preview clipping must match the Unicode-safe outgoing prompt clipping');
 const mergedCandidates = methods.mergeContactCandidateLists(
   [{ name: 'Alpha', identity: '大学同学' }],
   [{ name: 'Alpha', personality: '外向' }, { name: 'Beta', identity: '同事' }],
