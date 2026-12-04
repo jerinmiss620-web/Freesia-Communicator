@@ -277,5 +277,5 @@ jobs:
           assert.ok(core.includes('updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy)'));
           assert.ok(testCore.includes('data-fm-ext-field="update-channel"'));
           assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.52'), 'TT v0.3.52 must remain adoptable');
-          console.log('Stable Bootstrap 1.0.8 / Loader 0.1.9 / Core 0.3.62 and Test v0.3.64 verified CSS-scope/channel integrity checks passed.');
+          console.log('Stable Bootstrap 1.0.8 / Loader 0.1.9 / Core 0.3.62 and Test v0.3.65 verified CSS-scope/channel integrity checks passed.');
           NODE
