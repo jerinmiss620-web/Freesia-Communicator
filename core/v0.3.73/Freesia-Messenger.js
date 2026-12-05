@@ -889,6 +889,10 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       state.apiProfileStatus = '当前酒馆不支持独立调用连接配置文件，已恢复跟随酒馆当前 API。';
       return null;
     }
+    if (!state.apiProfileId) {
+      state.apiProfileStatus = '请先选择一个酒馆连接配置文件。';
+      return null;
+    }
     const profile = catalog.profiles.find(item => String(item.id) === String(state.apiProfileId));
     if (!profile) {
       state.apiMode = 'current'; state.apiProfileId = ''; state.apiModel = '';
@@ -5299,7 +5303,7 @@ function contactMessageRows(context) {
     const memoryCanRebuild = memoryInfo.ok && memoryCount > 0;
     const memoryBusy = !memoryInfo.ok || extensionBusy() || !!state.memoryRunning;
     const apiProfileCatalog = getMessengerApiProfileCatalog();
-    if (state.apiMode === 'profile' && (!apiProfileCatalog.available || !apiProfileCatalog.profiles.some(profile => String(profile.id) === String(state.apiProfileId)))) {
+    if (state.apiMode === 'profile' && (!apiProfileCatalog.available || (state.apiProfileId && !apiProfileCatalog.profiles.some(profile => String(profile.id) === String(state.apiProfileId))))) {
       state.apiMode = 'current';
       state.apiProfileId = '';
       state.apiModel = '';
