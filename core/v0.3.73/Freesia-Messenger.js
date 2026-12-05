@@ -802,10 +802,10 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
         baseUrl: config.baseUrl, secretId: config.secretId,
       } : null);
     }
-    const current = getMessengerCurrentApiModelInfo(context);
-    if (current.kind === 'chat') {
-      const settings = context?.chatCompletionSettings || {};
-      return 'current:chat:' + String(current.source || 'unknown') + ':' + messengerApiFingerprint({
+    if (context?.mainApi === 'openai') {
+      const settings = context.chatCompletionSettings || {};
+      const source = String(settings.chat_completion_source || 'unknown');
+      return 'current:chat:' + source + ':' + messengerApiFingerprint({
         reverseProxy: settings.reverse_proxy, customUrl: settings.custom_url,
         azureBaseUrl: settings.azure_base_url, azureDeployment: settings.azure_deployment_name,
         azureVersion: settings.azure_api_version, vertexRegion: settings.vertexai_region,
@@ -814,15 +814,16 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
         workersAccount: settings.workers_ai_account_id,
       });
     }
-    if (current.kind === 'text') {
-      const settings = context?.textCompletionSettings || {};
+    if (context?.mainApi === 'textgenerationwebui') {
+      const settings = context.textCompletionSettings || {};
+      const type = String(settings.type || 'unknown');
       let server = '';
-      try { server = String(context?.getTextGenServer?.(current.source) || ''); } catch {}
-      return 'current:text:' + String(current.source || 'unknown') + ':' + messengerApiFingerprint({
-        server, customServer: settings.server_urls?.[current.source],
+      try { server = String(context?.getTextGenServer?.(type) || ''); } catch {}
+      return 'current:text:' + type + ':' + messengerApiFingerprint({
+        server, customServer: settings.server_urls?.[type],
       });
     }
-    return 'current:unknown:' + String(current.source || 'unknown');
+    return 'current:unknown:' + String(context?.mainApi || 'unknown');
   }
 
   function getMessengerControlModelOptions(element) {
