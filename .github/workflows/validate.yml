@@ -25,6 +25,8 @@ jobs:
         run: node scripts/test-chat-ui.mjs
       - name: Test contacts home, AI extraction and private chat isolation
         run: node scripts/test-contacts.mjs
+      - name: Test API model catalogs and custom API isolation
+        run: node scripts/test-api-profiles-models.mjs
       - name: Test API Connection Profiles and User Moments interactions
         run: node scripts/test-api-profiles-moments.mjs
       - name: Test manual update control and channel integrity
