@@ -31,39 +31,24 @@ function section(start, end) {
   return source.slice(i, j);
 }
 
-assert.match(source, /API_SOURCE_KEY/);
-assert.match(source, /API_MODEL_SOURCE_KEY/);
-assert.match(source, /API_CUSTOM_CONFIGS_KEY/);
-assert.match(source, /function getMessengerCurrentApiModelInfo/);
-assert.match(source, /function getMessengerControlModelOptions/);
-assert.match(source, /#custom_model_id/);
-assert.match(source, /#model_openai_select/);
-assert.match(source, /#model_google_select/);
-assert.match(source, /#azure_openai_model/);
-assert.match(source, /#generic_model_textgenerationwebui/);
-assert.match(source, /#custom_model_textgenerationwebui/);
-assert.match(source, /#model_togetherai_select/);
-assert.match(source, /#model_infermaticai_select/);
-assert.match(source, /#model_dreamgen_select/);
-assert.match(source, /#mancer_model/);
-assert.match(source, /#vllm_model/);
-assert.match(source, /#aphrodite_model/);
-assert.match(source, /#ollama_model/);
-assert.match(source, /#tabby_model/);
-assert.match(source, /#llamacpp_model/);
-assert.match(source, /#featherless_model/);
-assert.match(source, /element\\.list/);
-assert.match(source, /list\\?\\.options/);
-assert.match(source, /data-fm-api-source/);
-assert.match(source, /data-fm-api-model/);
-assert.match(source, /data-fm-api-custom-field="apiKey"/);
-assert.match(source, /type="password"/);
-assert.match(source, /已保留现有 /, 'Failed remote model discovery must retain existing options');
+for (const required of [
+  'API_SOURCE_KEY', 'API_MODEL_SOURCE_KEY', 'API_CUSTOM_CONFIGS_KEY',
+  'function getMessengerCurrentApiModelInfo', 'function getMessengerControlModelOptions',
+  '#custom_model_id', '#model_openai_select', '#model_google_select', '#azure_openai_model',
+  '#generic_model_textgenerationwebui', '#custom_model_textgenerationwebui',
+  '#model_togetherai_select', '#model_infermaticai_select', '#model_dreamgen_select',
+  '#mancer_model', '#vllm_model', '#aphrodite_model', '#ollama_model',
+  '#tabby_model', '#llamacpp_model', '#featherless_model',
+  'element.list', 'list?.options', 'data-fm-api-source', 'data-fm-api-model',
+  'data-fm-api-custom-field="apiKey"', 'type="password"', '已保留现有 ',
+]) {
+  assert(source.includes(required), 'Missing API/model feature marker: ' + required);
+}
 
 const persistence = section('function persistMessengerApiSettings()', 'function messengerApiFingerprint(value)');
-assert.match(persistence, /secretId/);
-assert.doesNotMatch(persistence, /apiKey/, 'API key text must not be persisted to localStorage');
-assert.doesNotMatch(persistence, /api_key_custom/, 'Secret Vault key material must not be copied into local settings');
+assert(persistence.includes('secretId'));
+assert(!persistence.includes('apiKey'), 'API key text must not be persisted to localStorage');
+assert(!persistence.includes('api_key_custom'), 'Secret Vault key material must not be copied into local settings');
 
 const identityCode = section('function messengerApiFingerprint(value)', 'function getMessengerControlModelOptions(element)');
 const identityState = { apiMode: 'current', apiProfileId: '', apiCustomConfigId: '' };
@@ -71,7 +56,7 @@ let identityProfile = { id: 'p1', api: 'openai:custom', 'api-url': 'https://one.
 let identityCustom = { id: 'c1', baseUrl: 'https://one.example/v1', secretId: 'custom-secret' };
 let identityContext = { mainApi: 'openai', chatCompletionSettings: { chat_completion_source: 'custom', custom_url: 'https://one.example/v1' } };
 const getSourceKey = new Script(
-  '(() => {' + identityCode + '\\nreturn getMessengerApiSourceKey;})()',
+  '(() => {' + identityCode + '\nreturn getMessengerApiSourceKey;})()',
   { filename: 'api-source-identity-test.js' },
 ).runInNewContext({
   state: identityState,
@@ -127,7 +112,7 @@ const fakeControls = {
   },
 };
 const getModelInfo = new Script(
-  '(() => {' + normalizeCode + '\\n' + modelInfoCode + '\\nreturn getMessengerCurrentApiModelInfo;})()',
+  '(() => {' + normalizeCode + '\n' + modelInfoCode + '\nreturn getMessengerCurrentApiModelInfo;})()',
   { filename: 'api-model-control-test.js' },
 ).runInNewContext({
   HOST_DOC: { querySelector: selector => fakeControls[selector] || null, getElementById: () => null },
@@ -162,7 +147,7 @@ const statusState = { apiMode: 'custom', apiProfileId: '', apiCustomConfigId: 'c
 let selectedCustom = { id: 'c1', baseUrl: 'https://custom.example/v1', secretId: 'custom-secret' };
 let selectedProfile = null;
 const getStatusRequest = new Script(
-  '(() => {' + statusCode + '\\nreturn getMessengerApiStatusRequest;})()',
+  '(() => {' + statusCode + '\nreturn getMessengerApiStatusRequest;})()',
   { filename: 'api-model-status-request-test.js' },
 ).runInNewContext({
   state: statusState,
@@ -227,7 +212,7 @@ function createSecretHarness(initialSecrets, failRotation = false) {
     throw new Error('Unexpected Secret Vault route: ' + path);
   };
   const api = new Script(
-    '(() => {' + secretCode + '\\nreturn { writeMessengerCustomApiSecret, deleteMessengerCustomApiSecret };})()',
+    '(() => {' + secretCode + '\nreturn { writeMessengerCustomApiSecret, deleteMessengerCustomApiSecret };})()',
     { filename: 'api-secret-vault-test.js' },
   ).runInNewContext({ requestMessengerApiJson });
   return { api, calls, get secrets() { return secrets; } };
@@ -246,52 +231,47 @@ const failedWrite = createSecretHarness([], true);
 await assert.rejects(failedWrite.api.writeMessengerCustomApiSecret({}, 'Rollback profile', 'custom-key'));
 assert.equal(failedWrite.secrets.length, 0, 'Failed key rotation must remove the temporary placeholder and new secret');
 
-const persistence = section('function persistMessengerApiSettings()', 'function messengerApiFingerprint(value)');
-assert.match(persistence, /secretId/);
-assert.doesNotMatch(persistence, /apiKey/, 'API key text must not be persisted to localStorage');
-assert.doesNotMatch(persistence, /api_key_custom/, 'Secret Vault key material must not be copied into local settings');
-
 const secretWrite = section('async function writeMessengerCustomApiSecret(', 'async function deleteMessengerCustomApiSecret(');
-assert.match(secretWrite, /api_key_custom/);
-assert.match(secretWrite, /\\/api\\/secrets\\/read/);
-assert.match(secretWrite, /\\/api\\/secrets\\/write/);
-assert.match(secretWrite, /\\/api\\/secrets\\/rotate/);
-assert.match(secretWrite, /placeholderId/, 'Keyless custom APIs need a dedicated empty Secret Vault entry');
-assert.match(secretWrite, /preserveId/, "The Tavern's active custom key must be restored");
-assert.match(secretWrite, /\\/api\\/secrets\\/delete/, 'Failed writes must attempt rollback');
+assert(secretWrite.includes('api_key_custom'));
+assert(secretWrite.includes('/api/secrets/read'));
+assert(secretWrite.includes('/api/secrets/write'));
+assert(secretWrite.includes('/api/secrets/rotate'));
+assert(secretWrite.includes('placeholderId'), 'Keyless custom APIs need a dedicated empty Secret Vault entry');
+assert(secretWrite.includes('preserveId'), 'The Tavern active custom key must be restored');
+assert(secretWrite.includes('/api/secrets/delete'), 'Failed writes must attempt rollback');
 
 const secretDelete = section('async function deleteMessengerCustomApiSecret(', 'function getMessengerApiStatusRequest(context)');
-assert.match(secretDelete, /active/);
-assert.match(secretDelete, /\\/api\\/secrets\\/delete/);
+assert(secretDelete.includes('active'));
+assert(secretDelete.includes('/api/secrets/delete'));
 
 const statusRequest = section('function getMessengerApiStatusRequest(context)', 'async function refreshMessengerApiModels()');
-assert.match(statusRequest, /chat-completions\\/status/);
-assert.match(statusRequest, /text-completions\\/status/);
-assert.match(statusRequest, /secret_id/);
-assert.match(statusRequest, /custom_url/);
-assert.match(statusRequest, /不能借用酒馆当前服务器地址/);
+assert(statusRequest.includes('chat-completions/status'));
+assert(statusRequest.includes('text-completions/status'));
+assert(statusRequest.includes('secret_id'));
+assert(statusRequest.includes('custom_url'));
+assert(statusRequest.includes('不能借用酒馆当前服务器地址'));
 
 const refresh = section('async function refreshMessengerApiModels()', 'async function saveMessengerCustomApiConfig()');
-assert.match(refresh, /已保留现有 /);
-assert.match(refresh, /state\\.apiModelCatalogs\\[sourceKey\\]/);
-assert.match(refresh, /config\\.models = models/);
+assert(refresh.includes('已保留现有 '));
+assert(refresh.includes('state.apiModelCatalogs[sourceKey]'));
+assert(refresh.includes('config.models = models'));
 
 const customSave = section('async function saveMessengerCustomApiConfig(', 'async function deleteMessengerCustomApiConfig(');
-assert.match(customSave, /writeMessengerCustomApiSecret/);
-assert.match(customSave, /new URL/);
-assert.match(customSave, /apiKey \\|\\| !secretId/, 'Keyless custom APIs need an explicit empty secret ID');
-assert.match(customSave, /secretId = savedSecret\\.id/);
-assert.match(customSave, /sameApiIdentity/, 'Changing endpoint or key must invalidate the custom model catalog');
-assert.match(customSave, /slice\\(0, 30\\)/, 'Custom API configurations must remain bounded');
+assert(customSave.includes('writeMessengerCustomApiSecret'));
+assert(customSave.includes('new URL'));
+assert(customSave.includes('apiKey || !secretId'), 'Keyless custom APIs need an explicit empty secret ID');
+assert(customSave.includes('secretId = savedSecret.id'));
+assert(customSave.includes('sameApiIdentity'), 'Changing endpoint or key must invalidate the custom model catalog');
+assert(customSave.includes('slice(0, 30)'), 'Custom API configurations must remain bounded');
 
 const generation = section('const selectedProfileInfo = getSelectedMessengerApiProfile(context);', "if (typeof result === 'string') result = result.trim();");
-assert.match(generation, /context\\.generateRaw\\(rawOptions\\)/, 'Default path must keep following Tavern API');
-assert.match(generation, /selectedProfileInfo\\.service\\.sendRequest/);
-assert.match(generation, /profileModelOverride \\? \\{ model: profileModelOverride \\} : \\{\\}/);
-assert.match(generation, /ChatCompletionService\\.processRequest/);
-assert.match(generation, /TextCompletionService\\.processRequest/);
-assert.match(generation, /secret_id: selectedCustomApi\\.secretId/);
-assert.match(generation, /context\\.eventTypes\\?\\.GENERATION_STOPPED/);
-assert.doesNotMatch(generation, /context\\.mainApi\\s*=(?!=)/, 'Selecting a Messenger model must not mutate Tavern API state');
+assert(generation.includes('context.generateRaw(rawOptions)'), 'Default path must keep following Tavern API');
+assert(generation.includes('selectedProfileInfo.service.sendRequest'));
+assert(generation.includes('profileModelOverride ? { model: profileModelOverride } : {}'));
+assert(generation.includes('ChatCompletionService.processRequest'));
+assert(generation.includes('TextCompletionService.processRequest'));
+assert(generation.includes('secret_id: selectedCustomApi.secretId'));
+assert(generation.includes('context.eventTypes?.GENERATION_STOPPED'));
+assert(!/context\.mainApi\s*=(?!=)/.test(generation), 'Selecting a Messenger model must not mutate Tavern API state');
 
 console.log('PASS: model catalog discovery, source isolation, Connection Profiles, custom API CRUD, Secret Vault isolation, and Messenger-only generation routing.');
