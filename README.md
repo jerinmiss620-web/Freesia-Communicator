@@ -4,6 +4,14 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 
 ## 当前正式版本：Core v0.3.70
 
+## 当前测试版本：Core v0.3.72（Test）
+
+- [v0.3.72 测试快照](core/v0.3.72/Freesia-Messenger.js) · [更新记录](core/v0.3.72/CHANGELOG.md) · [发布清单](core/v0.3.72/release.json)
+- API 配置方案：默认跟随酒馆当前 API；可选用酒馆本地支持独立调用的 Connection Profiles，不切换全局 API。
+- 动态互动：User 可以发布动态；Char 可自主评论或无视。User 在任何动态下评论后，Char 也可自主回复或无视。
+- Stable Core v0.3.70、GitHub ESM 正式入口和 Bootstrap 均不变。
+
+
 ### 两种安装方式
 
 通讯侠提供两种互相独立的安装入口，**不要同时启用两种入口**。
@@ -103,8 +111,8 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - Permanent Bootstrap 与 GitHub ESM Import 是两种独立安装方式，不应同时启用。
 - 切换安装方式时停用旧入口即可；不要为更新通讯侠清除酒馆站点数据。
 - 只使用一份 Permanent Bootstrap；不要再单独启用 Remote Loader。
-- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.71。
-- Stable v0.3.70 与 Test v0.3.71 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
+- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.72。
+- Stable v0.3.70 与 Test v0.3.72 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
 - 通道选择由 Remote Loader 0.1.9 保存到当前设备；切换前会二次确认，切换后立即检查所选通道。点击「立即检查更新」安装已校验版本。
 - 从 Test 切回较低版本 Stable 时，只有明确切换并确认后才允许降级；仍保留 SHA-256 校验与 Last Known Good / Previous 回滚保护。
 - 通道选择需要 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9；仅使用静态 ESM 引入且没有 Loader 时，选择器会显示为不可用，不会绕过安全更新链。
