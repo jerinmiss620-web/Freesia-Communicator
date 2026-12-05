@@ -39,7 +39,7 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
 }
 
 assert.equal(stable.latest_version, '0.3.70', 'Stable must point to the latest formal release');
-assert.equal(test.latest_version, '0.3.72', 'Test must point to the latest Test release');
+assert.equal(test.latest_version, '0.3.73', 'Test must point to the latest Test release');
 assert(test.latest_version.localeCompare(stable.latest_version, undefined, { numeric: true }) > 0, 'Test must remain ahead of Stable');
 assert(test.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
 assert(test.adoptable_releases.some(x => x.version === '0.3.70'), 'New Stable v0.3.70 must remain adoptable from Test');
@@ -47,7 +47,7 @@ assert(test.adoptable_releases.some(x => x.version === '0.3.62'), 'Previous Stab
 assert(test.adoptable_releases.some(x => x.version === '0.3.69'), 'Previous Test v0.3.69 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.68'), 'Previous Test v0.3.68 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.67'), 'Previous Test v0.3.67 must remain adoptable');
-assert(test.adoptable_releases.some(x => x.version === '0.3.66'), 'Previous Test v0.3.66 must remain adoptable');
+assert(test.adoptable_releases.some(x => x.version === '0.3.72'), 'Previous Test v0.3.72 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.71'), 'Previous Test v0.3.71 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.52'), 'Current TT v0.3.52 installations must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.41'), 'Legacy v0.3.41 installations must remain adoptable');
