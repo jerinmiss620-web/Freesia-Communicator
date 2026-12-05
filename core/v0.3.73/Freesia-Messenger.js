@@ -778,54 +778,121 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
     }
   }
 
-  function getMessengerApiSourceKey() {
-    if (state.apiMode === 'profile') return 'profile:' + String(state.apiProfileId || '');
-    if (state.apiMode === 'custom') return 'custom:' + String(state.apiCustomConfigId || '');
-    const current = getMessengerCurrentApiModelInfo();
-    return 'current:' + String(current.kind || 'unknown') + ':' + String(current.source || 'unknown');
+  function messengerApiFingerprint(value) {
+    const input = JSON.stringify(value ?? null);
+    let hash = 2166136261;
+    for (let index = 0; index < input.length; index++) {
+      hash ^= input.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36);
+  }
+
+  function getMessengerApiSourceKey(context = getTavernContext()) {
+    if (state.apiMode === 'profile') {
+      const catalog = getMessengerApiProfileCatalog(context);
+      const profile = catalog.profiles.find(item => String(item.id) === String(state.apiProfileId));
+      return 'profile:' + String(state.apiProfileId || '') + ':' + messengerApiFingerprint(profile ? {
+        api: profile.api, apiUrl: profile['api-url'], secretId: profile['secret-id'], proxy: profile.proxy,
+      } : null);
+    }
+    if (state.apiMode === 'custom') {
+      const config = getSelectedMessengerCustomApiConfig();
+      return 'custom:' + String(state.apiCustomConfigId || '') + ':' + messengerApiFingerprint(config ? {
+        baseUrl: config.baseUrl, secretId: config.secretId,
+      } : null);
+    }
+    const current = getMessengerCurrentApiModelInfo(context);
+    if (current.kind === 'chat') {
+      const settings = context?.chatCompletionSettings || {};
+      return 'current:chat:' + String(current.source || 'unknown') + ':' + messengerApiFingerprint({
+        reverseProxy: settings.reverse_proxy, customUrl: settings.custom_url,
+        azureBaseUrl: settings.azure_base_url, azureDeployment: settings.azure_deployment_name,
+        azureVersion: settings.azure_api_version, vertexRegion: settings.vertexai_region,
+        zaiEndpoint: settings.zai_endpoint, siliconflowEndpoint: settings.siliconflow_endpoint,
+        minimaxEndpoint: settings.minimax_endpoint, pollinationsEndpoint: settings.pollinations_endpoint,
+        workersAccount: settings.workers_ai_account_id,
+      });
+    }
+    if (current.kind === 'text') {
+      const settings = context?.textCompletionSettings || {};
+      let server = '';
+      try { server = String(context?.getTextGenServer?.(current.source) || ''); } catch {}
+      return 'current:text:' + String(current.source || 'unknown') + ':' + messengerApiFingerprint({
+        server, customServer: settings.server_urls?.[current.source],
+      });
+    }
+    return 'current:unknown:' + String(current.source || 'unknown');
+  }
+
+  function getMessengerControlModelOptions(element) {
+    if (!element) return [];
+    const options = [];
+    const isSelect = String(element.tagName || '').toUpperCase() === 'SELECT';
+    if (isSelect) {
+      for (const option of Array.from(element.options || [])) {
+        const id = String(option?.value || '').trim();
+        if (!id || option.disabled) continue;
+        options.push({ id, label: String(option.textContent || id).trim() || id });
+      }
+    } else {
+      const value = String(element.value || '').trim();
+      if (value) options.push({ id: value, label: value });
+      const list = element.list || (element.getAttribute?.('list') ? HOST_DOC.getElementById(element.getAttribute('list')) : null);
+      for (const option of Array.from(list?.options || [])) {
+        const id = String(option?.value || '').trim();
+        if (!id || option.disabled) continue;
+        options.push({ id, label: String(option.label || option.textContent || id).trim() || id });
+      }
+    }
+    return normalizeMessengerModelCatalog(options);
   }
 
   function getMessengerCurrentApiModelInfo(context = getTavernContext()) {
     if (!context) return { kind: 'unsupported', source: '', model: '', models: [] };
     const chatSelectors = {
       openai: '#model_openai_select', claude: '#model_claude_select', openrouter: '#model_openrouter_select',
-      ai21: '#model_ai21_select', mistralai: '#model_mistralai_select', cohere: '#model_cohere_select',
+      ai21: '#model_ai21_select', makersuite: '#model_google_select', vertexai: '#model_vertexai_select',
+      mistralai: '#model_mistralai_select', custom: '#custom_model_id', cohere: '#model_cohere_select',
       perplexity: '#model_perplexity_select', groq: '#model_groq_select', chutes: '#model_chutes_select',
       siliconflow: '#model_siliconflow_select', minimax: '#model_minimax_select', electronhub: '#model_electronhub_select',
       nanogpt: '#model_nanogpt_select', deepseek: '#model_deepseek_select', aimlapi: '#model_aimlapi_select',
       xai: '#model_xai_select', pollinations: '#model_pollinations_select', moonshot: '#model_moonshot_select',
-      fireworks: '#model_fireworks_select', cometapi: '#model_cometapi_select', makersuite: '#model_google_select',
-      vertexai: '#model_vertexai_select', zai: '#model_zai_select', workers_ai: '#model_workers_ai_select',
-      custom: '#model_custom_select, .model_custom_select', azure_openai: '#model_azure_openai_select, #azure_openai_model',
+      fireworks: '#model_fireworks_select', cometapi: '#model_cometapi_select', zai: '#model_zai_select',
+      workers_ai: '#model_workers_ai_select', azure_openai: '#azure_openai_model',
     };
     const textSelectors = {
-      ooba: '#ooba_model, #model_ooba_select', vllm: '#vllm_model, #model_vllm_select',
-      aphrodite: '#aphrodite_model, #model_aphrodite_select', tabby: '#tabby_model',
-      koboldcpp: '#koboldcpp_model', llamacpp: '#llamacpp_model', togetherai: '#model_togetherai_select',
-      ollama: '#ollama_model', infermaticai: '#model_infermaticai_select', dreamgen: '#model_dreamgen_select',
-      openrouter: '#openrouter_model', mancer: '#mancer_model', featherless: '#featherless_model',
-      huggingface: '#huggingface_model', generic: '#generic_model_select',
+      generic: '#generic_model_textgenerationwebui', ooba: '#custom_model_textgenerationwebui',
+      togetherai: '#model_togetherai_select', openrouter: '#openrouter_model',
+      infermaticai: '#model_infermaticai_select', dreamgen: '#model_dreamgen_select',
+      mancer: '#mancer_model', vllm: '#vllm_model', aphrodite: '#aphrodite_model',
+      ollama: '#ollama_model', tabby: '#tabby_model', llamacpp: '#llamacpp_model',
+      featherless: '#featherless_model',
+    };
+    const textModelSettings = {
+      generic: 'generic_model', ooba: 'custom_model', mancer: 'mancer_model',
+      togetherai: 'togetherai_model', infermaticai: 'infermaticai_model',
+      dreamgen: 'dreamgen_model', openrouter: 'openrouter_model', vllm: 'vllm_model',
+      aphrodite: 'aphrodite_model', ollama: 'ollama_model', tabby: 'tabby_model',
+      llamacpp: 'llamacpp_model', featherless: 'featherless_model',
     };
     const mainApi = String(context.mainApi || '');
     if (mainApi === 'openai') {
       const settings = context.chatCompletionSettings || {};
       const source = String(settings.chat_completion_source || '');
       const element = chatSelectors[source] ? HOST_DOC.querySelector(chatSelectors[source]) : null;
-      const models = element ? Array.from(element.options || [])
-        .filter(option => option && String(option.value || '').trim() && !option.disabled)
-        .map(option => ({ id: String(option.value).trim(), label: String(option.textContent || option.value).trim() })) : [];
-      const model = typeof context.getChatCompletionModel === 'function' ? String(context.getChatCompletionModel(settings) || '') : '';
-      return { kind: 'chat', source, model, models: normalizeMessengerModelCatalog(models) };
+      const model = typeof context.getChatCompletionModel === 'function'
+        ? String(context.getChatCompletionModel(settings) || '')
+        : String(settings.custom_model || settings.openai_model || '');
+      return { kind: 'chat', source, model, models: getMessengerControlModelOptions(element) };
     }
     if (mainApi === 'textgenerationwebui') {
       const settings = context.textCompletionSettings || {};
       const type = String(settings.type || '');
       const element = textSelectors[type] ? HOST_DOC.querySelector(textSelectors[type]) : null;
-      const models = element ? Array.from(element.options || [])
-        .filter(option => option && String(option.value || '').trim() && !option.disabled)
-        .map(option => ({ id: String(option.value).trim(), label: String(option.textContent || option.value).trim() })) : [];
-      const model = String((element && element.value) || settings[type + '_model'] || settings.model || '');
-      return { kind: 'text', source: type, model, models: normalizeMessengerModelCatalog(models) };
+      const settingKey = textModelSettings[type];
+      const model = String((element && element.value) || (settingKey ? settings[settingKey] : '') || '');
+      return { kind: 'text', source: type, model, models: getMessengerControlModelOptions(element) };
     }
     return { kind: 'unsupported', source: mainApi, model: '', models: [] };
   }
@@ -1033,19 +1100,21 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       const apiMap = context.CONNECT_API_MAP?.[profile.api];
       if (!apiMap) throw new Error('无法识别所选连接配置文件的 API 类型。');
       if (apiMap.selected === 'openai') {
-        const body = {
+        const proxy = context.extensionSettings?.proxies?.find(item => item?.name === profile.proxy);
+        const apiUrl = String(profile['api-url'] || '');
+        return { path: '/api/backends/chat-completions/status', body: {
           chat_completion_source: apiMap.source,
           secret_id: profile['secret-id'] || undefined,
-          custom_url: profile['api-url'] || undefined,
-          vertexai_region: profile['api-url'] || undefined,
-          zai_endpoint: profile['api-url'] || undefined,
-          siliconflow_endpoint: profile['api-url'] || undefined,
-          minimax_endpoint: profile['api-url'] || undefined,
-          pollinations_endpoint: profile['api-url'] || undefined,
-        };
-        const proxy = context.extensionSettings?.proxies?.find(item => item?.name === profile.proxy);
-        if (proxy) { body.reverse_proxy = proxy.url; body.proxy_password = proxy.password; }
-        return { path: '/api/backends/chat-completions/status', body };
+          custom_url: apiUrl || undefined,
+          vertexai_region: apiUrl || undefined,
+          zai_endpoint: apiUrl || undefined,
+          siliconflow_endpoint: apiUrl || undefined,
+          minimax_endpoint: apiUrl || undefined,
+          pollinations_endpoint: apiUrl || undefined,
+          reverse_proxy: proxy?.url,
+          proxy_password: proxy?.password,
+          workers_ai_account_id: profile['workers-ai-account-id'] || profile['workers_ai_account_id'] || undefined,
+        } };
       }
       if (apiMap.selected === 'textgenerationwebui') {
         return { path: '/api/backends/text-completions/status', body: {
@@ -1062,7 +1131,10 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
         reverse_proxy: settings.reverse_proxy, proxy_password: settings.proxy_password,
         custom_url: settings.custom_url, custom_include_headers: settings.custom_include_headers,
         azure_base_url: settings.azure_base_url, azure_deployment_name: settings.azure_deployment_name,
-        azure_api_version: settings.azure_api_version, vertexai_region: settings.vertexai_region, siliconflow_endpoint: settings.siliconflow_endpoint,
+        azure_api_version: settings.azure_api_version, vertexai_region: settings.vertexai_region,
+        vertexai_auth_mode: settings.vertexai_auth_mode,
+        vertexai_express_project_id: settings.vertexai_express_project_id,
+        siliconflow_endpoint: settings.siliconflow_endpoint,
         minimax_endpoint: settings.minimax_endpoint, pollinations_endpoint: settings.pollinations_endpoint,
         zai_endpoint: settings.zai_endpoint, workers_ai_account_id: settings.workers_ai_account_id,
       } };
@@ -1080,28 +1152,47 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
   async function refreshMessengerApiModels() {
     if (state.apiModelBusy || state.destroyed) return;
     const context = getTavernContext();
-    if (!context) { state.apiModelStatus = '无法读取酒馆上下文。'; renderMessengerApiSettingsIfOpen(); return; }
+    if (!context) { state.apiModelStatus = '无法读取酒馆上下文。'; renderSettings(); return; }
     state.apiModelBusy = true; state.apiModelStatus = '正在读取模型列表…';
-    renderMessengerApiSettingsIfOpen();
+    renderSettings();
+    const sourceKey = getMessengerApiSourceKey(context);
     try {
       const request = getMessengerApiStatusRequest(context);
       const response = await requestMessengerApiJson(request.path, request.body, context);
       const rawModels = Array.isArray(response?.data) ? response.data : Array.isArray(response?.data?.data) ? response.data.data : [];
-      const models = normalizeMessengerModelCatalog(rawModels);
-      if (!models.length) throw new Error(response?.bypass ? 'API 未提供可读取的模型列表。你仍可以手动输入模型 ID。' : '接口没有返回模型列表。你仍可以手动输入模型 ID。');
-      const sourceKey = getMessengerApiSourceKey();
+      const remoteModels = normalizeMessengerModelCatalog(rawModels);
+      if (!remoteModels.length) {
+        const reason = response?.message || (response?.bypass ? '服务端未开放模型列表接口' : '接口没有返回模型列表');
+        throw new Error(reason);
+      }
+      const currentModels = state.apiMode === 'current' ? getMessengerCurrentApiModelInfo(context).models : [];
+      const selectedProfile = state.apiMode === 'profile' ? getSelectedMessengerApiProfile(context)?.profile : null;
+      const models = mergeMessengerModelCatalogs(remoteModels, currentModels, selectedProfile?.model ? [selectedProfile.model] : []);
       state.apiModelCatalogs[sourceKey] = models;
       if (state.apiMode === 'custom') {
         const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
         if (config) config.models = models;
       }
       persistMessengerApiSettings();
-      state.apiModelStatus = '已读取 ' + models.length + ' 个模型。';
+      state.apiModelStatus = '已从 API 读取 ' + remoteModels.length + ' 个模型' + (models.length > remoteModels.length ? '，并保留当前已选模型' : '') + '。';
     } catch (error) {
-      state.apiModelStatus = '读取模型列表失败：' + String(error?.message || error || '未知错误') + '。仍可手动输入模型 ID。';
+      const fallbackModels = getMessengerApiModelOptions(context);
+      if (fallbackModels.length) {
+        state.apiModelCatalogs[sourceKey] = fallbackModels;
+        if (state.apiMode === 'custom') {
+          const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
+          if (config) config.models = fallbackModels;
+        }
+        persistMessengerApiSettings();
+        state.apiModelStatus = '远程读取未成功：' + String(error?.message || error || '未知错误') +
+          '。已保留现有 ' + fallbackModels.length + ' 个模型选项；仍可手动填写模型 ID。';
+      } else {
+        state.apiModelStatus = '读取模型列表失败：' + String(error?.message || error || '未知错误') +
+          '。可以手动填写模型 ID。';
+      }
     } finally {
       state.apiModelBusy = false;
-      if (!state.destroyed) renderMessengerApiSettingsIfOpen();
+      if (!state.destroyed) renderSettings();
     }
   }
 
@@ -2451,7 +2542,7 @@ function contactMessageRows(context) {
       const AbortControllerCtor = HOST_WIN.AbortController || AbortController;
       const abortController = new AbortControllerCtor();
       const eventSource = context.eventSource;
-      const stopEvent = context.event_types?.GENERATION_STOPPED;
+      const stopEvent = context.eventTypes?.GENERATION_STOPPED;
       const stopListener = () => abortController.abort(new Error('通讯侠生成已停止。'));
       if (stopEvent && typeof eventSource?.on === 'function') eventSource.on(stopEvent, stopListener);
       try {
@@ -2488,6 +2579,7 @@ function contactMessageRows(context) {
           if (typeof context.ChatCompletionService?.processRequest !== 'function') {
             throw new Error('当前酒馆没有提供 Chat Completion 独立请求接口。');
           }
+          const presetManager = context.getPresetManager?.('openai');
           response = await context.ChatCompletionService.processRequest({
             stream: false,
             messages: promptMessages,
@@ -2496,7 +2588,7 @@ function contactMessageRows(context) {
             chat_completion_source: 'custom',
             custom_url: selectedCustomApi.baseUrl,
             secret_id: selectedCustomApi.secretId || undefined,
-          }, {}, true, abortController.signal);
+          }, { presetName: presetManager?.getSelectedPresetName?.() }, true, abortController.signal);
         } else if (useCurrentModelOverride && context.mainApi === 'openai') {
           if (typeof context.ChatCompletionService?.processRequest !== 'function') {
             throw new Error('当前酒馆没有提供 Chat Completion 独立请求接口，无法单独覆盖模型。');
