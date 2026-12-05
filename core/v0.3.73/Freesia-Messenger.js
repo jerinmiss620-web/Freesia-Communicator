@@ -5162,20 +5162,95 @@ function contactMessageRows(context) {
     const memoryCanRebuild = memoryInfo.ok && memoryCount > 0;
     const memoryBusy = !memoryInfo.ok || extensionBusy() || !!state.memoryRunning;
     const apiProfileCatalog = getMessengerApiProfileCatalog();
-    if (state.apiProfileId && (!apiProfileCatalog.available || !apiProfileCatalog.profiles.some(profile => String(profile.id) === String(state.apiProfileId)))) {
+    if (state.apiMode === 'profile' && (!apiProfileCatalog.available || !apiProfileCatalog.profiles.some(profile => String(profile.id) === String(state.apiProfileId)))) {
+      state.apiMode = 'current';
       state.apiProfileId = '';
-      persistMessengerApiProfile('');
-      state.apiProfileStatus = apiProfileCatalog.available
-        ? '所选 API 配置已删除或不再受支持，已恢复跟随酒馆当前 API。'
-        : '当前酒馆不支持独立调用 API 配置，已恢复跟随酒馆当前 API。';
+      state.apiModel = '';
+      persistMessengerApiSettings();
+      state.apiProfileStatus = apiProfileCatalog.reason || '所选连接配置文件已不存在，已恢复跟随酒馆当前 API。';
     }
-    const apiProfileOptions = apiProfileCatalog.profiles.map(profile =>
-      '<option value="' + escapeHtml(profile.id) + '" ' + (String(profile.id) === String(state.apiProfileId) ? 'selected' : '') + '>' + escapeHtml(messengerApiProfileLabel(profile)) + '</option>'
+    if (state.apiMode === 'custom' && state.apiCustomConfigId && !state.apiCustomConfigs.some(item => String(item.id) === String(state.apiCustomConfigId))) {
+      state.apiCustomConfigId = '';
+      state.apiCustomDraft = { id: '', name: '', baseUrl: '', model: '', secretId: '', headers: '', apiKey: '' };
+      persistMessengerApiSettings();
+    }
+    const apiProfiles = apiProfileCatalog.profiles;
+    const apiProfileOptions = apiProfiles.map(profile =>
+      '<option value="' + escapeHtml(profile.id) + '" ' + (String(profile.id) === String(state.apiProfileId) ? 'selected' : '') + '>' +
+      escapeHtml(messengerApiProfileLabel(profile)) + '</option>'
     ).join('');
-    const apiProfileDisabled = !apiProfileCatalog.available || apiProfileCatalog.profiles.length === 0;
-    const apiProfileStatus = state.apiProfileStatus || (apiProfileCatalog.available
-      ? (apiProfileCatalog.profiles.length ? '读取到 ' + apiProfileCatalog.profiles.length + ' 个可独立调用的配置方案。' : apiProfileCatalog.reason)
-      : apiProfileCatalog.reason);
+    const apiCustomOptions = state.apiCustomConfigs.map(config =>
+      '<option value="' + escapeHtml(config.id) + '" ' + (String(config.id) === String(state.apiCustomConfigId) ? 'selected' : '') + '>' +
+      escapeHtml(config.name + (config.model ? ' · ' + config.model : '')) + '</option>'
+    ).join('');
+    const currentApiModelInfo = getMessengerCurrentApiModelInfo();
+    const apiModelOptions = getMessengerApiModelOptions();
+    const apiDefaultModel = getMessengerApiDefaultModel();
+    const apiSelectedModel = state.apiMode === 'custom'
+      ? String(state.apiCustomDraft?.model || '')
+      : String(state.apiModel || '');
+    const apiSelectedModelInList = !!apiSelectedModel && apiModelOptions.some(model => model.id === apiSelectedModel);
+    const apiModelOptionsMarkup = apiModelOptions.map(model =>
+      '<option value="' + escapeHtml(model.id) + '" ' + (apiSelectedModel === model.id ? 'selected' : '') + '>' +
+      escapeHtml(model.label || model.id) + '</option>'
+    ).join('');
+    const apiModeLabel = state.apiMode === 'profile'
+      ? '酒馆连接配置文件'
+      : state.apiMode === 'custom'
+        ? '通讯侠自定义 API'
+        : '酒馆当前 API';
+    const apiProfileSelectorMarkup = state.apiMode === 'profile'
+      ? '<label class="fm-api-profile-row"><span>连接配置文件</span><select data-fm-api-profile ' + (!apiProfiles.length ? 'disabled' : '') + '><option value="">请选择连接配置文件</option>' + apiProfileOptions + '</select></label>'
+      : '';
+    const apiCustomSelectorMarkup = state.apiMode === 'custom'
+      ? '<label class="fm-api-profile-row"><span>已保存的自定义配置</span><select data-fm-api-custom-config><option value="">新建配置</option>' + apiCustomOptions + '</select></label>'
+      : '';
+    const apiCustomFormMarkup = state.apiMode === 'custom'
+      ? '<div class="fm-api-custom-form">' +
+        '<label><span>配置名称</span><input type="text" maxlength="80" data-fm-api-custom-field="name" value="' + escapeHtml(state.apiCustomDraft?.name || '') + '" placeholder="例如：我的独立模型 API"></label>' +
+        '<label><span>API Base URL</span><input type="url" maxlength="500" data-fm-api-custom-field="baseUrl" value="' + escapeHtml(state.apiCustomDraft?.baseUrl || '') + '" placeholder="https://example.com/v1"></label>' +
+        '<label><span>API Key</span><input type="password" autocomplete="new-password" data-fm-api-custom-field="apiKey" value="' + escapeHtml(state.apiCustomDraft?.apiKey || '') + '" placeholder="' + (state.apiCustomDraft?.secretId ? '留空则保留已保存的密钥' : '无需密钥时可留空') + '"></label>' +
+        '<label><span>额外请求头（YAML，可选）</span><textarea rows="2" maxlength="6000" data-fm-api-custom-field="headers" placeholder="例如：X-Custom-Header: value">' + escapeHtml(state.apiCustomDraft?.headers || '') + '</textarea></label>' +
+        '<div class="fm-api-custom-actions">' +
+        '<button type="button" data-fm-action="api-custom-new" ' + (state.apiCustomBusy ? 'disabled' : '') + '>新建</button>' +
+        '<button type="button" data-fm-action="api-custom-save" ' + (state.apiCustomBusy ? 'disabled' : '') + '>保存配置</button>' +
+        '<button type="button" data-fm-action="api-custom-delete" ' + (!state.apiCustomConfigId || state.apiCustomBusy ? 'disabled' : '') + '>删除</button>' +
+        '</div>' +
+        '<p class="fm-appearance-hint">仅支持 OpenAI 兼容的 Chat Completion API。Base URL 按酒馆「自定义 API」的格式填写。密钥保存在酒馆 Secret Vault，通讯侠只保存密钥 ID；留空不会覆盖酒馆正在使用的密钥。</p>' +
+        '</div>'
+      : '';
+    const apiModelDefaultLabel = state.apiMode === 'current'
+      ? '跟随酒馆当前模型' + (apiDefaultModel ? '（' + apiDefaultModel + '）' : '')
+      : state.apiMode === 'profile'
+        ? '跟随连接配置默认模型' + (apiDefaultModel ? '（' + apiDefaultModel + '）' : '')
+        : '使用自定义配置中的模型' + (apiDefaultModel ? '（' + apiDefaultModel + '）' : '');
+    const apiModelManualValue = apiSelectedModel && !apiSelectedModelInList ? apiSelectedModel : '';
+    const apiModelDisabled = state.apiMode === 'profile' && !state.apiProfileId
+      || state.apiMode === 'custom' && !state.apiCustomConfigId
+      || state.apiCustomBusy;
+    const apiModelStatus = state.apiModelStatus || (state.apiMode === 'current'
+      ? (currentApiModelInfo.models.length ? '从酒馆当前 API 设置读取到 ' + currentApiModelInfo.models.length + ' 个模型。' : '暂未从当前 API 页面读取到模型选项；可点击读取模型列表或手动输入模型 ID。')
+      : state.apiMode === 'profile'
+        ? (apiProfileCatalog.available ? '模型列表可按所选连接配置文件单独读取；配置文件原有模型会作为默认项。' : apiProfileCatalog.reason)
+        : '自定义 API 保存后可读取服务端模型列表，也可以手动填写模型 ID。');
+    const apiSettingsMarkup =
+      '<div class="fm-appearance-settings fm-api-profile-settings">' +
+        '<div class="fm-appearance-heading"><strong>API 配置方案</strong><small>默认跟随酒馆当前 API；独立配置只作用于通讯侠，不切换酒馆全局连接。</small></div>' +
+        '<label class="fm-api-profile-row"><span>API 来源</span><select data-fm-api-source>' +
+          '<option value="current" ' + (state.apiMode === 'current' ? 'selected' : '') + '>跟随酒馆当前 API（默认）</option>' +
+          '<option value="profile" ' + (state.apiMode === 'profile' ? 'selected' : '') + ' ' + (!apiProfileCatalog.available || !apiProfiles.length ? 'disabled' : '') + '>酒馆已保存的连接配置文件</option>' +
+          '<option value="custom" ' + (state.apiMode === 'custom' ? 'selected' : '') + '>通讯侠自定义 API</option>' +
+        '</select></label>' +
+        apiProfileSelectorMarkup +
+        apiCustomSelectorMarkup +
+        '<label class="fm-api-profile-row"><span>模型</span><select data-fm-api-model ' + (apiModelDisabled ? 'disabled' : '') + '>' +
+          '<option value="">' + escapeHtml(apiModelDefaultLabel) + '</option>' + apiModelOptionsMarkup +
+        '</select></label>' +
+        '<label class="fm-api-profile-row"><span>手动填写模型 ID</span><input type="text" maxlength="240" data-fm-api-model-manual value="' + escapeHtml(apiModelManualValue) + '" placeholder="可填写列表中没有显示的模型 ID" ' + (apiModelDisabled ? 'disabled' : '') + '></label>' +
+        '<div class="fm-api-model-actions"><button type="button" data-fm-action="api-model-refresh" ' + (state.apiModelBusy || apiModelDisabled ? 'disabled' : '') + '>' + (state.apiModelBusy ? '读取中…' : '读取 / 刷新模型列表') + '</button><small>' + escapeHtml(apiModeLabel) + '</small></div>' +
+        '<p class="fm-appearance-hint" data-fm-api-model-status>' + escapeHtml(apiModelStatus) + '</p>' +
+        apiCustomFormMarkup +
+      '</div>';
     detail.innerHTML = `
       <div class="fm-settings-page">
         <div class="fm-settings-heading"><span class="fm-app-english">PREFERENCES</span><h1>通讯侠设置</h1><p>调整 AI 行为与外观，不影响现有聊天记录。</p></div>
@@ -5184,15 +5259,7 @@ function contactMessageRows(context) {
           <span><strong>AI 预设管理</strong><small>分区编辑、组合预览、保存与恢复默认</small></span>
           ${ICONS.chevron}
         </button>
-        <div class="fm-appearance-settings fm-api-profile-settings">
-          <div class="fm-appearance-heading"><strong>API 配置方案</strong><small>默认跟随酒馆当前 API；指定方案只作用于通讯侠，不切换酒馆全局连接。</small></div>
-          <label class="fm-api-profile-row"><span>通讯侠使用的 API</span><select data-fm-api-profile ${apiProfileDisabled ? 'disabled' : ''}>
-            <option value="">跟随酒馆当前 API（默认）</option>
-            ${apiProfileOptions}
-          </select></label>
-          <p class="fm-appearance-hint" data-fm-api-profile-status>${escapeHtml(apiProfileStatus)}</p>
-          <p class="fm-appearance-hint">配置列表来自酒馆本地 Connection Profiles。当前独立请求接口支持 Chat Completion 与 Text Completion；API 密钥不会复制或保存在通讯侠中。</p>
-        </div>
+        ${apiSettingsMarkup}
         <button type="button" class="fm-settings-link" data-fm-action="mask-settings-open">
           <span class="fm-settings-link-icon">${ICONS.shield}</span>
           <span><strong>隐私遮罩 · Privacy Mask</strong><small>Char / User 假名、附加昵称和一键 MASK</small></span>
