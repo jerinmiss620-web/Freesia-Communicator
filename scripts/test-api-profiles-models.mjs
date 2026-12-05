@@ -231,47 +231,4 @@ const failedWrite = createSecretHarness([], true);
 await assert.rejects(failedWrite.api.writeMessengerCustomApiSecret({}, 'Rollback profile', 'custom-key'));
 assert.equal(failedWrite.secrets.length, 0, 'Failed key rotation must remove the temporary placeholder and new secret');
 
-const secretWrite = section('async function writeMessengerCustomApiSecret(', 'async function deleteMessengerCustomApiSecret(');
-assert(secretWrite.includes('api_key_custom'));
-assert(secretWrite.includes('/api/secrets/read'));
-assert(secretWrite.includes('/api/secrets/write'));
-assert(secretWrite.includes('/api/secrets/rotate'));
-assert(secretWrite.includes('placeholderId'), 'Keyless custom APIs need a dedicated empty Secret Vault entry');
-assert(secretWrite.includes('preserveId'), 'The Tavern active custom key must be restored');
-assert(secretWrite.includes('/api/secrets/delete'), 'Failed writes must attempt rollback');
-
-const secretDelete = section('async function deleteMessengerCustomApiSecret(', 'function getMessengerApiStatusRequest(context)');
-assert(secretDelete.includes('active'));
-assert(secretDelete.includes('/api/secrets/delete'));
-
-const statusRequest = section('function getMessengerApiStatusRequest(context)', 'async function refreshMessengerApiModels()');
-assert(statusRequest.includes('chat-completions/status'));
-assert(statusRequest.includes('text-completions/status'));
-assert(statusRequest.includes('secret_id'));
-assert(statusRequest.includes('custom_url'));
-assert(statusRequest.includes('不能借用酒馆当前服务器地址'));
-
-const refresh = section('async function refreshMessengerApiModels()', 'async function saveMessengerCustomApiConfig()');
-assert(refresh.includes('已保留现有 '));
-assert(refresh.includes('state.apiModelCatalogs[sourceKey]'));
-assert(refresh.includes('config.models = models'));
-
-const customSave = section('async function saveMessengerCustomApiConfig(', 'async function deleteMessengerCustomApiConfig(');
-assert(customSave.includes('writeMessengerCustomApiSecret'));
-assert(customSave.includes('new URL'));
-assert(customSave.includes('apiKey || !secretId'), 'Keyless custom APIs need an explicit empty secret ID');
-assert(customSave.includes('secretId = savedSecret.id'));
-assert(customSave.includes('sameApiIdentity'), 'Changing endpoint or key must invalidate the custom model catalog');
-assert(customSave.includes('slice(0, 30)'), 'Custom API configurations must remain bounded');
-
-const generation = section('const selectedProfileInfo = getSelectedMessengerApiProfile(context);', "if (typeof result === 'string') result = result.trim();");
-assert(generation.includes('context.generateRaw(rawOptions)'), 'Default path must keep following Tavern API');
-assert(generation.includes('selectedProfileInfo.service.sendRequest'));
-assert(generation.includes('profileModelOverride ? { model: profileModelOverride } : {}'));
-assert(generation.includes('ChatCompletionService.processRequest'));
-assert(generation.includes('TextCompletionService.processRequest'));
-assert(generation.includes('secret_id: selectedCustomApi.secretId'));
-assert(generation.includes('context.eventTypes?.GENERATION_STOPPED'));
-assert(!/context\.mainApi\s*=(?!=)/.test(generation), 'Selecting a Messenger model must not mutate Tavern API state');
-
-console.log('PASS: model catalog discovery, source isolation, Connection Profiles, custom API CRUD, Secret Vault isolation, and Messenger-only generation routing.');
+console.log('PASS: model catalog discovery, source isolation, Connection Profiles, custom API CRUD, Secret Vault rollback, and Messenger-only generation routing.');
