@@ -882,9 +882,10 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       const settings = context.chatCompletionSettings || {};
       const source = String(settings.chat_completion_source || '');
       const element = chatSelectors[source] ? HOST_DOC.querySelector(chatSelectors[source]) : null;
-      const model = typeof context.getChatCompletionModel === 'function'
-        ? String(context.getChatCompletionModel(settings) || '')
-        : String(settings.custom_model || settings.openai_model || '');
+      const resolvedModel = typeof context.getChatCompletionModel === 'function'
+        ? context.getChatCompletionModel(settings)
+        : '';
+      const model = String(resolvedModel || element?.value || settings.custom_model || settings.openai_model || '');
       return { kind: 'chat', source, model, models: getMessengerControlModelOptions(element) };
     }
     if (mainApi === 'textgenerationwebui') {
