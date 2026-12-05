@@ -31,6 +31,7 @@
   const API_CUSTOM_CONFIGS_KEY = 'freesia_messenger_api_custom_configs_v1';
   const API_CUSTOM_CONFIG_KEY = 'freesia_messenger_api_custom_config_v1';
   const API_MODEL_KEY = 'freesia_messenger_api_model_v1';
+  const API_MODEL_SOURCE_KEY = 'freesia_messenger_api_model_source_v1';
   const API_MODEL_CATALOGS_KEY = 'freesia_messenger_api_model_catalogs_v1';
   const TIME_AWARENESS_KEY = 'freesia_messenger_real_time_enabled_v1';
   const PHONE_MEMORY_KEY = 'freesia_messenger_memory_settings_v1';
@@ -83,7 +84,7 @@
     apiProfileId: '', apiProfileStatus: '',
     apiMode: 'current', apiCustomConfigId: '', apiCustomConfigs: [],
     apiCustomDraft: { id: '', name: '', baseUrl: '', model: '', secretId: '', headers: '', apiKey: '' },
-    apiModel: '', apiModelCatalogs: {}, apiModelStatus: '', apiModelBusy: false, apiCustomBusy: false,
+    apiModel: '', apiModelSourceKey: '', apiModelCatalogs: {}, apiModelStatus: '', apiModelBusy: false, apiCustomBusy: false,
     phoneStorySyncEnabled: true,
     scrollBottomEnabled: true,
     phoneMemory: { auto: false, threshold: 60, retain: 20 },
@@ -767,6 +768,7 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       HOST_WIN.localStorage.setItem(API_SOURCE_KEY, String(state.apiMode || 'current'));
       HOST_WIN.localStorage.setItem(API_CUSTOM_CONFIG_KEY, String(state.apiCustomConfigId || ''));
       HOST_WIN.localStorage.setItem(API_MODEL_KEY, String(state.apiModel || ''));
+      HOST_WIN.localStorage.setItem(API_MODEL_SOURCE_KEY, String(state.apiModelSourceKey || ''));
       HOST_WIN.localStorage.setItem(API_CUSTOM_CONFIGS_KEY, JSON.stringify(state.apiCustomConfigs.map(item => ({
         id: item.id, name: item.name, baseUrl: item.baseUrl, model: item.model,
         secretId: item.secretId, headers: item.headers, models: normalizeMessengerModelCatalog(item.models || []),
@@ -780,7 +782,8 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
   function getMessengerApiSourceKey() {
     if (state.apiMode === 'profile') return 'profile:' + String(state.apiProfileId || '');
     if (state.apiMode === 'custom') return 'custom:' + String(state.apiCustomConfigId || '');
-    return 'current';
+    const current = getMessengerCurrentApiModelInfo();
+    return 'current:' + String(current.kind || 'unknown') + ':' + String(current.source || 'unknown');
   }
 
   function getMessengerCurrentApiModelInfo(context = getTavernContext()) {
@@ -852,14 +855,19 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
     }
     if (state.apiMode === 'custom') {
       const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
-      return String(state.apiCustomDraft?.model || config?.model || '');
+      return String(config?.model || '');
     }
     return String(getMessengerCurrentApiModelInfo(context).model || '');
   }
 
   function getMessengerApiSelectedModel(context = getTavernContext()) {
-    if (state.apiMode === 'custom') return String(state.apiCustomDraft?.model || getMessengerApiDefaultModel(context) || '').trim();
-    return String(state.apiModel || '').trim() || getMessengerApiDefaultModel(context);
+    if (state.apiMode === 'custom') {
+      const config = getSelectedMessengerCustomApiConfig();
+      return String(config?.model || '').trim();
+    }
+    const sourceKey = getMessengerApiSourceKey();
+    const override = state.apiModelSourceKey === sourceKey ? String(state.apiModel || '').trim() : '';
+    return override || getMessengerApiDefaultModel(context);
   }
 
   function messengerApiProfileLabel(profile) {
@@ -896,20 +904,22 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
   function setMessengerApiMode(mode) {
     if (!['current', 'profile', 'custom'].includes(mode)) return;
     state.apiMode = mode; state.apiModel = ''; state.apiProfileStatus = ''; state.apiModelStatus = '';
+    state.apiModelSourceKey = getMessengerApiSourceKey();
     persistMessengerApiSettings();
     renderSettings();
   }
 
   function setMessengerApiProfile(profileId) {
     state.apiProfileId = String(profileId || '');
-    state.apiModel = ''; state.apiProfileStatus = '';
+    state.apiModel = ''; state.apiProfileStatus = ''; state.apiModelStatus = '';
+    state.apiModelSourceKey = getMessengerApiSourceKey();
     persistMessengerApiSettings();
     renderSettings();
   }
 
   function setMessengerCustomApiConfig(configId) {
     state.apiCustomConfigId = String(configId || '');
-    state.apiModel = '';
+    state.apiModel = ''; state.apiModelStatus = '';
     const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
     state.apiCustomDraft = config
       ? { ...config, apiKey: '' }
@@ -921,10 +931,12 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
   function setMessengerApiModel(model) {
     const value = String(model || '').trim().slice(0, 240);
     if (state.apiMode === 'custom') state.apiCustomDraft.model = value;
-    else state.apiModel = value;
+    else { state.apiModel = value; state.apiModelSourceKey = getMessengerApiSourceKey(); }
     persistMessengerApiSettings();
     const status = state.root?.querySelector('[data-fm-api-model-status]');
-    if (status) status.textContent = value ? '通讯侠将使用模型「' + value + '」。' : '将跟随所选 API 配置的默认模型。';
+    if (status) status.textContent = state.apiMode === 'custom'
+      ? '自定义配置的模型已修改；点击「保存配置」后应用。'
+      : value ? '通讯侠将独立使用模型「' + value + '」。' : '将跟随所选 API 配置的默认模型。';
   }
 
   async function requestMessengerApiJson(path, body, context, omitContentType = false) {
@@ -978,6 +990,13 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
     const secrets = Array.isArray(currentState?.[key]) ? currentState[key] : [];
     const active = secrets.find(item => item?.active === true);
     if (String(active?.id || '') === String(secretId)) return false;
+    if (!active) {
+      const placeholder = await requestMessengerApiJson('/api/secrets/write', {
+        key, value: '', label: 'Freesia Messenger · 保留酒馆原有空密钥状态',
+      }, context);
+      if (!placeholder?.id) throw new Error('无法保护酒馆当前的空密钥状态。');
+      await requestMessengerApiJson('/api/secrets/rotate', { key, id: placeholder.id }, context);
+    }
     await requestMessengerApiJson('/api/secrets/delete', { key, id: secretId }, context);
     return true;
   }
@@ -5320,10 +5339,10 @@ function contactMessageRows(context) {
       : '';
     const apiCustomFormMarkup = state.apiMode === 'custom'
       ? '<div class="fm-api-custom-form">' +
-        '<label><span>配置名称</span><input type="text" maxlength="80" data-fm-api-custom-field="name" value="' + escapeHtml(state.apiCustomDraft?.name || '') + '" placeholder="例如：我的独立模型 API"></label>' +
-        '<label><span>API Base URL</span><input type="url" maxlength="500" data-fm-api-custom-field="baseUrl" value="' + escapeHtml(state.apiCustomDraft?.baseUrl || '') + '" placeholder="https://example.com/v1"></label>' +
-        '<label><span>API Key</span><input type="password" autocomplete="new-password" data-fm-api-custom-field="apiKey" value="' + escapeHtml(state.apiCustomDraft?.apiKey || '') + '" placeholder="' + (state.apiCustomDraft?.secretId ? '留空则保留已保存的密钥' : '无需密钥时可留空') + '"></label>' +
-        '<label><span>额外请求头（YAML，可选）</span><textarea rows="2" maxlength="6000" data-fm-api-custom-field="headers" placeholder="例如：X-Custom-Header: value">' + escapeHtml(state.apiCustomDraft?.headers || '') + '</textarea></label>' +
+        '<label><span>配置名称</span><input type="text" ' + (state.apiCustomBusy ? 'disabled ' : '') + 'maxlength="80" data-fm-api-custom-field="name" value="' + escapeHtml(state.apiCustomDraft?.name || '') + '" placeholder="例如：我的独立模型 API"></label>' +
+        '<label><span>API Base URL</span><input type="url" ' + (state.apiCustomBusy ? 'disabled ' : '') + 'maxlength="500" data-fm-api-custom-field="baseUrl" value="' + escapeHtml(state.apiCustomDraft?.baseUrl || '') + '" placeholder="https://example.com/v1"></label>' +
+        '<label><span>API Key</span><input type="password" ' + (state.apiCustomBusy ? 'disabled ' : '') + 'autocomplete="new-password" data-fm-api-custom-field="apiKey" value="' + escapeHtml(state.apiCustomDraft?.apiKey || '') + '" placeholder="' + (state.apiCustomDraft?.secretId ? '留空则保留已保存的密钥' : '无需密钥时可留空') + '"></label>' +
+        '<label><span>额外请求头（YAML，可选）</span><textarea ' + (state.apiCustomBusy ? 'disabled ' : '') + 'rows="2" maxlength="6000" data-fm-api-custom-field="headers" placeholder="例如：X-Custom-Header: value">' + escapeHtml(state.apiCustomDraft?.headers || '') + '</textarea></label>' +
         '<div class="fm-api-custom-actions">' +
         '<button type="button" data-fm-action="api-custom-new" ' + (state.apiCustomBusy ? 'disabled' : '') + '>新建</button>' +
         '<button type="button" data-fm-action="api-custom-save" ' + (state.apiCustomBusy ? 'disabled' : '') + '>保存配置</button>' +
@@ -5338,9 +5357,8 @@ function contactMessageRows(context) {
         ? '跟随连接配置默认模型' + (apiDefaultModel ? '（' + apiDefaultModel + '）' : '')
         : '使用自定义配置中的模型' + (apiDefaultModel ? '（' + apiDefaultModel + '）' : '');
     const apiModelManualValue = apiSelectedModel && !apiSelectedModelInList ? apiSelectedModel : '';
-    const apiModelDisabled = state.apiMode === 'profile' && !state.apiProfileId
-      || state.apiMode === 'custom' && !state.apiCustomConfigId
-      || state.apiCustomBusy;
+    const apiModelDisabled = state.apiMode === 'profile' && !state.apiProfileId || state.apiCustomBusy;
+    const apiModelRefreshDisabled = state.apiModelBusy || apiModelDisabled || (state.apiMode === 'custom' && !state.apiCustomConfigId);
     const apiModelStatus = state.apiModelStatus || (state.apiMode === 'current'
       ? (currentApiModelInfo.models.length ? '从酒馆当前 API 设置读取到 ' + currentApiModelInfo.models.length + ' 个模型。' : '暂未从当前 API 页面读取到模型选项；可点击读取模型列表或手动输入模型 ID。')
       : state.apiMode === 'profile'
@@ -5360,7 +5378,7 @@ function contactMessageRows(context) {
           '<option value="">' + escapeHtml(apiModelDefaultLabel) + '</option>' + apiModelOptionsMarkup +
         '</select></label>' +
         '<label class="fm-api-profile-row"><span>手动填写模型 ID</span><input type="text" maxlength="240" data-fm-api-model-manual value="' + escapeHtml(apiModelManualValue) + '" placeholder="可填写列表中没有显示的模型 ID" ' + (apiModelDisabled ? 'disabled' : '') + '></label>' +
-        '<div class="fm-api-model-actions"><button type="button" data-fm-action="api-model-refresh" ' + (state.apiModelBusy || apiModelDisabled ? 'disabled' : '') + '>' + (state.apiModelBusy ? '读取中…' : '读取 / 刷新模型列表') + '</button><small>' + escapeHtml(apiModeLabel) + '</small></div>' +
+        '<div class="fm-api-model-actions"><button type="button" data-fm-action="api-model-refresh" ' + (apiModelRefreshDisabled ? 'disabled' : '') + '>' + (state.apiModelBusy ? '读取中…' : '读取 / 刷新模型列表') + '</button><small>' + escapeHtml(apiModeLabel) + '</small></div>' +
         '<p class="fm-appearance-hint" data-fm-api-model-status>' + escapeHtml(apiModelStatus) + '</p>' +
         apiCustomFormMarkup +
       '</div>';
@@ -7173,7 +7191,7 @@ function contactMessageRows(context) {
       #${ROOT_ID} .fm-proactive-fields select { --fm-control-padding: 5px 8px; --fm-control-radius: 8px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.4; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: auto; min-width: 64px; }
       #${ROOT_ID} .fm-api-profile-row { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; color: light-dark(#766b77, var(--fm-text)); font-size: max(var(--fm-font-cn-min), 12px); }
       #${ROOT_ID} .fm-api-profile-row select { --fm-control-padding: 7px 10px; --fm-control-radius: 9px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.4; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: 100%; min-width: 0; }
-      #${ROOT_ID} .fm-api-profile-row input, #${ROOT_ID} .fm-api-custom-form textarea { --fm-control-padding: 7px 10px; --fm-control-radius: 9px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.45; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: 100%; min-width: 0; }
+      #${ROOT_ID} .fm-api-profile-row input, #${ROOT_ID} .fm-api-custom-form input, #${ROOT_ID} .fm-api-custom-form textarea { --fm-control-padding: 7px 10px; --fm-control-radius: 9px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.45; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: 100%; min-width: 0; }
       #${ROOT_ID} .fm-api-model-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       #${ROOT_ID} .fm-api-model-actions button, #${ROOT_ID} .fm-api-custom-actions button { min-height: 31px; padding: 5px 10px; border: 1px solid light-dark(#e6dce4, var(--fm-line)); border-radius: 9px; color: light-dark(#8d7084, var(--fm-accent)); background: light-dark(rgb(255 255 255 / 72%), var(--fm-card)); font-size: max(var(--fm-font-cn-min), 12px); cursor: pointer; }
       #${ROOT_ID} .fm-api-model-actions button:disabled, #${ROOT_ID} .fm-api-custom-actions button:disabled { opacity: .5; cursor: wait; }
@@ -7588,6 +7606,7 @@ function contactMessageRows(context) {
     state.apiMode = ['current', 'profile', 'custom'].includes(savedApiMode) ? savedApiMode : (state.apiProfileId ? 'profile' : 'current');
     state.apiCustomConfigId = HOST_WIN.localStorage.getItem(API_CUSTOM_CONFIG_KEY) || '';
     state.apiModel = HOST_WIN.localStorage.getItem(API_MODEL_KEY) || '';
+    state.apiModelSourceKey = HOST_WIN.localStorage.getItem(API_MODEL_SOURCE_KEY) || '';
     state.apiCustomConfigs = loadMessengerCustomApiConfigs();
     state.apiModelCatalogs = loadMessengerApiModelCatalogs();
     if (state.apiMode === 'custom') {
