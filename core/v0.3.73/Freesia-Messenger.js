@@ -860,13 +860,17 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
     return String(getMessengerCurrentApiModelInfo(context).model || '');
   }
 
+  function getMessengerApiModelOverride() {
+    if (state.apiMode === 'custom') return '';
+    return state.apiModelSourceKey === getMessengerApiSourceKey() ? String(state.apiModel || '').trim() : '';
+  }
+
   function getMessengerApiSelectedModel(context = getTavernContext()) {
     if (state.apiMode === 'custom') {
       const config = getSelectedMessengerCustomApiConfig();
       return String(config?.model || '').trim();
     }
-    const sourceKey = getMessengerApiSourceKey();
-    const override = state.apiModelSourceKey === sourceKey ? String(state.apiModel || '').trim() : '';
+    const override = getMessengerApiModelOverride();
     return override || getMessengerApiDefaultModel(context);
   }
 
@@ -2419,7 +2423,8 @@ function contactMessageRows(context) {
     if (Number(options.responseLength) > 0) rawOptions.responseLength = Number(options.responseLength);
 
     const responseLength = Number(options.responseLength) > 0 ? Number(options.responseLength) : undefined;
-    const useCurrentModelOverride = state.apiMode === 'current' && !!String(state.apiModel || '').trim();
+    const modelOverride = getMessengerApiModelOverride();
+    const useCurrentModelOverride = state.apiMode === 'current' && !!modelOverride;
     const useIndependentApi = !!selectedProfile || !!selectedCustomApi || useCurrentModelOverride;
     let result;
     if (useIndependentApi) {
@@ -2446,8 +2451,8 @@ function contactMessageRows(context) {
               }).join('\n') + '\n' + prefill;
             }
           }
-          const modelOverride = String(state.apiModel || '').trim();
-          if (!modelOverride && !String(selectedProfile.model || '').trim()) {
+          const profileModelOverride = modelOverride;
+          if (!profileModelOverride && !String(selectedProfile.model || '').trim()) {
             throw new Error('所选连接配置文件没有模型 ID，请在通讯侠设置中手动填写模型 ID。');
           }
           response = await selectedProfileInfo.service.sendRequest(
@@ -2455,7 +2460,7 @@ function contactMessageRows(context) {
             profilePrompt,
             responseLength,
             { stream: false, signal: abortController.signal, extractData: true, includePreset: true, includeInstruct: true },
-            modelOverride ? { model: modelOverride } : {},
+            profileModelOverride ? { model: profileModelOverride } : {},
           );
         } else if (selectedCustomApi) {
           const model = getMessengerApiSelectedModel(context);
@@ -2482,7 +2487,7 @@ function contactMessageRows(context) {
             stream: false,
             messages: promptMessages,
             max_tokens: responseLength,
-            model: String(state.apiModel).trim(),
+            model: modelOverride,
             chat_completion_source: settings.chat_completion_source,
             reverse_proxy: settings.reverse_proxy,
             proxy_password: settings.proxy_password,
@@ -2531,7 +2536,7 @@ function contactMessageRows(context) {
             stream: false,
             prompt: textPrompt,
             max_tokens: responseLength,
-            model: String(state.apiModel).trim(),
+            model: modelOverride,
             api_type: type,
             api_server: context.getTextGenServer?.(type) || '',
           }, {
@@ -5320,7 +5325,7 @@ function contactMessageRows(context) {
     const apiDefaultModel = getMessengerApiDefaultModel();
     const apiSelectedModel = state.apiMode === 'custom'
       ? String(state.apiCustomDraft?.model || '')
-      : String(state.apiModel || '');
+      : getMessengerApiModelOverride();
     const apiSelectedModelInList = !!apiSelectedModel && apiModelOptions.some(model => model.id === apiSelectedModel);
     const apiModelOptionsMarkup = apiModelOptions.map(model =>
       '<option value="' + escapeHtml(model.id) + '" ' + (apiSelectedModel === model.id ? 'selected' : '') + '>' +
