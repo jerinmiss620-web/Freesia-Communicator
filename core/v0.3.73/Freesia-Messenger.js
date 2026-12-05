@@ -1045,26 +1045,36 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
     const currentSecrets = Array.isArray(currentState?.[key]) ? currentState[key] : [];
     const active = currentSecrets.find(item => item?.active === true);
     let preserveId = String(active?.id || '');
-    if (!preserveId) {
-      const placeholder = await requestMessengerApiJson('/api/secrets/write', {
-        key, value: '', label: 'Freesia Messenger · 保留酒馆原有空密钥状态',
-      }, context);
-      preserveId = String(placeholder?.id || '');
-      if (!preserveId) throw new Error('无法为自定义 API 建立独立密钥记录。');
-    }
-    const created = await requestMessengerApiJson('/api/secrets/write', {
-      key, value: String(value), label: 'Freesia Messenger · ' + String(label || '自定义 API').slice(0, 70),
-    }, context);
-    const secretId = String(created?.id || '');
-    if (!secretId) throw new Error('酒馆没有返回密钥 ID，无法保存自定义 API。');
+    let placeholderId = '';
+    let secretId = '';
     try {
+      if (!preserveId) {
+        const placeholder = await requestMessengerApiJson('/api/secrets/write', {
+          key, value: '', label: 'Freesia Messenger · 保留酒馆原有空密钥状态',
+        }, context);
+        placeholderId = String(placeholder?.id || '');
+        preserveId = placeholderId;
+        if (!preserveId) throw new Error('无法为自定义 API 建立独立密钥记录。');
+      }
+      const created = await requestMessengerApiJson('/api/secrets/write', {
+        key, value: String(value), label: 'Freesia Messenger · ' + String(label || '自定义 API').slice(0, 70),
+      }, context);
+      secretId = String(created?.id || '');
+      if (!secretId) throw new Error('酒馆没有返回密钥 ID，无法保存自定义 API。');
       await requestMessengerApiJson('/api/secrets/rotate', { key, id: preserveId }, context);
+      return { id: secretId, previousActiveId: String(active?.id || ''), preservedActiveId: preserveId };
     } catch (error) {
-      try { await requestMessengerApiJson('/api/secrets/delete', { key, id: secretId }, context); } catch {}
-      try { await requestMessengerApiJson('/api/secrets/rotate', { key, id: preserveId }, context); } catch {}
-      throw new Error('无法恢复酒馆原有密钥状态；已尝试回滚本次写入。' + String(error?.message || error));
+      if (secretId) {
+        try { await requestMessengerApiJson('/api/secrets/delete', { key, id: secretId }, context); } catch {}
+      }
+      if (placeholderId) {
+        try { await requestMessengerApiJson('/api/secrets/delete', { key, id: placeholderId }, context); } catch {}
+      }
+      if (active?.id) {
+        try { await requestMessengerApiJson('/api/secrets/rotate', { key, id: String(active.id) }, context); } catch {}
+      }
+      throw new Error('保存自定义 API 密钥失败；已尝试恢复酒馆原有密钥状态。' + String(error?.message || error));
     }
-    return { id: secretId, previousActiveId: String(active?.id || ''), preservedActiveId: preserveId };
   }
 
   async function deleteMessengerCustomApiSecret(context, secretId) {
@@ -1079,7 +1089,6 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
         key, value: '', label: 'Freesia Messenger · 保留酒馆原有空密钥状态',
       }, context);
       if (!placeholder?.id) throw new Error('无法保护酒馆当前的空密钥状态。');
-      await requestMessengerApiJson('/api/secrets/rotate', { key, id: placeholder.id }, context);
     }
     await requestMessengerApiJson('/api/secrets/delete', { key, id: secretId }, context);
     return true;
