@@ -10,13 +10,13 @@
     "channel": "test",
     "version": "0.3.73",
     "source_path": "core/v0.3.73/Freesia-Messenger.js",
-    "source_commit": "5d4244210b0925e8f581df96401b60317ca9c520",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/5d4244210b0925e8f581df96401b60317ca9c520/core/v0.3.73/Freesia-Messenger.js",
+    "source_commit": "b67af90ca9cdcf4df35307e0b3c28f9d419afc3c",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/b67af90ca9cdcf4df35307e0b3c28f9d419afc3c/core/v0.3.73/Freesia-Messenger.js",
     "sha256": "92736e5fcd5c992ec337861501d5032730b79e6bea5fc3a9b9a8a78a92b93c51",
     "size_bytes": 554027,
     "changelog_path": "core/v0.3.73/CHANGELOG.md"
   },
-  "status": "Test v0.3.73：补齐酒馆当前 API 与已保存连接配置的模型列表读取，新增通讯侠独立模型选择及自定义 OpenAI 兼容 API 配置；默认仍跟随酒馆当前 API。Stable v0.3.70 不变。",
+  "status": "Test v0.3.73：补齐酒馆当前 API 与已保存连接配置的模型列表读取，新增通讯侠独立模型选择及自定义 OpenAI 兼容 API 配置；模型缓存按来源隔离，API Key 留在酒馆 Secret Vault。Stable v0.3.70 不变。",
   "notes": "保留 TT v0.3.52、固定旧版 v0.3.41 / v0.3.42、上一正式版 v0.3.62，以及最近十个测试回退快照；本轮新增 v0.3.72 并移除最旧的 v0.3.66。",
   "adoptable_releases": [
     {
