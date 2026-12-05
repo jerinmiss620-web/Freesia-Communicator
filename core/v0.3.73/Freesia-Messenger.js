@@ -5387,7 +5387,7 @@ function contactMessageRows(context) {
         : currentApiModelInfo.models.length ? '从酒馆当前 API 设置读取到 ' + currentApiModelInfo.models.length + ' 个模型。' : '暂未从当前 API 页面读取到模型选项；可点击读取模型列表或手动输入模型 ID。')
       : state.apiMode === 'profile'
         ? (!state.apiProfileId ? '请先选择一个连接配置文件。模型列表会按该配置单独读取。' : apiProfileCatalog.available ? '模型列表可按所选连接配置文件单独读取；配置文件原有模型会作为默认项。' : apiProfileCatalog.reason)
-        : '自定义 API 保存后可读取服务端模型列表，也可以手动填写模型 ID。');
+        : state.apiCustomConfigId ? '已选择自定义 API；可以读取服务端模型列表，也可以手动填写模型 ID。' : '先填写并保存自定义 API，再读取模型列表或手动填写模型 ID。');
     const apiSettingsMarkup =
       '<div class="fm-appearance-settings fm-api-profile-settings">' +
         '<div class="fm-appearance-heading"><strong>API 配置方案</strong><small>默认跟随酒馆当前 API；独立配置只作用于通讯侠，不切换酒馆全局连接。</small></div>' +
