@@ -115,7 +115,7 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - 切换安装方式时停用旧入口即可；不要为更新通讯侠清除酒馆站点数据。
 - 只使用一份 Permanent Bootstrap；不要再单独启用 Remote Loader。
 - Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.74。
-- Stable v0.3.70 与 Test v0.3.73 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
+- Stable v0.3.70 与 Test v0.3.74 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
 - 通道选择由 Remote Loader 0.1.9 保存到当前设备；切换前会二次确认，切换后立即检查所选通道。点击「立即检查更新」安装已校验版本。
 - 从 Test 切回较低版本 Stable 时，只有明确切换并确认后才允许降级；仍保留 SHA-256 校验与 Last Known Good / Previous 回滚保护。
 - 通道选择需要 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9；仅使用静态 ESM 引入且没有 Loader 时，选择器会显示为不可用，不会绕过安全更新链。
