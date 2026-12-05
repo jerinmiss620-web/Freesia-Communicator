@@ -1127,9 +1127,10 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
         } };
       }
       if (apiMap.selected === 'textgenerationwebui') {
+        const apiServer = String(profile['api-url'] || '').trim();
+        if (!apiServer) throw new Error('所选连接配置文件没有填写 API URL，不能借用酒馆当前服务器地址。');
         return { path: '/api/backends/text-completions/status', body: {
-          api_server: profile['api-url'] || context.getTextGenServer?.(apiMap.type) || '',
-          api_type: apiMap.type, secret_id: profile['secret-id'] || undefined,
+          api_server: apiServer, api_type: apiMap.type, secret_id: profile['secret-id'] || undefined,
         } };
       }
       throw new Error('当前连接配置文件不支持读取模型列表。');
@@ -1178,20 +1179,24 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       const currentModels = state.apiMode === 'current' ? getMessengerCurrentApiModelInfo(context).models : [];
       const selectedProfile = state.apiMode === 'profile' ? getSelectedMessengerApiProfile(context)?.profile : null;
       const models = mergeMessengerModelCatalogs(remoteModels, currentModels, selectedProfile?.model ? [selectedProfile.model] : []);
-      state.apiModelCatalogs[sourceKey] = models;
       if (state.apiMode === 'custom') {
         const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
         if (config) config.models = models;
+        delete state.apiModelCatalogs[sourceKey];
+      } else {
+        state.apiModelCatalogs[sourceKey] = models;
       }
       persistMessengerApiSettings();
       state.apiModelStatus = '已从 API 读取 ' + remoteModels.length + ' 个模型' + (models.length > remoteModels.length ? '，并保留当前已选模型' : '') + '。';
     } catch (error) {
       const fallbackModels = getMessengerApiModelOptions(context);
       if (fallbackModels.length) {
-        state.apiModelCatalogs[sourceKey] = fallbackModels;
         if (state.apiMode === 'custom') {
           const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
           if (config) config.models = fallbackModels;
+          delete state.apiModelCatalogs[sourceKey];
+        } else {
+          state.apiModelCatalogs[sourceKey] = fallbackModels;
         }
         persistMessengerApiSettings();
         state.apiModelStatus = '远程读取未成功：' + String(error?.message || error || '未知错误') +
@@ -1252,6 +1257,7 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       const index = state.apiCustomConfigs.findIndex(item => String(item.id) === id);
       if (index >= 0) state.apiCustomConfigs[index] = config;
       else state.apiCustomConfigs.unshift(config);
+      state.apiCustomConfigs = state.apiCustomConfigs.slice(0, 30);
       state.apiMode = 'custom'; state.apiCustomConfigId = id; state.apiProfileId = ''; state.apiModel = '';
       state.apiCustomDraft = { ...config, apiKey: '' };
       state.apiModelStatus = '自定义 API 配置已保存。密钥只保存在酒馆 Secret Vault 中。';
