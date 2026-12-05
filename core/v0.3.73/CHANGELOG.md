@@ -17,7 +17,7 @@
 
 ## Preserved
 - The default Tavern API path continues to use the existing generateRaw flow.
-- Stable Core v0.3.70, the Stable ESM import pointer, and Permanent Bootstrap 1.0.8 are unchanged.
+- Stable Core v0.3.70, the Stable ESM import pointer, and Permanent Bootstrap files are unchanged.
 - Existing User Moments and Char comment/ignore behavior from v0.3.72 are unchanged.
 
 ## Validation
