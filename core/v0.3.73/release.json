@@ -4,9 +4,9 @@
   "channel": "test",
   "version": "0.3.73",
   "source_path": "core/v0.3.73/Freesia-Messenger.js",
-  "source_commit": "88d2da91d96f7603b1237b54b6c020e8abde4d48",
-  "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/88d2da91d96f7603b1237b54b6c020e8abde4d48/core/v0.3.73/Freesia-Messenger.js",
-  "sha256": "03955828609a481f2a49c82834e50914739b5c0dbccaaa1be2f7253726c08452",
-  "size_bytes": 553978,
+  "source_commit": "5d4244210b0925e8f581df96401b60317ca9c520",
+  "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/5d4244210b0925e8f581df96401b60317ca9c520/core/v0.3.73/Freesia-Messenger.js",
+  "sha256": "92736e5fcd5c992ec337861501d5032730b79e6bea5fc3a9b9a8a78a92b93c51",
+  "size_bytes": 554027,
   "changelog_path": "core/v0.3.73/CHANGELOG.md"
 }
