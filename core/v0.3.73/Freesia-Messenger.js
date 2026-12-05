@@ -893,7 +893,9 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       const type = String(settings.type || '');
       const element = textSelectors[type] ? HOST_DOC.querySelector(textSelectors[type]) : null;
       const settingKey = textModelSettings[type];
-      const model = String((element && element.value) || (settingKey ? settings[settingKey] : '') || '');
+      const model = type === 'huggingface'
+        ? 'tgi'
+        : String((element && element.value) || (settingKey ? settings[settingKey] : '') || '');
       return { kind: 'text', source: type, model, models: getMessengerControlModelOptions(element) };
     }
     return { kind: 'unsupported', source: mainApi, model: '', models: [] };
