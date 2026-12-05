@@ -947,6 +947,10 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       : value ? '通讯侠将独立使用模型「' + value + '」。' : '将跟随所选 API 配置的默认模型。';
   }
 
+  function renderMessengerApiSettingsIfOpen() {
+    if (state.currentApp === 'settings' && !state.destroyed) renderSettings();
+  }
+
   async function requestMessengerApiJson(path, body, context, omitContentType = false) {
     const headers = typeof context?.getRequestHeaders === 'function'
       ? context.getRequestHeaders(omitContentType ? { omitContentType: true } : undefined)
@@ -1076,9 +1080,9 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
   async function refreshMessengerApiModels() {
     if (state.apiModelBusy || state.destroyed) return;
     const context = getTavernContext();
-    if (!context) { state.apiModelStatus = '无法读取酒馆上下文。'; renderSettings(); return; }
+    if (!context) { state.apiModelStatus = '无法读取酒馆上下文。'; renderMessengerApiSettingsIfOpen(); return; }
     state.apiModelBusy = true; state.apiModelStatus = '正在读取模型列表…';
-    renderSettings();
+    renderMessengerApiSettingsIfOpen();
     try {
       const request = getMessengerApiStatusRequest(context);
       const response = await requestMessengerApiJson(request.path, request.body, context);
@@ -1097,20 +1101,20 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       state.apiModelStatus = '读取模型列表失败：' + String(error?.message || error || '未知错误') + '。仍可手动输入模型 ID。';
     } finally {
       state.apiModelBusy = false;
-      if (!state.destroyed) renderSettings();
+      if (!state.destroyed) renderMessengerApiSettingsIfOpen();
     }
   }
 
   async function saveMessengerCustomApiConfig() {
     if (state.apiCustomBusy || state.destroyed) return;
     const context = getTavernContext();
-    if (!context) { state.apiModelStatus = '无法读取酒馆上下文，配置没有保存。'; renderSettings(); return; }
+    if (!context) { state.apiModelStatus = '无法读取酒馆上下文，配置没有保存。'; renderMessengerApiSettingsIfOpen(); return; }
     const draft = state.apiCustomDraft || {};
     const name = String(draft.name || '').trim().slice(0, 80);
     const baseUrl = String(draft.baseUrl || '').trim().slice(0, 500);
     const model = String(draft.model || '').trim().slice(0, 240);
-    if (!name) { state.apiModelStatus = '请填写自定义 API 配置名称。'; renderSettings(); return; }
-    if (!baseUrl) { state.apiModelStatus = '请填写 API Base URL。'; renderSettings(); return; }
+    if (!name) { state.apiModelStatus = '请填写自定义 API 配置名称。'; renderMessengerApiSettingsIfOpen(); return; }
+    if (!baseUrl) { state.apiModelStatus = '请填写 API Base URL。'; renderMessengerApiSettingsIfOpen(); return; }
     try {
       const parsed = new URL(baseUrl);
       if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
@@ -1118,11 +1122,11 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       }
     } catch (error) {
       state.apiModelStatus = 'API Base URL 无效：' + String(error?.message || error);
-      renderSettings(); return;
+      renderMessengerApiSettingsIfOpen(); return;
     }
     const existing = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
     state.apiCustomBusy = true; state.apiModelStatus = '正在保存自定义 API…';
-    renderSettings();
+    renderMessengerApiSettingsIfOpen();
     try {
       let secretId = String(existing?.secretId || draft.secretId || '');
       const apiKey = String(draft.apiKey || '').trim();
@@ -1151,17 +1155,17 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       state.apiModelStatus = '保存失败：' + String(error?.message || error || '未知错误');
     } finally {
       state.apiCustomBusy = false;
-      if (!state.destroyed) renderSettings();
+      if (!state.destroyed) renderMessengerApiSettingsIfOpen();
     }
   }
 
   async function deleteMessengerCustomApiConfig() {
     if (state.apiCustomBusy || state.destroyed) return;
     const config = getSelectedMessengerCustomApiConfig();
-    if (!config) { state.apiModelStatus = '请先选择要删除的自定义 API 配置。'; renderSettings(); return; }
+    if (!config) { state.apiModelStatus = '请先选择要删除的自定义 API 配置。'; renderMessengerApiSettingsIfOpen(); return; }
     if (typeof HOST_WIN.confirm === 'function' && !HOST_WIN.confirm('删除自定义 API 配置「' + config.name + '」？')) return;
     const context = getTavernContext();
-    state.apiCustomBusy = true; state.apiModelStatus = '正在删除配置…'; renderSettings();
+    state.apiCustomBusy = true; state.apiModelStatus = '正在删除配置…'; renderMessengerApiSettingsIfOpen();
     try {
       let secretMessage = '';
       if (config.secretId) {
@@ -1179,7 +1183,7 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       state.apiModelStatus = '删除失败：' + String(error?.message || error || '未知错误');
     } finally {
       state.apiCustomBusy = false;
-      if (!state.destroyed) renderSettings();
+      if (!state.destroyed) renderMessengerApiSettingsIfOpen();
     }
   }
 
