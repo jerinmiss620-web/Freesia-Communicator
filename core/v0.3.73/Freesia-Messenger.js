@@ -796,7 +796,7 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       xai: '#model_xai_select', pollinations: '#model_pollinations_select', moonshot: '#model_moonshot_select',
       fireworks: '#model_fireworks_select', cometapi: '#model_cometapi_select', makersuite: '#model_google_select',
       vertexai: '#model_vertexai_select', zai: '#model_zai_select', workers_ai: '#model_workers_ai_select',
-      custom: '#model_custom_select, .model_custom_select', azure_openai: '#azure_openai_model',
+      custom: '#model_custom_select, .model_custom_select', azure_openai: '#model_azure_openai_select, #azure_openai_model',
     };
     const textSelectors = {
       ooba: '#ooba_model, #model_ooba_select', vllm: '#vllm_model, #model_vllm_select',
@@ -956,8 +956,12 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
     const fetcher = HOST_WIN.fetch || fetch;
     const response = await fetcher.call(HOST_WIN, path, options);
     let data = null;
-    try { if (response.status !== 204) data = await response.json(); } catch {
-      try { data = { message: await response.text() }; } catch {}
+    if (response.status !== 204) {
+      const raw = await response.text();
+      if (raw) {
+        try { data = JSON.parse(raw); }
+        catch { data = { message: raw }; }
+      }
     }
     if (!response.ok) throw new Error(String(data?.message || data?.error?.message || ('请求失败（HTTP ' + response.status + '）')));
     return data;
