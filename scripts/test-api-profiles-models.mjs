@@ -53,7 +53,7 @@ assert.match(secretWrite, /api_key_custom/);
 assert.match(secretWrite, /\/api\/secrets\/read/);
 assert.match(secretWrite, /\/api\/secrets\/write/);
 assert.match(secretWrite, /\/api\/secrets\/rotate/);
-assert.match(secretWrite, /preserveId/, 'The Tavern's active custom key must be restored');
+assert.match(secretWrite, /preserveId/, "The Tavern's active custom key must be restored");
 
 const secretDelete = section('async function deleteMessengerCustomApiSecret(', 'function getMessengerApiStatusRequest(');
 assert.match(secretDelete, /active/);
