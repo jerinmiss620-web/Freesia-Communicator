@@ -5372,10 +5372,15 @@ function contactMessageRows(context) {
         ? '跟随连接配置默认模型' + (apiDefaultModel ? '（' + apiDefaultModel + '）' : '')
         : '使用自定义配置中的模型' + (apiDefaultModel ? '（' + apiDefaultModel + '）' : '');
     const apiModelManualValue = apiSelectedModel && !apiSelectedModelInList ? apiSelectedModel : '';
-    const apiModelDisabled = state.apiMode === 'profile' && !state.apiProfileId || state.apiCustomBusy;
+    const currentModelOverrideSupported = currentApiModelInfo.kind === 'chat' || currentApiModelInfo.kind === 'text';
+    const apiModelDisabled = (state.apiMode === 'profile' && !state.apiProfileId)
+      || (state.apiMode === 'current' && !currentModelOverrideSupported)
+      || state.apiCustomBusy;
     const apiModelRefreshDisabled = state.apiModelBusy || apiModelDisabled || (state.apiMode === 'custom' && !state.apiCustomConfigId);
     const apiModelStatus = state.apiModelStatus || (state.apiMode === 'current'
-      ? (currentApiModelInfo.models.length ? '从酒馆当前 API 设置读取到 ' + currentApiModelInfo.models.length + ' 个模型。' : '暂未从当前 API 页面读取到模型选项；可点击读取模型列表或手动输入模型 ID。')
+      ? (currentApiModelInfo.kind === 'unsupported'
+        ? '当前酒馆 API 类型不支持单独覆盖模型；默认生成仍会跟随酒馆 API。若要指定其他模型，请选择连接配置文件或自定义 API。'
+        : currentApiModelInfo.models.length ? '从酒馆当前 API 设置读取到 ' + currentApiModelInfo.models.length + ' 个模型。' : '暂未从当前 API 页面读取到模型选项；可点击读取模型列表或手动输入模型 ID。')
       : state.apiMode === 'profile'
         ? (!state.apiProfileId ? '请先选择一个连接配置文件。模型列表会按该配置单独读取。' : apiProfileCatalog.available ? '模型列表可按所选连接配置文件单独读取；配置文件原有模型会作为默认项。' : apiProfileCatalog.reason)
         : '自定义 API 保存后可读取服务端模型列表，也可以手动填写模型 ID。');
