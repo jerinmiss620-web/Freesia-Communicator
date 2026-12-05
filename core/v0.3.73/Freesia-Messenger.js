@@ -1122,7 +1122,7 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
     try {
       let secretId = String(existing?.secretId || draft.secretId || '');
       const apiKey = String(draft.apiKey || '').trim();
-      if (apiKey) {
+      if (apiKey || !secretId) {
         const savedSecret = await writeMessengerCustomApiSecret(context, name, apiKey);
         secretId = savedSecret.id;
         if (existing?.secretId && existing.secretId !== secretId && existing.secretId !== savedSecret.previousActiveId) {
