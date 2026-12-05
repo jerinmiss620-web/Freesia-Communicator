@@ -899,7 +899,7 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
   }
 
   function getMessengerApiModelOptions(context = getTavernContext()) {
-    const sourceKey = getMessengerApiSourceKey();
+    const sourceKey = getMessengerApiSourceKey(context);
     const cached = state.apiModelCatalogs?.[sourceKey] || [];
     if (state.apiMode === 'profile') {
       const catalog = getMessengerApiProfileCatalog(context);
@@ -927,9 +927,9 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
     return String(getMessengerCurrentApiModelInfo(context).model || '');
   }
 
-  function getMessengerApiModelOverride() {
+  function getMessengerApiModelOverride(context = getTavernContext()) {
     if (state.apiMode === 'custom') return '';
-    return state.apiModelSourceKey === getMessengerApiSourceKey() ? String(state.apiModel || '').trim() : '';
+    return state.apiModelSourceKey === getMessengerApiSourceKey(context) ? String(state.apiModel || '').trim() : '';
   }
 
   function getMessengerApiSelectedModel(context = getTavernContext()) {
@@ -937,7 +937,7 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       const config = getSelectedMessengerCustomApiConfig();
       return String(config?.model || '').trim();
     }
-    const override = getMessengerApiModelOverride();
+    const override = getMessengerApiModelOverride(context);
     return override || getMessengerApiDefaultModel(context);
   }
 
