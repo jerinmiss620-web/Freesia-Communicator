@@ -1025,7 +1025,16 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
       const apiMap = context.CONNECT_API_MAP?.[profile.api];
       if (!apiMap) throw new Error('无法识别所选连接配置文件的 API 类型。');
       if (apiMap.selected === 'openai') {
-        const body = { chat_completion_source: apiMap.source, secret_id: profile['secret-id'] || undefined, custom_url: profile['api-url'] || undefined };
+        const body = {
+          chat_completion_source: apiMap.source,
+          secret_id: profile['secret-id'] || undefined,
+          custom_url: profile['api-url'] || undefined,
+          vertexai_region: profile['api-url'] || undefined,
+          zai_endpoint: profile['api-url'] || undefined,
+          siliconflow_endpoint: profile['api-url'] || undefined,
+          minimax_endpoint: profile['api-url'] || undefined,
+          pollinations_endpoint: profile['api-url'] || undefined,
+        };
         const proxy = context.extensionSettings?.proxies?.find(item => item?.name === profile.proxy);
         if (proxy) { body.reverse_proxy = proxy.url; body.proxy_password = proxy.password; }
         return { path: '/api/backends/chat-completions/status', body };
@@ -1045,7 +1054,7 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
         reverse_proxy: settings.reverse_proxy, proxy_password: settings.proxy_password,
         custom_url: settings.custom_url, custom_include_headers: settings.custom_include_headers,
         azure_base_url: settings.azure_base_url, azure_deployment_name: settings.azure_deployment_name,
-        azure_api_version: settings.azure_api_version, siliconflow_endpoint: settings.siliconflow_endpoint,
+        azure_api_version: settings.azure_api_version, vertexai_region: settings.vertexai_region, siliconflow_endpoint: settings.siliconflow_endpoint,
         minimax_endpoint: settings.minimax_endpoint, pollinations_endpoint: settings.pollinations_endpoint,
         zai_endpoint: settings.zai_endpoint, workers_ai_account_id: settings.workers_ai_account_id,
       } };
@@ -5357,7 +5366,7 @@ function contactMessageRows(context) {
         '<button type="button" data-fm-action="api-custom-save" ' + (state.apiCustomBusy ? 'disabled' : '') + '>保存配置</button>' +
         '<button type="button" data-fm-action="api-custom-delete" ' + (!state.apiCustomConfigId || state.apiCustomBusy ? 'disabled' : '') + '>删除</button>' +
         '</div>' +
-        '<p class="fm-appearance-hint">仅支持 OpenAI 兼容的 Chat Completion API。Base URL 按酒馆「自定义 API」的格式填写。密钥保存在酒馆 Secret Vault，通讯侠只保存密钥 ID；留空不会覆盖酒馆正在使用的密钥。</p>' +
+        '<p class="fm-appearance-hint">仅支持 OpenAI 兼容的 Chat Completion API。Base URL 按酒馆「自定义 API」的格式填写。保存后再刷新模型列表。密钥保存在酒馆 Secret Vault，通讯侠只保存密钥 ID；留空不会覆盖酒馆正在使用的密钥。</p>' +
         '</div>'
       : '';
     const apiModelDefaultLabel = state.apiMode === 'current'
@@ -5371,7 +5380,7 @@ function contactMessageRows(context) {
     const apiModelStatus = state.apiModelStatus || (state.apiMode === 'current'
       ? (currentApiModelInfo.models.length ? '从酒馆当前 API 设置读取到 ' + currentApiModelInfo.models.length + ' 个模型。' : '暂未从当前 API 页面读取到模型选项；可点击读取模型列表或手动输入模型 ID。')
       : state.apiMode === 'profile'
-        ? (apiProfileCatalog.available ? '模型列表可按所选连接配置文件单独读取；配置文件原有模型会作为默认项。' : apiProfileCatalog.reason)
+        ? (!state.apiProfileId ? '请先选择一个连接配置文件。模型列表会按该配置单独读取。' : apiProfileCatalog.available ? '模型列表可按所选连接配置文件单独读取；配置文件原有模型会作为默认项。' : apiProfileCatalog.reason)
         : '自定义 API 保存后可读取服务端模型列表，也可以手动填写模型 ID。');
     const apiSettingsMarkup =
       '<div class="fm-appearance-settings fm-api-profile-settings">' +
