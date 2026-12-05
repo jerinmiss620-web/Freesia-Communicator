@@ -78,6 +78,6 @@ assert.match(generation, /profileModelOverride \? \{ model: profileModelOverride
 assert.match(generation, /ChatCompletionService\.processRequest/);
 assert.match(generation, /TextCompletionService\.processRequest/);
 assert.match(generation, /secret_id: selectedCustomApi\.secretId/);
-assert.doesNotMatch(generation, /context\.mainApi\s*=/, 'Selecting a Messenger model must not mutate Tavern API state');
+assert.doesNotMatch(generation, /context\.mainApi\s*=(?!=)/, 'Selecting a Messenger model must not mutate Tavern API state');
 
 console.log('PASS: active API model catalog, saved Connection Profiles, Messenger-only model overrides, Secret Vault isolation, and custom API CRUD.');
