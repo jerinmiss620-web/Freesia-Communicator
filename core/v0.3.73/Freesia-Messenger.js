@@ -1232,10 +1232,14 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
         }
       }
       const id = String(existing?.id || createMessageId());
-      const config = {
-        id, name, baseUrl, model, secretId,
-        models: normalizeMessengerModelCatalog(existing?.models || state.apiModelCatalogs['custom:' + id] || []),
-      };
+      const sameApiIdentity = !!existing && existing.baseUrl === baseUrl && existing.secretId === secretId;
+      const retainedModels = sameApiIdentity ? normalizeMessengerModelCatalog(existing.models || []) : [];
+      if (!sameApiIdentity) {
+        for (const key of Object.keys(state.apiModelCatalogs)) {
+          if (key === 'custom:' + id || key.startsWith('custom:' + id + ':')) delete state.apiModelCatalogs[key];
+        }
+      }
+      const config = { id, name, baseUrl, model, secretId, models: retainedModels };
       const index = state.apiCustomConfigs.findIndex(item => String(item.id) === id);
       if (index >= 0) state.apiCustomConfigs[index] = config;
       else state.apiCustomConfigs.unshift(config);
@@ -1265,10 +1269,13 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
         if (!deleted) secretMessage = '；密钥仍被酒馆当前 API 使用，因此保留在 Secret Vault 中';
       }
       state.apiCustomConfigs = state.apiCustomConfigs.filter(item => String(item.id) !== String(config.id));
-      delete state.apiModelCatalogs['custom:' + config.id];
+      for (const key of Object.keys(state.apiModelCatalogs)) {
+        if (key === 'custom:' + config.id || key.startsWith('custom:' + config.id + ':')) delete state.apiModelCatalogs[key];
+      }
       state.apiCustomConfigId = '';
       state.apiCustomDraft = { id: '', name: '', baseUrl: '', model: '', secretId: '', apiKey: '' };
       state.apiMode = 'current'; state.apiModel = '';
+      state.apiModelSourceKey = getMessengerApiSourceKey();
       state.apiModelStatus = '自定义 API 配置已删除' + secretMessage + '。';
       persistMessengerApiSettings();
     } catch (error) {
@@ -1281,6 +1288,7 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
 
   function startMessengerCustomApiDraft() {
     state.apiMode = 'custom'; state.apiCustomConfigId = ''; state.apiProfileId = ''; state.apiModel = '';
+    state.apiModelSourceKey = getMessengerApiSourceKey();
     state.apiCustomDraft = { id: '', name: '', baseUrl: '', model: '', secretId: '', apiKey: '' };
     state.apiModelStatus = '填写 OpenAI 兼容 API 信息后保存。';
     persistMessengerApiSettings();
@@ -2610,6 +2618,10 @@ function contactMessageRows(context) {
             azure_deployment_name: settings.azure_deployment_name,
             azure_api_version: settings.azure_api_version,
             vertexai_region: settings.vertexai_region,
+            vertexai_auth_mode: settings.vertexai_auth_mode,
+            vertexai_express_project_id: settings.vertexai_express_project_id,
+            nanogpt_provider: settings.nanogpt_provider,
+            nanogpt_payg_override: settings.nanogpt_payg_override,
             zai_endpoint: settings.zai_endpoint,
             siliconflow_endpoint: settings.siliconflow_endpoint,
             minimax_endpoint: settings.minimax_endpoint,
