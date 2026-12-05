@@ -1008,10 +1008,11 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
     if (state.apiMode === 'custom') state.apiCustomDraft.model = value;
     else { state.apiModel = value; state.apiModelSourceKey = getMessengerApiSourceKey(); }
     persistMessengerApiSettings();
-    const status = state.root?.querySelector('[data-fm-api-model-status]');
-    if (status) status.textContent = state.apiMode === 'custom'
+    state.apiModelStatus = state.apiMode === 'custom'
       ? '自定义配置的模型已修改；点击「保存配置」后应用。'
       : value ? '通讯侠将独立使用模型「' + value + '」。' : '将跟随所选 API 配置的默认模型。';
+    const status = state.root?.querySelector('[data-fm-api-model-status]');
+    if (status) status.textContent = state.apiModelStatus;
   }
 
   function renderMessengerApiSettingsIfOpen() {
