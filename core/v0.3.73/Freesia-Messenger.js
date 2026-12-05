@@ -709,7 +709,7 @@ function getMessengerApiProfileCatalog(context = getTavernContext()) {
     const seen = new Set();
     for (const item of items) {
       const id = typeof item === 'string' ? item.trim() : String(item?.id || '').trim();
-      if (!id || seen.has(id)) continue;
+      if (!id || ['none', '<none>', 'null', 'undefined'].includes(id.toLowerCase()) || seen.has(id)) continue;
       seen.add(id);
       const label = typeof item === 'object' && item ? String(item.name || item.label || id).trim() : id;
       output.push({ id: id.slice(0, 240), label: (label || id).slice(0, 240) });
