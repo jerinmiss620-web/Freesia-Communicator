@@ -4009,7 +4009,10 @@ function contactMessageRows(context) {
       renderContacts();
       return;
     }
+    if (target.matches?.('[data-fm-api-source]')) { setMessengerApiMode(target.value); return; }
     if (target.matches?.('[data-fm-api-profile]')) { setMessengerApiProfile(target.value); return; }
+    if (target.matches?.('[data-fm-api-custom-config]')) { setMessengerCustomApiConfig(target.value); return; }
+    if (target.matches?.('[data-fm-api-model]')) { setMessengerApiModel(target.value); const manual = state.root?.querySelector('[data-fm-api-model-manual]'); if (manual) manual.value = ''; return; }
     if (!target.matches?.('[data-fm-memory-field]')) return;
     const key = target.getAttribute('data-fm-memory-field');
     if (['threshold','retain'].includes(key)) updatePhoneMemorySettings({ ...state.phoneMemory, [key]: Number(target.value) });
@@ -4017,6 +4020,15 @@ function contactMessageRows(context) {
 
   function handleRootInput(event) {
     const target = event.target;
+    if (target.matches?.('[data-fm-api-custom-field]')) {
+      const field = target.getAttribute('data-fm-api-custom-field');
+      if (['name', 'baseUrl', 'apiKey', 'headers'].includes(field)) state.apiCustomDraft[field] = target.value;
+      return;
+    }
+    if (target.matches?.('[data-fm-api-model-manual]')) {
+      setMessengerApiModel(target.value);
+      return;
+    }
     if (target.matches?.('[data-fm-proactive-field]')) {
       const key = target.getAttribute('data-fm-proactive-field');
       setProactiveField(key, key === 'notify' ? target.checked : Number(target.value));
@@ -5932,6 +5944,10 @@ function contactMessageRows(context) {
     if (!actionButton) return;
     const action = actionButton.getAttribute('data-fm-action');
     if (action === 'settings-open') openSettings();
+    else if (action === 'api-model-refresh') void refreshMessengerApiModels();
+    else if (action === 'api-custom-new') startMessengerCustomApiDraft();
+    else if (action === 'api-custom-save') void saveMessengerCustomApiConfig();
+    else if (action === 'api-custom-delete') void deleteMessengerCustomApiConfig();
     else if (action === 'settings-back') returnFromSettings();
     else if (action === 'presets-back') renderSettings();
     else if (action === 'presets-open') openPresetSettings();
@@ -7056,6 +7072,16 @@ function contactMessageRows(context) {
       #${ROOT_ID} .fm-proactive-fields select { --fm-control-padding: 5px 8px; --fm-control-radius: 8px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.4; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: auto; min-width: 64px; }
       #${ROOT_ID} .fm-api-profile-row { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; color: light-dark(#766b77, var(--fm-text)); font-size: max(var(--fm-font-cn-min), 12px); }
       #${ROOT_ID} .fm-api-profile-row select { --fm-control-padding: 7px 10px; --fm-control-radius: 9px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.4; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: 100%; min-width: 0; }
+      #${ROOT_ID} .fm-api-profile-row input, #${ROOT_ID} .fm-api-custom-form textarea { --fm-control-padding: 7px 10px; --fm-control-radius: 9px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.45; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: 100%; min-width: 0; }
+      #${ROOT_ID} .fm-api-model-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      #${ROOT_ID} .fm-api-model-actions button, #${ROOT_ID} .fm-api-custom-actions button { min-height: 31px; padding: 5px 10px; border: 1px solid light-dark(#e6dce4, var(--fm-line)); border-radius: 9px; color: light-dark(#8d7084, var(--fm-accent)); background: light-dark(rgb(255 255 255 / 72%), var(--fm-card)); font-size: max(var(--fm-font-cn-min), 12px); cursor: pointer; }
+      #${ROOT_ID} .fm-api-model-actions button:disabled, #${ROOT_ID} .fm-api-custom-actions button:disabled { opacity: .5; cursor: wait; }
+      #${ROOT_ID} .fm-api-model-actions small { color: light-dark(#a0929f, var(--fm-text-muted)); font-size: max(var(--fm-font-cn-min), 11px); }
+      #${ROOT_ID} .fm-api-custom-form { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px dashed light-dark(#e1d3dc, var(--fm-line)); }
+      #${ROOT_ID} .fm-api-custom-form label { display: flex; flex-direction: column; gap: 5px; color: light-dark(#766b77, var(--fm-text)); font-size: max(var(--fm-font-cn-min), 12px); }
+      #${ROOT_ID} .fm-api-custom-form textarea { min-height: 56px; resize: vertical; }
+      #${ROOT_ID} .fm-api-custom-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+      #${ROOT_ID} .fm-api-custom-actions button:nth-child(2) { color: light-dark(#fff, var(--fm-on-accent)); border-color: transparent; background: light-dark(#a9879a, var(--fm-accent)); }
       #${ENTRY_ID} {
         /* Independent viewport portal: do not inherit host button layout or theme styling. */
         --fm-ball-start: #a77d91; --fm-ball-end: #806f88;
