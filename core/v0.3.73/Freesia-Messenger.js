@@ -2372,17 +2372,24 @@ function contactMessageRows(context) {
 
     const selectedProfileInfo = getSelectedMessengerApiProfile(context);
     const selectedProfile = selectedProfileInfo?.profile || null;
+    const selectedCustomApi = getSelectedMessengerCustomApiConfig();
+    if (state.apiMode === 'profile' && !selectedProfile) {
+      throw new Error(state.apiProfileStatus || '请先选择一个酒馆连接配置文件。');
+    }
+    if (state.apiMode === 'custom' && !selectedCustomApi) {
+      throw new Error('请先保存并选择一份通讯侠自定义 API 配置。');
+    }
     const selectedProfileApi = selectedProfile
       ? (context.CONNECT_API_MAP?.[selectedProfile.api]?.selected || '')
       : '';
     if (selectedProfile && !['openai', 'textgenerationwebui'].includes(selectedProfileApi)) {
-      throw new Error('所选 API 配置不再支持通讯侠独立调用，请在设置中重新选择或恢复跟随酒馆当前 API。');
+      throw new Error('所选 API 配置类型暂不支持通讯侠独立调用。');
     }
 
-    const api = selectedProfile ? selectedProfileApi : String(context.mainApi || '');
+    const api = selectedProfile ? selectedProfileApi : selectedCustomApi ? 'openai' : String(context.mainApi || '');
     const instructEnabled = selectedProfile
       ? (api !== 'openai' && !!selectedProfile.instruct)
-      : (!!context.powerUserSettings?.instruct?.enabled && api !== 'openai' && api !== 'novel');
+      : (!selectedCustomApi && !!context.powerUserSettings?.instruct?.enabled && api !== 'openai' && api !== 'novel');
     const outputSpeaker = contactExtractor ? '人物提取器' : communityMode ? '社区编辑' : publisherMode ? String(options.publisherName || '公众号').trim() : info.characterName;
     const prefill = !options.structured && api !== 'openai' && !instructEnabled ? outputSpeaker + ':' : '';
     const rawOptions = {
@@ -2392,23 +2399,11 @@ function contactMessageRows(context) {
     };
     if (Number(options.responseLength) > 0) rawOptions.responseLength = Number(options.responseLength);
 
+    const responseLength = Number(options.responseLength) > 0 ? Number(options.responseLength) : undefined;
+    const useCurrentModelOverride = state.apiMode === 'current' && !!String(state.apiModel || '').trim();
+    const useIndependentApi = !!selectedProfile || !!selectedCustomApi || useCurrentModelOverride;
     let result;
-    if (selectedProfile && selectedProfileInfo?.service) {
-      let profilePrompt = promptMessages;
-      if (api === 'textgenerationwebui') {
-        if (instructEnabled) {
-          profilePrompt = promptMessages.map(message => ({
-            ...message,
-            ...(message.role === 'user' ? { name: info.userName } : message.role === 'assistant' ? { name: info.characterName } : {}),
-          }));
-        } else {
-          profilePrompt = promptMessages.map(message => {
-            const speaker = message.role === 'user' ? info.userName : message.role === 'assistant' ? info.characterName : '';
-            return (speaker ? speaker + ': ' : '') + message.content;
-          }).join('\n') + '\n' + prefill;
-        }
-      }
-
+    if (useIndependentApi) {
       const AbortControllerCtor = HOST_WIN.AbortController || AbortController;
       const abortController = new AbortControllerCtor();
       const eventSource = context.eventSource;
@@ -2416,20 +2411,126 @@ function contactMessageRows(context) {
       const stopListener = () => abortController.abort(new Error('通讯侠生成已停止。'));
       if (stopEvent && typeof eventSource?.on === 'function') eventSource.on(stopEvent, stopListener);
       try {
-        const response = await selectedProfileInfo.service.sendRequest(
-          selectedProfile.id,
-          profilePrompt,
-          Number(options.responseLength) > 0 ? Number(options.responseLength) : undefined,
-          { stream: false, signal: abortController.signal, extractData: true, includePreset: true, includeInstruct: true },
-        );
-        result = String(response?.content ?? '').trim();
-        if (!result) throw new Error('所选 API 配置没有返回可读取的正文。');
-        const trimmed = result;
+        let response;
+        if (selectedProfile && selectedProfileInfo?.service) {
+          let profilePrompt = promptMessages;
+          if (api === 'textgenerationwebui') {
+            if (instructEnabled) {
+              profilePrompt = promptMessages.map(message => ({
+                ...message,
+                ...(message.role === 'user' ? { name: info.userName } : message.role === 'assistant' ? { name: info.characterName } : {}),
+              }));
+            } else {
+              profilePrompt = promptMessages.map(message => {
+                const speaker = message.role === 'user' ? info.userName : message.role === 'assistant' ? info.characterName : '';
+                return (speaker ? speaker + ': ' : '') + message.content;
+              }).join('\n') + '\n' + prefill;
+            }
+          }
+          const modelOverride = String(state.apiModel || '').trim();
+          if (!modelOverride && !String(selectedProfile.model || '').trim()) {
+            throw new Error('所选连接配置文件没有模型 ID，请在通讯侠设置中手动填写模型 ID。');
+          }
+          response = await selectedProfileInfo.service.sendRequest(
+            selectedProfile.id,
+            profilePrompt,
+            responseLength,
+            { stream: false, signal: abortController.signal, extractData: true, includePreset: true, includeInstruct: true },
+            modelOverride ? { model: modelOverride } : {},
+          );
+        } else if (selectedCustomApi) {
+          const model = getMessengerApiSelectedModel(context);
+          if (!model) throw new Error('请在自定义 API 配置中填写或选择模型 ID。');
+          if (typeof context.ChatCompletionService?.processRequest !== 'function') {
+            throw new Error('当前酒馆没有提供 Chat Completion 独立请求接口。');
+          }
+          response = await context.ChatCompletionService.processRequest({
+            stream: false,
+            messages: promptMessages,
+            max_tokens: responseLength,
+            model,
+            chat_completion_source: 'custom',
+            custom_url: selectedCustomApi.baseUrl,
+            custom_include_headers: selectedCustomApi.headers || '',
+            secret_id: selectedCustomApi.secretId || undefined,
+          }, {}, true, abortController.signal);
+        } else if (useCurrentModelOverride && context.mainApi === 'openai') {
+          if (typeof context.ChatCompletionService?.processRequest !== 'function') {
+            throw new Error('当前酒馆没有提供 Chat Completion 独立请求接口，无法单独覆盖模型。');
+          }
+          const settings = context.chatCompletionSettings || {};
+          const requestData = {
+            stream: false,
+            messages: promptMessages,
+            max_tokens: responseLength,
+            model: String(state.apiModel).trim(),
+            chat_completion_source: settings.chat_completion_source,
+            reverse_proxy: settings.reverse_proxy,
+            proxy_password: settings.proxy_password,
+            custom_url: settings.custom_url,
+            custom_include_headers: settings.custom_include_headers,
+            custom_prompt_post_processing: settings.custom_prompt_post_processing,
+            azure_base_url: settings.azure_base_url,
+            azure_deployment_name: settings.azure_deployment_name,
+            azure_api_version: settings.azure_api_version,
+            vertexai_region: settings.vertexai_region,
+            zai_endpoint: settings.zai_endpoint,
+            siliconflow_endpoint: settings.siliconflow_endpoint,
+            minimax_endpoint: settings.minimax_endpoint,
+            pollinations_endpoint: settings.pollinations_endpoint,
+            workers_ai_account_id: settings.workers_ai_account_id,
+          };
+          const presetManager = context.getPresetManager?.('openai');
+          response = await context.ChatCompletionService.processRequest(
+            requestData,
+            { presetName: presetManager?.getSelectedPresetName?.() },
+            true,
+            abortController.signal,
+          );
+        } else if (useCurrentModelOverride && context.mainApi === 'textgenerationwebui') {
+          if (typeof context.TextCompletionService?.processRequest !== 'function') {
+            throw new Error('当前酒馆没有提供 Text Completion 独立请求接口，无法单独覆盖模型。');
+          }
+          const settings = context.textCompletionSettings || {};
+          const type = String(settings.type || '');
+          if (!type) throw new Error('无法识别酒馆当前 Text Completion API 类型。');
+          let textPrompt = promptMessages;
+          if (instructEnabled) {
+            textPrompt = promptMessages.map(message => ({
+              ...message,
+              ...(message.role === 'user' ? { name: info.userName } : message.role === 'assistant' ? { name: info.characterName } : {}),
+            }));
+          } else {
+            textPrompt = promptMessages.map(message => {
+              const speaker = message.role === 'user' ? info.userName : message.role === 'assistant' ? info.characterName : '';
+              return (speaker ? speaker + ': ' : '') + message.content;
+            }).join('\n') + '\n' + prefill;
+          }
+          const presetManager = context.getPresetManager?.('textgenerationwebui');
+          const instructManager = context.getPresetManager?.('instruct');
+          response = await context.TextCompletionService.processRequest({
+            stream: false,
+            prompt: textPrompt,
+            max_tokens: responseLength,
+            model: String(state.apiModel).trim(),
+            api_type: type,
+            api_server: context.getTextGenServer?.(type) || '',
+          }, {
+            presetName: presetManager?.getSelectedPresetName?.(),
+            instructName: instructEnabled ? instructManager?.getSelectedPresetName?.() : undefined,
+            instructSettings: instructEnabled ? context.powerUserSettings?.instruct : undefined,
+          }, true, abortController.signal);
+        } else {
+          throw new Error('当前酒馆 API 类型不支持独立覆盖模型；请使用连接配置文件或自定义 API。');
+        }
+        const responseContent = response && typeof response === 'object' ? response.content : response;
+        result = String(responseContent ?? '').trim();
+        if (!result) throw new Error('所选 API / 模型没有返回可读取的正文。');
         for (const label of [...new Set([outputSpeaker, info.characterName].filter(Boolean))]) {
           const prefix = label + ':';
           const prefixCn = label + '：';
-          if (trimmed.startsWith(prefix)) { result = trimmed.slice(prefix.length).trimStart(); break; }
-          if (trimmed.startsWith(prefixCn)) { result = trimmed.slice(prefixCn.length).trimStart(); break; }
+          if (result.startsWith(prefix)) { result = result.slice(prefix.length).trimStart(); break; }
+          if (result.startsWith(prefixCn)) { result = result.slice(prefixCn.length).trimStart(); break; }
         }
       } finally {
         if (stopEvent && typeof eventSource?.removeListener === 'function') eventSource.removeListener(stopEvent, stopListener);
