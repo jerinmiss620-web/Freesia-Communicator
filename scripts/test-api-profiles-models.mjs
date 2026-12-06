@@ -4,20 +4,20 @@ import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
 const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-const release = JSON.parse(await readFile(new URL('../core/v0.3.77/release.json', import.meta.url), 'utf8'));
-const source = await readFile(new URL('../core/v0.3.77/Freesia-Messenger.js', import.meta.url), 'utf8');
+const release = JSON.parse(await readFile(new URL('../core/v0.3.79/release.json', import.meta.url), 'utf8'));
+const source = await readFile(new URL('../core/v0.3.79/Freesia-Messenger.js', import.meta.url), 'utf8');
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 
-assert.equal(manifest.latest_version, '0.3.77');
-assert.equal(manifest.release.version, '0.3.77');
-assert.equal(release.version, '0.3.77');
-assert.equal(release.source_path, 'core/v0.3.77/Freesia-Messenger.js');
+assert.equal(manifest.latest_version, '0.3.79');
+assert.equal(manifest.release.version, '0.3.79');
+assert.equal(release.version, '0.3.79');
+assert.equal(release.source_path, 'core/v0.3.79/Freesia-Messenger.js');
 assert.equal(manifest.release.source_commit, release.source_commit);
 assert.equal(manifest.release.sha256, release.sha256);
 assert.equal(manifest.release.size_bytes, release.size_bytes);
 assert.equal(release.sha256, createHash('sha256').update(source, 'utf8').digest('hex'));
 assert.equal(release.size_bytes, Buffer.byteLength(source, 'utf8'));
-assert.equal(stable.latest_version, '0.3.70', 'Stable pointer must remain unchanged');
+assert.equal(stable.latest_version, '0.3.78', 'Stable pointer must remain unchanged');
 assert(manifest.adoptable_releases.length <= 10, 'Test rollback list must stay within ten releases');
 assert(manifest.adoptable_releases.some(item => item.version === '0.3.75'), 'Previous Test v0.3.75 must remain adoptable');
 assert(manifest.adoptable_releases.some(item => item.version === '0.3.76'), 'Previous Test v0.3.76 must remain adoptable');

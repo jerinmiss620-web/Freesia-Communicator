@@ -3,14 +3,14 @@ import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
 const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-const release = JSON.parse(await readFile(new URL('../core/v0.3.77/release.json', import.meta.url), 'utf8'));
+const release = JSON.parse(await readFile(new URL('../core/v0.3.79/release.json', import.meta.url), 'utf8'));
 const source = await readFile(new URL('../' + manifest.release.source_path, import.meta.url), 'utf8');
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 
-assert.equal(manifest.latest_version, '0.3.77');
-assert.equal(manifest.release.version, '0.3.77');
-assert.equal(release.version, '0.3.77');
-assert.equal(stable.latest_version, '0.3.70', 'Stable pointer must remain unchanged');
+assert.equal(manifest.latest_version, '0.3.79');
+assert.equal(manifest.release.version, '0.3.79');
+assert.equal(release.version, '0.3.79');
+assert.equal(stable.latest_version, '0.3.78', 'Stable pointer must remain unchanged');
 new Script(source, { filename: manifest.release.source_path });
 
 function section(start, end) {
@@ -68,4 +68,4 @@ assert.doesNotMatch(commentRetry, /post\.authorType !== 'char'/, 'User comments 
 
 assert.match(source, /const COMMUNITY_DATA_KEY = 'freesia_messenger_community_v1'/, 'Community storage remains present and independent');
 assert.match(source, /state\.momentPostSending/);
-console.log('PASS: v0.3.77 Connection Profile discovery, Chat/Text request fallback, iPhone-style API settings, User Moments and Stable pointer isolation.');
+console.log('PASS: v0.3.79 Connection Profile discovery, Chat/Text request fallback, iPhone-style API settings, User Moments and Stable pointer isolation.');
