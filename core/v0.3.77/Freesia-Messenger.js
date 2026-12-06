@@ -5898,11 +5898,11 @@ function renderSettings() {
     renderSettingsSubpage('API 与模型',
       '<section class="fm-ios-section"><div class="fm-ios-section-title">连接配置</div><div class="fm-ios-group">' +
         rows.join('') + '</div></section>' +
-      '<section class="fm-ios-section"><div class="fm-ios-group fm-ios-action-group">' +
+      '<section class="fm-ios-section">' +
         '<button type="button" class="fm-ios-action" data-fm-action="api-model-refresh" ' +
         ((state.apiModelBusy || (state.apiMode === 'profile' && !state.apiProfileId) ||
           (state.apiMode === 'custom' && !state.apiCustomConfigId)) ? 'disabled' : '') + '>' +
-        (state.apiModelBusy ? '正在读取模型…' : '读取 / 刷新模型列表') + '</button></div>' +
+        (state.apiModelBusy ? '正在读取模型…' : '读取 / 刷新模型列表') + '</button>' +
         '<p class="fm-ios-note" data-fm-api-model-status>' + escapeHtml(status) + '</p></section>' +
       '<p class="fm-ios-footnote">默认行为保持跟随酒馆当前 API。连接方案、保存为模型和自定义 API 仅用于通讯侠独立请求，不覆盖酒馆全局 API、预设或模型。</p>');
   }
@@ -6028,7 +6028,7 @@ function renderApiModelSettingsPage() {
         '</select></label><label class="fm-ios-field"><span>手动填写模型 ID</span><input type="text" maxlength="240" ' +
         'data-fm-api-model-manual value="' + escapeHtml(apiSelectedModel && !apiSelectedModelInList ? apiSelectedModel : '') +
         '" placeholder="可填写列表中没有显示的模型 ID" ' + (disabled ? 'disabled' : '') + '></label></div></section>' +
-      '<section class="fm-ios-section"><div class="fm-ios-group fm-ios-action-group"><button type="button" class="fm-ios-action" ' +
+      '<section class="fm-ios-section"><button type="button" class="fm-ios-action" ' +
         'data-fm-action="api-model-refresh" ' +
         ((state.apiModelBusy || disabled || (state.apiMode === 'custom' && !state.apiCustomConfigId)) ? 'disabled' : '') + '>' +
         (state.apiModelBusy ? '正在读取…' : '读取 / 刷新模型列表') + '</button></div><p class="fm-ios-note" data-fm-api-model-status>' +
