@@ -19,7 +19,7 @@ assert.equal(release.sha256, createHash('sha256').update(source, 'utf8').digest(
 assert.equal(release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert.equal(stable.latest_version, '0.3.70', 'Stable pointer must remain unchanged');
 assert(manifest.adoptable_releases.length <= 10, 'Test rollback list must stay within ten releases');
-assert(manifest.adoptable_releases.some(item => item.version === '0.3.74'), 'Previous Test v0.3.73 must remain adoptable');
+assert(manifest.adoptable_releases.some(item => item.version === '0.3.74'), 'Previous Test v0.3.74 must remain adoptable');
 assert(!manifest.adoptable_releases.some(item => item.version === '0.3.68'), 'Oldest Test snapshot should be dropped to retain the ten-release cap');
 
 new Script(source, { filename: release.source_path });
@@ -313,7 +313,7 @@ assert.equal(unreadableSecretState.secretId, 'keep-original-id',
 assert.match(unreadableSecretState.warning, /无法核对/);
 
 
-const secretCode = section('async function writeMessengerCustomApiSecret(', 'function getMessengerApiStatusRequest(context)');
+const secretCode = section('async function writeMessengerCustomApiSecret(', 'function getMessengerApiStatusRequest(context, options = {})');
 function createSecretHarness(initialSecrets, failRotation = false) {
   let secrets = initialSecrets.map(item => ({ ...item }));
   let nextId = 1;
