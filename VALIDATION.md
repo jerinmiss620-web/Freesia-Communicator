@@ -42,11 +42,15 @@
 ## API Connection Profile and model catalog compatibility
 
 - Saved-profile discovery reads `extensionSettings.connectionManager.profiles` directly, with the legacy `extension_settings.connection_manager.profiles` alias retained.
+- TauriTavern 2.4.0 also stores Save Model Only entries in `extensionSettings.connectionManager.modelTargets`; these are catalogued separately from Connection Profiles and retain a distinct `modelTarget` selection kind.
+- TauriTavern 2.4.0 `ConnectionManagerRequestService` supports OpenAI Chat Completion only. Use `sendRequest` only when the host confirms the selected Connection Profile is supported; Text Completion profiles and all model targets bypass it.
+- Model-target requests preserve the saved API identifier, model, endpoint, provider-specific `secretRef`, custom API format and adapter hints. Text targets use `TextCompletionService`; Chat targets use `ChatCompletionService`.
+- Regression fixtures use TauriTavern's actual API-map identifiers, including `custom_openai_responses` and `ooba`, rather than synthetic profile API names.
 - Discovery does not require `ConnectionManagerRequestService.sendRequest`; the `getSupportedProfiles()` compatibility fallback also works without `sendRequest`.
 - Model-list requests use the selected profile's API type, endpoint and resolved Secret Vault provider slot. They do not require the generation request service.
 - Generation prefers Connection Manager `sendRequest` when available. Otherwise Chat Completion uses `ChatCompletionService.processRequest` and Text Completion uses `TextCompletionService.processRequest`.
 - The selected profile is never silently replaced by the Tavern's current API. Text Completion requires its own saved API URL and never borrows the global Text Completion server.
-- Regression tests cover direct saved-profile discovery without request transport, both native service fallbacks, model refresh without Connection Manager, secret-ID overrides, and request-source isolation.
+- Regression tests cover direct saved-profile and TT model-target discovery without request transport, actual TT API identifiers, both native service fallbacks, model refresh without Connection Manager, provider-specific Secret Vault overrides, adapter hints, and request-source isolation.
 
 ## iPhone-style Settings UI
 
@@ -86,6 +90,7 @@ Repository and CDN checks are not a substitute for testing in the actual Tavern 
 - The selected channel persists after refreshing or restarting the Tavern host.
 - Existing private conversations and saved contact data remain available.
 - On each ST / TT host, the saved Chat Completion and Text Completion profiles appear even when `ConnectionManagerRequestService.sendRequest` is unavailable.
+- On TT 2.4.0, Save Model Only Chat / Text targets appear separately, remain selected after reopening settings, and use their own endpoint, model and Secret Vault reference.
 - Refresh model catalogs from each saved profile and verify the displayed models match that profile's endpoint; test generation separately through the Chat / Text fallback service.
 - Navigate API source → profile → model → custom API and back; verify the main Settings page remains concise and direct toggles stay aligned on the right.
 
