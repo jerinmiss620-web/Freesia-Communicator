@@ -2,7 +2,7 @@ name: Validate Freesia Messenger releases
 
 on:
   push:
-    branches: [main, feat/messenger-api-model-catalog-custom-20261206]
+    branches: [main, feat/messenger-api-model-catalog-custom-20261206, 'release/**']
   pull_request:
     branches: [main]
   schedule:

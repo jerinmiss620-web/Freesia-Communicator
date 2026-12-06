@@ -2,7 +2,7 @@ name: Validate Freesia Messenger Stable Release
 
 on:
   push:
-    branches: [main, feat/messenger-api-model-catalog-custom-20261206]
+    branches: [main, feat/messenger-api-model-catalog-custom-20261206, 'release/**']
     paths:
       - 'bootstrap/Freesia-Communicator-Permanent-Bootstrap-1.0.8.js'
       - 'bootstrap/Freesia-Communicator-Permanent-Bootstrap-1.0.8.json'
