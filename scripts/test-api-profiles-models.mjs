@@ -830,6 +830,7 @@ assert.equal(ttServiceCalls.length, 1);
 assert.equal(ttTextProcessArgs[0].api_server, 'https://tt-target-text.example/v1');
 assert.equal(ttTextProcessArgs[0].secret_id, 'resolved-tt-text-target-secret');
 
+statusState.apiMode = 'profile';
 selectedProfile = { profile: ttChatTarget, itemKind: 'modelTarget' };
 const ttTargetStatus = getStatusRequest(ttContext, { secretId: 'resolved-tt-target-secret' });
 assert.equal(ttTargetStatus.body.secret_id, 'resolved-tt-target-secret');
