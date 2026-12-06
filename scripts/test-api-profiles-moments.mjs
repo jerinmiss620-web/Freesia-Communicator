@@ -25,7 +25,13 @@ assert.match(source, /API_PROFILE_KEY = 'freesia_messenger_api_profile_v1'/);
 assert.match(source, /ConnectionManagerRequestService/);
 assert.match(source, /getSupportedProfiles\(\)/);
 
-assert(source.includes('extensionSettings?.connectionManager?.profiles'));
+assert.match(source, /function extensionSettingsForMessengerProfile\(context\)/,
+  'Connection Manager data must be read through the shared host compatibility accessor');
+assert.match(source, /const manager = extensionSettings\?\.connectionManager \|\| extensionSettings\?\.connection_manager/);
+assert.match(source, /Array\.isArray\(manager\?\.profiles\)/,
+  'Saved Connection Profiles must be read directly from the persisted manager collection');
+assert.match(source, /Array\.isArray\(manager\?\.modelTargets\)/,
+  'TauriTavern Save Model Only entries must be read directly from the persisted model-target collection');
 assert(source.includes('async function sendMessengerApiProfileRequest'));
 assert(source.includes('ChatCompletionService'));
 assert(source.includes('TextCompletionService'));
