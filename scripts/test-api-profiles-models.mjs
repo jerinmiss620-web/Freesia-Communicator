@@ -70,6 +70,12 @@ assert(apiSourcePageCode.includes('api-source-select'));
 const apiProfilePageCode = section('function renderApiProfileSettingsPage()', 'function renderApiModelSettingsPage()');
 assert(apiProfilePageCode.includes('Chat Completion') && apiProfilePageCode.includes('Text Completion'));
 assert(apiProfilePageCode.includes('data-fm-api-profile-id'));
+assert(apiProfilePageCode.includes('catalog.modelTargets.filter'),
+  'The Connection Profile detail page must enumerate TauriTavern Save Model Only entries');
+assert(apiProfilePageCode.includes("renderRows(chatTargets, 'modelTarget')"));
+assert(apiProfilePageCode.includes("renderRows(textTargets, 'modelTarget')"));
+assert(apiProfilePageCode.includes('data-fm-api-profile-kind'),
+  'Saved model selection must preserve its item kind separately from its ID');
 const apiModelPageCode = section('function renderApiModelSettingsPage()', 'function renderApiCustomSettingsPage()');
 assert(apiModelPageCode.includes('data-fm-api-model'));
 assert(apiModelPageCode.includes('data-fm-api-model-manual'));
@@ -94,7 +100,7 @@ assert(!persistence.includes('api_key_custom'), 'Secret Vault key material must 
 
 const identityCode = section('function messengerApiFingerprint(value)', 'function getMessengerControlModelOptions(element)');
 const identityState = { apiMode: 'current', apiProfileId: '', apiCustomConfigId: '' };
-let identityProfile = { id: 'p1', api: 'openai:custom', 'api-url': 'https://one.example/v1', 'secret-id': 'profile-secret' };
+let identityProfile = { id: 'p1', api: 'custom_openai_responses', 'api-url': 'https://one.example/v1', 'secret-id': 'profile-secret' };
 let identityCustom = { id: 'c1', baseUrl: 'https://one.example/v1', secretId: 'custom-secret' };
 let identityContext = { mainApi: 'openai', chatCompletionSettings: { chat_completion_source: 'custom', custom_url: 'https://one.example/v1' } };
 const getSourceKey = new Script(
@@ -190,13 +196,13 @@ const profileCatalogApi = new Script(
   '(() => {' + profileCatalogCode + '\nreturn { getMessengerApiProfileKind, getMessengerApiProfileCatalog };})()',
   { filename: 'api-profile-catalog-test.js' },
 ).runInNewContext({ getTavernContext: () => null, HOST_WIN: {}, SCRIPT_WIN: {} });
-const chatProfile = { id: 'cc1', mode: 'cc', api: 'openai:custom', name: 'Chat API', model: 'chat-model' };
-const textProfile = { id: 'tc1', mode: 'tc', api: 'textgenerationwebui:ooba', name: 'Text API', model: 'text-model' };
+const chatProfile = { id: 'cc1', mode: 'cc', api: 'custom_openai_responses', name: 'Chat API', model: 'chat-model' };
+const textProfile = { id: 'tc1', mode: 'tc', api: 'ooba', name: 'Text API', model: 'text-model' };
 const unsupportedProfile = { id: 'legacy', mode: 'tc', api: 'kobold', name: 'Unsupported' };
 const profileCatalogContext = {
   CONNECT_API_MAP: {
-    'openai:custom': { selected: 'openai', source: 'custom' },
-    'textgenerationwebui:ooba': { selected: 'textgenerationwebui', type: 'ooba' },
+    'custom_openai_responses': { selected: 'openai', source: 'custom' },
+    'ooba': { selected: 'textgenerationwebui', type: 'ooba' },
     kobold: { selected: 'kobold' },
   },
   extensionSettings: {
@@ -279,7 +285,7 @@ const chatRequestResult = await profileRequestApi({
     chatProcessArgs = args;
     return Promise.resolve({ ok: true, type: 'chat' });
   } },
-}, chatRequestProfile, profileCatalogContext.CONNECT_API_MAP['openai:custom'],
+}, chatRequestProfile, profileCatalogContext.CONNECT_API_MAP['custom_openai_responses'],
 [{ role: 'user', content: 'hello' }], 256,
 { stream: false, signal: null, extractData: true, includePreset: true, includeInstruct: true },
 { secret_id: 'resolved-chat-secret', model: 'override-chat-model' });
@@ -304,7 +310,7 @@ const textRequestResult = await profileRequestApi({
     textProcessArgs = args;
     return Promise.resolve({ ok: true, type: 'text' });
   } },
-}, textRequestProfile, profileCatalogContext.CONNECT_API_MAP['textgenerationwebui:ooba'],
+}, textRequestProfile, profileCatalogContext.CONNECT_API_MAP['ooba'],
 'hello', 192,
 { stream: false, signal: null, extractData: true, includePreset: true, includeInstruct: true, instructSettings: { enabled: true } },
 { secret_id: 'resolved-text-secret', model: 'override-text-model' });
@@ -317,7 +323,7 @@ assert.equal(textProcessArgs[1].instructName, 'Text instruct');
 assert.equal(textProcessArgs[1].presetName, 'Text preset');
 await assert.rejects(
   profileRequestApi({ TextCompletionService: { processRequest: () => { throw new Error('must not run'); } } },
-    { ...textRequestProfile, 'api-url': '' }, profileCatalogContext.CONNECT_API_MAP['textgenerationwebui:ooba'], 'hello', 128),
+    { ...textRequestProfile, 'api-url': '' }, profileCatalogContext.CONNECT_API_MAP['ooba'], 'hello', 128),
   /不会借用酒馆当前 Text Completion 服务器地址/,
 );
 
@@ -364,9 +370,9 @@ assert.equal(customStatus.body.chat_completion_source, 'custom');
 assert.equal(customStatus.body.custom_url, 'https://custom.example/v1');
 assert.equal(customStatus.body.secret_id, 'custom-secret');
 statusState.apiMode = 'profile';
-selectedProfile = { profile: { id: 'p1', api: 'openai:custom', 'api-url': 'https://profile.example/v1', 'secret-id': 'profile-secret', proxy: 'Profile Proxy' } };
+selectedProfile = { profile: { id: 'p1', api: 'custom_openai_responses', 'api-url': 'https://profile.example/v1', 'secret-id': 'profile-secret', proxy: 'Profile Proxy' } };
 const profileStatusContext = {
-  CONNECT_API_MAP: { 'openai:custom': { selected: 'openai', source: 'custom' } },
+  CONNECT_API_MAP: { 'custom_openai_responses': { selected: 'openai', source: 'custom' } },
   extensionSettings: { proxies: [{ name: 'Profile Proxy', url: 'https://proxy.example', password: 'proxy-secret' }] },
 };
 const profileStatus = getStatusRequest(profileStatusContext, { secretId: 'resolved-chat-secret' });
@@ -377,10 +383,10 @@ const profileStatusDefault = getStatusRequest(profileStatusContext);
 assert.equal(profileStatusDefault.body.secret_id, 'profile-secret', 'Without an override, preserve the profile secret ID');
 
 selectedProfile = { profile: {
-  id: 'p2', api: 'textgenerationwebui:ooba', 'api-url': 'https://text.example/v1', 'secret-id': 'text-secret',
+  id: 'p2', api: 'ooba', 'api-url': 'https://text.example/v1', 'secret-id': 'text-secret',
 } };
 const textStatus = getStatusRequest({
-  CONNECT_API_MAP: { 'textgenerationwebui:ooba': { selected: 'textgenerationwebui', type: 'ooba' } },
+  CONNECT_API_MAP: { 'ooba': { selected: 'textgenerationwebui', type: 'ooba' } },
 }, { secretId: 'resolved-text-secret' });
 assert.equal(textStatus.path, '/api/backends/text-completions/status');
 assert.equal(textStatus.body.api_server, 'https://text.example/v1');
@@ -388,9 +394,9 @@ assert.equal(textStatus.body.api_type, 'ooba');
 assert.equal(textStatus.body.secret_id, 'resolved-text-secret',
   'Text Completion profiles must use their own server URL, API type and resolved secret');
 
-selectedProfile = { profile: { id: 'p3', api: 'textgenerationwebui:ooba', 'api-url': '' } };
+selectedProfile = { profile: { id: 'p3', api: 'ooba', 'api-url': '' } };
 assert.throws(() => getStatusRequest({
-  CONNECT_API_MAP: { 'textgenerationwebui:ooba': { selected: 'textgenerationwebui', type: 'ooba' } },
+  CONNECT_API_MAP: { 'ooba': { selected: 'textgenerationwebui', type: 'ooba' } },
   getTextGenServer: () => 'https://global.example',
 }), /不会借用酒馆当前服务器地址/);
 statusState.apiMode = 'current';
@@ -608,7 +614,7 @@ const profileRefresh = new Script(
   state: profileRefreshState,
   getTavernContext: () => profileRefreshContext,
   getMessengerApiSourceKey: () => 'profile:cc1',
-  getSelectedMessengerApiProfile: () => ({ profile: chatRequestProfile, apiMap: profileCatalogContext.CONNECT_API_MAP['openai:custom'] }),
+  getSelectedMessengerApiProfile: () => ({ profile: chatRequestProfile, apiMap: profileCatalogContext.CONNECT_API_MAP['custom_openai_responses'] }),
   resolveMessengerApiProfileSecretId: async () => ({ secretId: 'resolved-chat-secret', warning: '' }),
   getMessengerApiStatusRequest: (context, options) => {
     assert.equal(options.secretId, 'resolved-chat-secret');
@@ -662,24 +668,25 @@ const ttCapabilityCode = section(
   'async function sendMessengerApiProfileRequest(',
 );
 const ttChatProfile = {
-  id: 'tt-chat-profile', mode: 'cc', api: 'openai:custom', name: 'TT Chat Profile',
+  id: 'tt-chat-profile', mode: 'cc', api: 'custom_openai_responses', name: 'TT Chat Profile',
   model: 'tt-chat-model', 'api-url': 'https://tt-chat.example/v1', 'secret-id': 'tt-chat-secret',
   proxy: 'TT Proxy',
 };
 const ttTextProfile = {
-  id: 'tt-text-profile', mode: 'tc', api: 'textgenerationwebui:ooba', name: 'TT Text Profile',
+  id: 'tt-text-profile', mode: 'tc', api: 'ooba', name: 'TT Text Profile',
   model: 'tt-text-model', 'api-url': 'https://tt-text.example/v1', 'secret-id': 'tt-text-secret',
 };
 const ttChatTarget = {
   schemaVersion: 1, kind: 'tauritavenn.modelTarget', id: 'tt-chat-target', mode: 'cc',
-  api: 'openai:custom', name: 'TT Saved Chat Model', model: 'tt-target-chat-model',
+  api: 'custom_openai_responses', name: 'TT Saved Chat Model', model: 'tt-target-chat-model',
+  'custom-api-format': 'openai_responses',
   'api-url': 'https://tt-target-chat.example/v1',
   secretRef: { key: 'api_key_custom', id: 'tt-target-chat-secret' },
   adapterHints: { claudePromptCaching: 'enabled', openaiResponsesMode: 'websocket' },
 };
 const ttTextTarget = {
   schemaVersion: 1, kind: 'tauritavenn.modelTarget', id: 'tt-text-target', mode: 'tc',
-  api: 'textgenerationwebui:ooba', name: 'TT Saved Text Model', model: 'tt-target-text-model',
+  api: 'ooba', name: 'TT Saved Text Model', model: 'tt-target-text-model',
   'api-url': 'https://tt-target-text.example/v1',
   secretRef: { key: 'api_key_ooba', id: 'tt-target-text-secret' },
 };
@@ -760,12 +767,12 @@ assert.equal(ttProfileAdapterApi.getMessengerApiProfileKind(ttTextTarget, ttCont
 assert.deepEqual(Array.from(ttService.getSupportedProfiles(), item => item.id), ['tt-chat-profile'],
   'TauriTavern 2.4.0 ConnectionManagerRequestService must expose only OpenAI profiles');
 assert.equal(ttProfileAdapterApi.messengerApiConnectionServiceSupportsProfile(
-  ttService, ttChatProfile, profileCatalogContext.CONNECT_API_MAP['openai:custom'], 'profile'), true);
+  ttService, ttChatProfile, profileCatalogContext.CONNECT_API_MAP['custom_openai_responses'], 'profile'), true);
 assert.equal(ttProfileAdapterApi.messengerApiConnectionServiceSupportsProfile(
-  ttService, ttTextProfile, profileCatalogContext.CONNECT_API_MAP['textgenerationwebui:ooba'], 'profile'), false,
+  ttService, ttTextProfile, profileCatalogContext.CONNECT_API_MAP['ooba'], 'profile'), false,
   'Text Completion must not be sent through TauriTavern 2.4.0 OpenAI-only ConnectionManagerRequestService');
 assert.equal(ttProfileAdapterApi.messengerApiConnectionServiceSupportsProfile(
-  ttService, ttChatTarget, profileCatalogContext.CONNECT_API_MAP['openai:custom'], 'modelTarget'), false,
+  ttService, ttChatTarget, profileCatalogContext.CONNECT_API_MAP['custom_openai_responses'], 'modelTarget'), false,
   'Save Model Only items must never be sent through ConnectionManagerRequestService.getProfile');
 
 const selectedTtModel = ttProfileAdapterApi.getSelectedMessengerApiProfile(ttContext);
@@ -788,7 +795,7 @@ assert.equal(ttSelectionState.apiProfileKind, savedSelectionKind,
 
 ttServiceCalls = [];
 const ttChatProfileResult = await ttProfileAdapterApi.sendMessengerApiProfileRequest(
-  ttContext, ttChatProfile, profileCatalogContext.CONNECT_API_MAP['openai:custom'],
+  ttContext, ttChatProfile, profileCatalogContext.CONNECT_API_MAP['custom_openai_responses'],
   [{ role: 'user', content: 'hello' }], 256, { stream: false }, { model: 'tt-chat-override' },
 );
 assert.equal(ttChatProfileResult.content, 'connection-manager-service');
@@ -797,7 +804,7 @@ assert.equal(ttServiceCalls[0].profileId, 'tt-chat-profile',
   'A supported OpenAI Connection Profile may use the native request service');
 
 const ttTextProfileResult = await ttProfileAdapterApi.sendMessengerApiProfileRequest(
-  ttContext, ttTextProfile, profileCatalogContext.CONNECT_API_MAP['textgenerationwebui:ooba'],
+  ttContext, ttTextProfile, profileCatalogContext.CONNECT_API_MAP['ooba'],
   'hello', 192, { stream: false }, { model: 'tt-text-override' },
 );
 assert.equal(ttTextProfileResult.content, 'text-service-fallback');
@@ -808,7 +815,7 @@ assert.equal(ttTextProcessArgs[0].api_server, 'https://tt-text.example/v1');
 assert.equal(ttTextProcessArgs[0].model, 'tt-text-override');
 
 const ttChatTargetResult = await ttProfileAdapterApi.sendMessengerApiProfileRequest(
-  ttContext, ttChatTarget, profileCatalogContext.CONNECT_API_MAP['openai:custom'],
+  ttContext, ttChatTarget, profileCatalogContext.CONNECT_API_MAP['custom_openai_responses'],
   [{ role: 'user', content: 'hello' }], 256,
   { stream: false, profileKind: 'modelTarget' },
   { secret_id: 'resolved-tt-target-secret' },
@@ -820,9 +827,11 @@ assert.equal(ttChatProcessArgs[0].secret_id, 'resolved-tt-target-secret');
 assert.equal(ttChatProcessArgs[0].custom_claude_prompt_caching, true);
 assert.equal(ttChatProcessArgs[0].custom_openai_responses_websocket, true);
 assert.equal(ttChatProcessArgs[0].custom_url, 'https://tt-target-chat.example/v1');
+assert.equal(ttChatProcessArgs[0].custom_api_format, 'openai_responses',
+  'TauriTavern custom OpenAI Responses model targets must preserve their saved protocol format');
 
 const ttTextTargetResult = await ttProfileAdapterApi.sendMessengerApiProfileRequest(
-  ttContext, ttTextTarget, profileCatalogContext.CONNECT_API_MAP['textgenerationwebui:ooba'],
+  ttContext, ttTextTarget, profileCatalogContext.CONNECT_API_MAP['ooba'],
   'hello', 192, { stream: false, profileKind: 'modelTarget' }, { secret_id: 'resolved-tt-text-target-secret' },
 );
 assert.equal(ttTextTargetResult.content, 'text-service-fallback');
