@@ -46,10 +46,10 @@ assert(test.adoptable_releases.some(x => x.version === '0.3.70'), 'New Stable v0
 assert(test.adoptable_releases.some(x => x.version === '0.3.62'), 'Previous Stable v0.3.62 must remain adoptable from Test');
 assert(test.adoptable_releases.some(x => x.version === '0.3.75'), 'Previous Test v0.3.75 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.74'), 'Previous Test v0.3.74 must remain adoptable');
-assert(!test.adoptable_releases.some(x => x.version === '0.3.69'), 'Oldest unpinned Test v0.3.69 must be dropped to retain the ten-release cap');
+assert(!test.adoptable_releases.some(x => x.version === '0.3.71'), 'Oldest unpinned Test v0.3.71 must be dropped to retain the ten-release cap');
 assert(test.adoptable_releases.some(x => x.version === '0.3.73'), 'Previous Test v0.3.73 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.72'), 'Previous Test v0.3.72 must remain adoptable');
-assert(test.adoptable_releases.some(x => x.version === '0.3.71'), 'Previous Test v0.3.71 must remain adoptable');
+assert(test.adoptable_releases.some(x => x.version === '0.3.76'), 'Previous Test v0.3.76 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.52'), 'Current TT v0.3.52 installations must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.41'), 'Legacy v0.3.41 installations must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.42'), 'Legacy v0.3.42 installations must remain adoptable');
