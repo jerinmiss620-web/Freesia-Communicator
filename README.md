@@ -2,9 +2,12 @@
 
 SillyTavern / Tavern Helper 的独立通讯面板。
 
-## 当前正式版本：Core v0.3.70
+## 当前正式版本：Core v0.3.78
 
 ## 当前测试版本：Core v0.3.77（Test）
+
+- [v0.3.78 正式版快照](core/v0.3.78/Freesia-Messenger.js) · [更新记录](core/v0.3.78/CHANGELOG.md) · [发布清单](core/v0.3.78/release.json)
+- [v0.3.78 GitHub ESM 导入入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.78.json)
 
 - [v0.3.77 测试快照](core/v0.3.77/Freesia-Messenger.js) · [更新记录](core/v0.3.77/CHANGELOG.md) · [发布清单](core/v0.3.77/release.json)
 - API 与模型：读取酒馆当前 API 的模型列表，也可单独读取已保存 Connection Profiles 的模型；通讯侠可独立指定模型，不改变酒馆全局 API / 模型。
@@ -17,7 +20,7 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 - 异步隔离：切换 API 配置后，旧请求的迟到模型列表会被丢弃；模型读取不会与自定义 API 密钥写入并发。
 - 默认行为：仍跟随酒馆当前 API 与模型。手动自定义 API 仅用于通讯侠。
 - 动态互动：User 可以发布动态；Char 可自主评论或无视。User 在任何动态下评论后，Char 也可自主回复或无视。
-- Stable Core v0.3.70、GitHub ESM 正式入口和 Bootstrap 均不变。
+- Stable Core v0.3.78 正式整合 API / 模型设置与模型列表操作区布局修正；Bootstrap 1.0.8、Remote Loader 0.1.9 不变。
 
 
 ### 两种安装方式
@@ -27,7 +30,7 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 #### 方式 A：Permanent Bootstrap（推荐用于远程更新）
 
 - 导入 [Permanent Bootstrap 1.0.8 Stable](install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json) 并启用。
-- 单入口更新链：Bootstrap 1.0.8 → Remote Loader 0.1.9 → Core 0.3.70。
+- 单入口更新链：Bootstrap 1.0.8 → Remote Loader 0.1.9 → Core 0.3.78。
 - 用户只需管理 Bootstrap；不需要另外导入或启用 Loader。
 - Bootstrap 先检查远程 Loader；已验证缓存只作为离线回退，并保留上一版本以便恢复。
 - 自动更新可在通讯侠现有扩展设置中关闭；手动更新仍保留确认流程。
@@ -119,8 +122,8 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - Permanent Bootstrap 与 GitHub ESM Import 是两种独立安装方式，不应同时启用。
 - 切换安装方式时停用旧入口即可；不要为更新通讯侠清除酒馆站点数据。
 - 只使用一份 Permanent Bootstrap；不要再单独启用 Remote Loader。
-- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.77。
-- Stable v0.3.70 与 Test v0.3.77 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
+- Stable 更新链使用 `main/latest.json`（Stable v0.3.78）；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.77。
+- Stable v0.3.78 与 Test v0.3.77 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
 - 通道选择由 Remote Loader 0.1.9 保存到当前设备；切换前会二次确认，切换后立即检查所选通道。点击「立即检查更新」安装已校验版本。
 - 从 Test 切回较低版本 Stable 时，只有明确切换并确认后才允许降级；仍保留 SHA-256 校验与 Last Known Good / Previous 回滚保护。
 - 通道选择需要 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9；仅使用静态 ESM 引入且没有 Loader 时，选择器会显示为不可用，不会绕过安全更新链。

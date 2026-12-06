@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // Freesia Messenger · 通讯侠 · v0.3.70
+  // Freesia Messenger · 通讯侠 · v0.3.78
   // Independent floating phone shell for JS-Slash-Runner.
 
   const SCRIPT_WIN = window;
@@ -26,6 +26,14 @@
   const APPEARANCE_KEY = 'freesia_messenger_appearance_v1';
   const ENABLED_KEY = 'freesia_messenger_enabled_v1';
   const PROACTIVE_KEY = 'freesia_messenger_proactive_v1';
+  const API_PROFILE_KEY = 'freesia_messenger_api_profile_v1';
+  const API_PROFILE_KIND_KEY = 'freesia_messenger_api_profile_kind_v1';
+  const API_SOURCE_KEY = 'freesia_messenger_api_source_v1';
+  const API_CUSTOM_CONFIGS_KEY = 'freesia_messenger_api_custom_configs_v1';
+  const API_CUSTOM_CONFIG_KEY = 'freesia_messenger_api_custom_config_v1';
+  const API_MODEL_KEY = 'freesia_messenger_api_model_v1';
+  const API_MODEL_SOURCE_KEY = 'freesia_messenger_api_model_source_v1';
+  const API_MODEL_CATALOGS_KEY = 'freesia_messenger_api_model_catalogs_v1';
   const TIME_AWARENESS_KEY = 'freesia_messenger_real_time_enabled_v1';
   const PHONE_MEMORY_KEY = 'freesia_messenger_memory_settings_v1';
   const SCROLL_BOTTOM_KEY = 'freesia_messenger_scroll_bottom_v1';
@@ -64,6 +72,7 @@
     presetStatus: '',
     presetPreviewOpen: false,
     settingsReturnApp: null,
+    settingsPage: 'home',
     settingsReturnConversation: false,
     settingsReturnContactId: null,
     settingsReturnSubscriptionPage: 'accounts',
@@ -74,6 +83,10 @@
     proactive: { enabled: false, interval: 15, cooldown: 30, limit: 0, notify: true },
     proactiveTimer: null, proactiveRunning: false, proactiveStatus: '', proactiveDue: new Map(),
     proactiveResults: new Map(), proactiveConfigEpoch: 0, extensionStatus: '', apiTesting: false, backupBusy: false,
+    apiProfileId: '', apiProfileKind: 'profile', apiProfileStatus: '',
+    apiMode: 'current', apiCustomConfigId: '', apiCustomConfigs: [],
+    apiCustomDraft: { id: '', name: '', baseUrl: '', model: '', secretId: '', apiKey: '' },
+    apiModel: '', apiModelSourceKey: '', apiModelCatalogs: {}, apiModelStatus: '', apiModelBusy: false, apiCustomBusy: false,
     phoneStorySyncEnabled: true,
     scrollBottomEnabled: true,
     phoneMemory: { auto: false, threshold: 60, retain: 20 },
@@ -112,6 +125,8 @@
     momentCommentsBusy: false,
     momentCommentSending: false,
     momentCommentsError: '',
+    momentPostSending: false,
+    momentPostError: '',
     subscriptionPage: 'accounts',
     activeSubscriptionId: null,
     activeArticleId: null,
@@ -186,8 +201,8 @@
       name: '动态',
       english: 'MOMENTS',
       subtitle: '角色动态 · 日常分享',
-      description: '看看角色最近在做什么。Char 和 NPC 可以发布自己的生活动态；你也能查看评论、参与讨论，Char 会自行决定是否回应。',
-      features: ['基于当前剧情生成 Char 与 NPC 动态', '查看评论并发表评论', 'Char 可自主选择回复或无视'],
+      description: '看看角色最近在做什么。Char、NPC 与 User 都可以发布动态；Char 会根据内容自主决定是否评论、回复或无视。',
+      features: ['基于当前剧情生成 Char 与 NPC 动态', 'User 可发布自己的动态', '评论区由 Char 自主选择参与或无视'],
       accent: 'rose',
       icon: ICONS.moments,
       mark: '03',
@@ -235,7 +250,7 @@
     boundaries: "双方正在远程通过手机联系。角色只能根据实际收到的信息了解 User，不能观察或触碰对方，更不能通过一条消息瞬间来到对方面前。\n不要把约见、视频通话、实时定位、住址或其他私人资料当成延续聊天的常规要求，也不要反复索取。只有 User 主动提出，或之前已有明确合理的安排，才讨论线下活动；讨论不代表活动已经发生。\n可以关心、拒绝、争论，但不要替 User 做决定，不要擅自要求 User 立即结束聊天、改变行程或服从命令。当前输出必须保持线上消息形式。",
     proactive: "根据角色性格、双方关系、最近通讯与现实时间决定是否主动联络。User 未读或未回复不阻止发信，也不证明故意冷落、遇险或关系恶化。可以延续旧话题，也可以独立开启新话题、分享普通生活。没有自然的联络理由时选择不发送。不得替 User 发言或凭空获知其状态。",
     moments: "根据发布者已有的人设、职业、爱好、近期事件和独立生活生成社交动态。可以写工作、学习、日常琐事、所见所闻、兴趣、观点；不必涉及 User，也不要每条都变成思念或感情宣言。\n承接已知状态：此前在开会、做饭或出门，可在合理条件下继续、完成或改变，但不要无依据地制造重大转折或宣称完成关键剧情。可补充普通生活细节，不能凭空获得私密消息或上帝视角。\n用该人物自然的发帖口吻，而非小说场景、长篇心理独白或流水账。不同发布者应有不同的选题和措辞。",
-    comments: "这是公开动态下的评论互动。根据 User 具体留言、Char 的性格、关系和已有事实判断：回复或忽略都可以。不需要总是回复、称赞或强行和解。\n若回复，针对评论的实际内容发言；可以补充、质疑、开玩笑、反驳，保持自然的线上表达。不要把一句普通留言推断为严重危机，也不要靠贬低 User 或展示特权来制造戏剧性。\n不添加动作旁白，不泄露不应公开的隐私；遵循本次调用要求的 REPLY 或 IGNORE 格式。",
+    comments: "这是公开动态下的评论互动。无论动态由 Char、User 还是其他人发布，当 User 发布动态或在评论区留言时，Char 都可以结合动态内容、留言、角色性格、关系和已有事实决定主动评论、回复或无视；不需要每次参与，也不要为了热闹强行生成评论。\n若评论或回复，针对实际内容发言；可以补充、质疑、开玩笑、反驳，保持自然的线上表达。不要把一句普通留言推断为严重危机，也不要靠贬低 User 或展示特权来制造戏剧性。\n不添加动作旁白，不泄露不应公开的隐私；遵循本次调用要求的 COMMENT、REPLY 或 IGNORE 格式。",
     subscriptions: "以当前公众号的独立编辑身份写作，只根据该账号的定位、栏目、已有文风和本次提供的资料选题。不要模仿 Char 私聊口吻，不把 User 与 Char 的私人关系写成账号内容。\n不同账号可幽默、犀利、说教或夸张，风格由账号设定决定，不套用 Char 私聊的性格限制。标题和正文应贴合账号类型；对传闻、观点与已核实的事实作出区分，不虚构已确认的现实新闻、科学结论或真实人物隐私。\n严格遵循本次文章生成任务的输出格式；不要附加角色扮演旁白。",
     community: "生成多个虚构网友共同参与的社区内容。每位网友应有不同的身份、兴趣、知识范围、观点和说话方式，不是 Char 或 User 的附属角色；网友可以彼此提问、反驳、玩笑、追问、楼中楼回复，不必总赞同楼主，也不必总围绕感情话题。\n同一网友再次出现时，沿用已保存的昵称、观点及可知信息；允许因新证据改变看法，不随意变成同一种语气。允许有人固执、刻薄、爱说教或理解错问题，但不能凭空获得全知视角、无限资源或超出其社会身份的能力。\n独立互联网模式只使用本次社区资料，不引用角色卡、主线剧情、User Persona 或私聊。剧情世界模式遵循提供的世界观和已知事件，不擅自公布只有少数人知道的秘密或推动主线。\n不能替 User 创建未发送的发言，不能揭露匿名身份。只追加新帖子、评论和回复，不修改旧内容；虚构八卦不要针对真实人物编造私密指控。严格使用本次要求的 JSON 输出协议。",
     time: "只有开启“真实时间感知”并收到时间信息时，才把该时间作为 User 设备的现实时间参考；这不是剧情时间，也不一定是 Char 所在地的时间。未收到时间信息时，不猜测现在几点或发生了多少时间。\n根据已知安排、消息时间戳和前文事实判断事件的先后与间隔。角色有独立工作和生活，可以自然提及正在处理的事务，但不必每轮报时、汇报行程或编造新事件。\n不能因为是晚上就判断 User 困倦、熬夜或该睡觉；20:00 是常见活动时段。仅当 User 自己说困了、准备睡，或有明确已知作息/特殊情况时，才适度提及休息，不连续催睡或结束聊天。早上、中午也不能无依据地催起床、吃饭、洗澡或安排生活。优先回应 User 当前说的话，而不是重复生活建议。",
@@ -445,7 +460,7 @@
               <div class="fm-home-note">
                 <span class="fm-note-icon">${ICONS.sparkle}</span>
                 <span class="fm-note-copy"><strong>让故事在消息之外继续发生</strong><small>YOUR STORY, BEYOND THE CHAT</small></span>
-                <span class="fm-note-version">MESSENGER 0.3.70</span>
+                <span class="fm-note-version">MESSENGER 0.3.78</span>
               </div>
             </section>
             <section class="fm-app-view" data-fm-view="app" hidden>
@@ -629,6 +644,7 @@
   }
 
   function openMaskSettings() {
+    state.settingsPage = 'home';
     state.maskDraft = cloneMask(state.maskSaved);
     state.maskStatus = '';
     renderMaskSettings();
@@ -671,6 +687,956 @@
       console.warn('[Freesia Messenger] 无法读取酒馆上下文。', error);
     }
     return null;
+  }
+
+    function extensionSettingsForMessengerProfile(context) {
+    return context?.extensionSettings || context?.extension_settings ||
+      HOST_WIN?.extension_settings || HOST_WIN?.extensionSettings || {};
+  }
+
+  function getMessengerApiProfileMap(profile, context = getTavernContext()) {
+    const apiName = String(profile?.api || '').trim();
+    if (!apiName) return null;
+    const maps = [
+      context?.CONNECT_API_MAP,
+      context?.connectApiMap,
+      HOST_WIN?.CONNECT_API_MAP,
+      SCRIPT_WIN?.CONNECT_API_MAP,
+    ];
+    for (const map of maps) {
+      const apiMap = map?.[apiName];
+      if (apiMap) return apiMap;
+    }
+    return null;
+  }
+
+  function getMessengerApiProfileKind(profile, context = getTavernContext()) {
+    const apiMap = getMessengerApiProfileMap(profile, context);
+    if (apiMap?.selected === 'openai' && apiMap.source) return 'chat';
+    if (apiMap?.selected === 'textgenerationwebui' && apiMap.type) return 'text';
+    if (apiMap) return '';
+    const mode = String(profile?.mode || '').trim().toLowerCase();
+    if (mode === 'cc') return 'chat';
+    if (mode === 'tc') return 'text';
+    return '';
+  }
+
+  function getMessengerApiProfileCatalog(context = getTavernContext()) {
+    const extensionSettings = extensionSettingsForMessengerProfile(context);
+    const manager = extensionSettings?.connectionManager || extensionSettings?.connection_manager;
+    const service = context?.ConnectionManagerRequestService || HOST_WIN?.ConnectionManagerRequestService || null;
+    const disabledExtensions = extensionSettings?.disabledExtensions || extensionSettings?.disabled_extensions || [];
+    const connectionManagerDisabled = Array.isArray(disabledExtensions) && disabledExtensions.includes('connection-manager');
+    try {
+      let rawProfiles = Array.isArray(manager?.profiles) ? manager.profiles : null;
+      let rawModelTargets = Array.isArray(manager?.modelTargets) ? manager.modelTargets : null;
+      const sourceRoot = extensionSettings?.connectionManager || extensionSettings?.connection_manager
+        ? (extensionSettings?.connectionManager ? 'context.extensionSettings.connectionManager' : 'context.extension_settings.connection_manager')
+        : '';
+      if (rawProfiles === null && rawModelTargets === null &&
+          typeof service?.getSupportedProfiles === 'function' && !connectionManagerDisabled) {
+        try {
+          rawProfiles = service.getSupportedProfiles();
+          rawModelTargets = [];
+        } catch {}
+      }
+      if (rawProfiles === null && rawModelTargets === null) {
+        return {
+          available: false, service, profiles: [], modelTargets: [],
+          unsupportedProfiles: [], unsupportedModelTargets: [],
+          unmappedProfiles: [], unmappedModelTargets: [],
+          totalProfiles: 0, sourcePath: '', connectionManagerDisabled,
+          reason: '当前酒馆上下文没有暴露 Connection Manager 保存列表；已检查 connectionManager.profiles 和 connectionManager.modelTargets。',
+        };
+      }
+      if (rawProfiles === null) rawProfiles = [];
+      if (rawModelTargets === null) rawModelTargets = [];
+
+      const profiles = [];
+      const modelTargets = [];
+      const unsupportedProfiles = [];
+      const unsupportedModelTargets = [];
+      const unmappedProfiles = [];
+      const unmappedModelTargets = [];
+      const collect = (items, supported, unsupported, unmapped) => {
+        for (const item of items) {
+          if (!item || item.id == null || !String(item.id).trim()) continue;
+          const kind = getMessengerApiProfileKind(item, context);
+          if (kind) {
+            supported.push(item);
+            if (!getMessengerApiProfileMap(item, context)) unmapped.push(item);
+          } else {
+            unsupported.push(item);
+          }
+        }
+      };
+      collect(rawProfiles, profiles, unsupportedProfiles, unmappedProfiles);
+      collect(rawModelTargets, modelTargets, unsupportedModelTargets, unmappedModelTargets);
+
+      const totalProfiles = rawProfiles.length + rawModelTargets.length;
+      const recognizedCount = profiles.length + modelTargets.length;
+      const unmappedCount = unmappedProfiles.length + unmappedModelTargets.length;
+      const sourceParts = [];
+      if (Array.isArray(manager?.profiles)) sourceParts.push(sourceRoot + '.profiles');
+      if (Array.isArray(manager?.modelTargets)) sourceParts.push(sourceRoot + '.modelTargets');
+      const sourcePath = sourceParts.join(' + ') || (rawProfiles.length ? 'ConnectionManagerRequestService.getSupportedProfiles()' : '');
+      const reason = recognizedCount
+        ? (unmappedCount
+          ? '已读取 ' + totalProfiles + ' 份连接项目并识别 ' + recognizedCount + ' 份；其中 ' + unmappedCount + ' 份暂缺 API 映射。'
+          : '')
+        : totalProfiles
+          ? '已读取 ' + totalProfiles + ' 份连接项目，但没有识别到可用的 Chat Completion / Text Completion 项目。'
+          : '已连接到 Connection Manager；当前连接方案和保存模型列表均为空。';
+      return {
+        available: true, service, profiles, modelTargets,
+        unsupportedProfiles, unsupportedModelTargets,
+        unmappedProfiles, unmappedModelTargets,
+        totalProfiles, sourcePath, connectionManagerDisabled, reason,
+      };
+    } catch (error) {
+      return {
+        available: false, service, profiles: [], modelTargets: [],
+        unsupportedProfiles: [], unsupportedModelTargets: [],
+        unmappedProfiles: [], unmappedModelTargets: [],
+        totalProfiles: 0, sourcePath: '', connectionManagerDisabled,
+        reason: '读取酒馆连接配置文件失败：' + String(error?.message || error || '未知错误'),
+      };
+    }
+  }
+
+  function messengerApiConnectionServiceSupportsProfile(service, profile, apiMap, itemKind) {
+    if (itemKind !== 'profile' || !service) return false;
+    if (typeof service.isProfileSupported === 'function') {
+      try { return service.isProfileSupported(profile) === true; } catch { return false; }
+    }
+    if (typeof service.getSupportedProfiles === 'function') {
+      try {
+        return service.getSupportedProfiles().some(item => String(item?.id || '') === String(profile?.id || ''));
+      } catch { return false; }
+    }
+    if (typeof service.getAllowedTypes === 'function') {
+      try {
+        const allowed = service.getAllowedTypes();
+        return !!allowed && Object.prototype.hasOwnProperty.call(allowed, String(apiMap?.selected || ''));
+      } catch { return false; }
+    }
+    return false;
+  }
+
+  async function sendMessengerApiProfileRequest(context, profile, apiMap, prompt, maxTokens, custom = {}, overridePayload = {}) {
+    const extensionSettings = extensionSettingsForMessengerProfile(context);
+    const disabledExtensions = extensionSettings?.disabledExtensions || extensionSettings?.disabled_extensions || [];
+    const connectionManagerDisabled = Array.isArray(disabledExtensions) && disabledExtensions.includes('connection-manager');
+    const service = context?.ConnectionManagerRequestService || HOST_WIN?.ConnectionManagerRequestService || null;
+    const itemKind = custom.profileKind === 'modelTarget' || profile?.kind === 'tauritavern.modelTarget'
+      ? 'modelTarget' : 'profile';
+    const selectedApiMap = apiMap || getMessengerApiProfileMap(profile, context);
+    if (!selectedApiMap) {
+      throw new Error('已读取连接项目「' + String(profile?.name || profile?.id || '未命名项目') +
+        '」，但当前宿主没有提供该项目对应的 CONNECT_API_MAP；不会重置配置或改用酒馆当前 API。');
+    }
+    if (!connectionManagerDisabled && typeof service?.sendRequest === 'function' &&
+        messengerApiConnectionServiceSupportsProfile(service, profile, selectedApiMap, itemKind)) {
+      return service.sendRequest(profile.id, prompt, maxTokens, custom, overridePayload);
+    }
+
+    const stream = custom.stream === true;
+    const signal = custom.signal || null;
+    const extractData = custom.extractData !== false;
+    const includePreset = custom.includePreset !== false;
+    const includeInstruct = custom.includeInstruct !== false;
+    const instructSettings = custom.instructSettings || {};
+    const profileSecretId = profile?.secretRef?.id || profile?.['secret-id'] || undefined;
+
+    if (selectedApiMap.selected === 'openai') {
+      const chatService = context?.ChatCompletionService || HOST_WIN?.ChatCompletionService;
+      if (typeof chatService?.processRequest !== 'function') {
+        throw new Error('当前宿主未提供 ChatCompletionService.processRequest，无法独立调用所选 Chat Completion 连接项目。');
+      }
+      if (!selectedApiMap.source) throw new Error('所选 Chat Completion 项目没有有效的 API source 映射。');
+      const proxies = Array.isArray(extensionSettings?.proxies) ? extensionSettings.proxies : [];
+      const proxy = proxies.find(item => item?.name === profile.proxy);
+      const apiUrl = String(profile['api-url'] || '').trim();
+      const customApiFormat = String(profile['custom-api-format'] || '').trim();
+      if (selectedApiMap.source === 'custom' && !apiUrl) {
+        throw new Error('所选自定义 Chat Completion 项目没有保存 API URL；不会借用酒馆当前 API 地址。');
+      }
+      return chatService.processRequest({
+        stream,
+        messages: Array.isArray(prompt) ? prompt : [{ role: 'user', content: prompt }],
+        max_tokens: maxTokens,
+        model: profile.model,
+        chat_completion_source: selectedApiMap.source,
+        custom_api_format: customApiFormat || undefined,
+        opencode_api_format: customApiFormat || undefined,
+        opencode_endpoint: apiUrl || undefined,
+        secret_id: profileSecretId,
+        custom_url: apiUrl || undefined,
+        vertexai_region: apiUrl || undefined,
+        zai_endpoint: apiUrl || undefined,
+        siliconflow_endpoint: apiUrl || undefined,
+        minimax_endpoint: apiUrl || undefined,
+        moonshot_endpoint: apiUrl || undefined,
+        pollinations_endpoint: apiUrl || undefined,
+        reverse_proxy: proxy?.url,
+        proxy_password: proxy?.password,
+        workers_ai_account_id: profile['workers-ai-account-id'] || profile['workers_ai_account_id'] || undefined,
+        custom_prompt_post_processing: profile['prompt-post-processing'],
+        custom_claude_prompt_caching: itemKind === 'modelTarget'
+          ? profile.adapterHints?.claudePromptCaching === 'enabled' : undefined,
+        custom_openai_responses_websocket: itemKind === 'modelTarget'
+          ? profile.adapterHints?.openaiResponsesMode === 'websocket' : undefined,
+        ...overridePayload,
+      }, {
+        presetName: includePreset ? profile.preset : undefined,
+      }, extractData, signal);
+    }
+
+    if (selectedApiMap.selected === 'textgenerationwebui') {
+      const textService = context?.TextCompletionService || HOST_WIN?.TextCompletionService;
+      if (typeof textService?.processRequest !== 'function') {
+        throw new Error('当前宿主未提供 TextCompletionService.processRequest，无法独立调用所选 Text Completion 连接项目。');
+      }
+      if (!selectedApiMap.type) throw new Error('所选 Text Completion 项目没有有效的 API type 映射。');
+      const apiServer = String(profile['api-url'] || '').trim();
+      if (!apiServer) {
+        throw new Error('所选 Text Completion 连接项目没有保存 API URL；不会借用酒馆当前 Text Completion 服务器地址。');
+      }
+      return textService.processRequest({
+        stream,
+        prompt,
+        max_tokens: maxTokens,
+        model: profile.model,
+        api_type: selectedApiMap.type,
+        api_server: apiServer,
+        secret_id: profileSecretId,
+        ...overridePayload,
+      }, {
+        instructName: includeInstruct ? profile.instruct : undefined,
+        presetName: includePreset ? profile.preset : undefined,
+        instructSettings: includeInstruct ? instructSettings : undefined,
+      }, extractData, signal);
+    }
+
+    throw new Error('当前连接项目的 API 类型不属于受支持的 Chat Completion / Text Completion。');
+  }
+
+function normalizeMessengerModelCatalog(items) {
+    if (!Array.isArray(items)) return [];
+    const output = [];
+    const seen = new Set();
+    for (const item of items) {
+      const id = typeof item === 'string' ? item.trim() : String(item?.id || '').trim();
+      if (!id || ['none', '<none>', 'null', 'undefined'].includes(id.toLowerCase()) || seen.has(id)) continue;
+      seen.add(id);
+      const label = typeof item === 'object' && item ? String(item.name || item.label || id).trim() : id;
+      output.push({ id: id.slice(0, 240), label: (label || id).slice(0, 240) });
+      if (output.length >= 1000) break;
+    }
+    return output;
+  }
+
+  function mergeMessengerModelCatalogs(...catalogs) {
+    const output = [];
+    const seen = new Set();
+    for (const catalog of catalogs) {
+      for (const item of normalizeMessengerModelCatalog(catalog)) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        output.push(item);
+      }
+    }
+    return output;
+  }
+
+  function loadMessengerCustomApiConfigs() {
+    try {
+      const parsed = JSON.parse(HOST_WIN.localStorage.getItem(API_CUSTOM_CONFIGS_KEY) || '[]');
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(item => item && typeof item.id === 'string' && item.id &&
+        typeof item.name === 'string' && item.name.trim() &&
+        typeof item.baseUrl === 'string' && item.baseUrl.trim()
+      ).slice(0, 30).map(item => ({
+        id: item.id,
+        name: String(item.name).slice(0, 80),
+        baseUrl: String(item.baseUrl).slice(0, 500),
+        model: String(item.model || '').slice(0, 240),
+        secretId: String(item.secretId || ''),
+                models: normalizeMessengerModelCatalog(item.models || []),
+      }));
+    } catch { return []; }
+  }
+
+  function loadMessengerApiModelCatalogs() {
+    try {
+      const parsed = JSON.parse(HOST_WIN.localStorage.getItem(API_MODEL_CATALOGS_KEY) || '{}');
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+      const output = {};
+      for (const [key, value] of Object.entries(parsed)) {
+        if (typeof key === 'string' && Array.isArray(value)) output[key] = normalizeMessengerModelCatalog(value);
+      }
+      return output;
+    } catch { return {}; }
+  }
+
+  function persistMessengerApiSettings() {
+    try {
+      HOST_WIN.localStorage.setItem(API_PROFILE_KEY, String(state.apiProfileId || ''));
+      HOST_WIN.localStorage.setItem(API_PROFILE_KIND_KEY, String(state.apiProfileKind || 'profile'));
+      HOST_WIN.localStorage.setItem(API_SOURCE_KEY, String(state.apiMode || 'current'));
+      HOST_WIN.localStorage.setItem(API_CUSTOM_CONFIG_KEY, String(state.apiCustomConfigId || ''));
+      HOST_WIN.localStorage.setItem(API_MODEL_KEY, String(state.apiModel || ''));
+      HOST_WIN.localStorage.setItem(API_MODEL_SOURCE_KEY, String(state.apiModelSourceKey || ''));
+      HOST_WIN.localStorage.setItem(API_CUSTOM_CONFIGS_KEY, JSON.stringify(state.apiCustomConfigs.map(item => ({
+        id: item.id, name: item.name, baseUrl: item.baseUrl, model: item.model,
+        secretId: item.secretId, models: normalizeMessengerModelCatalog(item.models || []),
+      }))));
+      HOST_WIN.localStorage.setItem(API_MODEL_CATALOGS_KEY, JSON.stringify(state.apiModelCatalogs || {}));
+    } catch (error) {
+      console.warn('[Freesia Messenger] 保存 API 配置失败。', error);
+    }
+  }
+
+  function messengerApiFingerprint(value) {
+    const input = JSON.stringify(value ?? null);
+    let hash = 2166136261;
+    for (let index = 0; index < input.length; index++) {
+      hash ^= input.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36);
+  }
+
+    function getMessengerApiSourceKey(context = getTavernContext()) {
+    if (state.apiMode === 'profile') {
+      const selected = getSelectedMessengerApiProfile(context);
+      const item = selected?.profile || null;
+      const itemKind = selected?.itemKind || (state.apiProfileKind === 'modelTarget' ? 'modelTarget' : 'profile');
+      return 'profile:' + itemKind + ':' + String(state.apiProfileId || '') + ':' + messengerApiFingerprint(item ? {
+        api: item.api,
+        mode: item.mode,
+        apiUrl: item['api-url'],
+        secretId: item.secretRef?.id || item['secret-id'],
+        secretKey: item.secretRef?.key || '',
+        customApiFormat: item['custom-api-format'],
+        proxy: item.proxy,
+        adapterHints: item.adapterHints || null,
+      } : null);
+    }
+    if (state.apiMode === 'custom') {
+      const config = getSelectedMessengerCustomApiConfig();
+      return 'custom:' + String(state.apiCustomConfigId || '') + ':' + messengerApiFingerprint(config ? {
+        baseUrl: config.baseUrl, secretId: config.secretId,
+      } : null);
+    }
+    if (context?.mainApi === 'openai') {
+      const settings = context.chatCompletionSettings || {};
+      const source = String(settings.chat_completion_source || 'unknown');
+      return 'current:chat:' + source + ':' + messengerApiFingerprint({
+        reverseProxy: settings.reverse_proxy, customUrl: settings.custom_url,
+        azureBaseUrl: settings.azure_base_url, azureDeployment: settings.azure_deployment_name,
+        azureVersion: settings.azure_api_version, vertexRegion: settings.vertexai_region,
+        zaiEndpoint: settings.zai_endpoint, siliconflowEndpoint: settings.siliconflow_endpoint,
+        minimaxEndpoint: settings.minimax_endpoint, pollinationsEndpoint: settings.pollinations_endpoint,
+        workersAccount: settings.workers_ai_account_id,
+      });
+    }
+    if (context?.mainApi === 'textgenerationwebui') {
+      const settings = context.textCompletionSettings || {};
+      const type = String(settings.type || 'unknown');
+      let server = '';
+      try { server = String(context?.getTextGenServer?.(type) || ''); } catch {}
+      return 'current:text:' + type + ':' + messengerApiFingerprint({
+        server, customServer: settings.server_urls?.[type],
+      });
+    }
+    return 'current:unknown:' + String(context?.mainApi || 'unknown');
+  }
+
+function getMessengerControlModelOptions(element) {
+    if (!element) return [];
+    const options = [];
+    const isSelect = String(element.tagName || '').toUpperCase() === 'SELECT';
+    if (isSelect) {
+      for (const option of Array.from(element.options || [])) {
+        const id = String(option?.value || '').trim();
+        if (!id || option.disabled) continue;
+        options.push({ id, label: String(option.textContent || id).trim() || id });
+      }
+    } else {
+      const value = String(element.value || '').trim();
+      if (value) options.push({ id: value, label: value });
+      const list = element.list || (element.getAttribute?.('list') ? HOST_DOC.getElementById(element.getAttribute('list')) : null);
+      for (const option of Array.from(list?.options || [])) {
+        const id = String(option?.value || '').trim();
+        if (!id || option.disabled) continue;
+        options.push({ id, label: String(option.label || option.textContent || id).trim() || id });
+      }
+    }
+    return normalizeMessengerModelCatalog(options);
+  }
+
+  function getMessengerCurrentApiModelInfo(context = getTavernContext()) {
+    if (!context) return { kind: 'unsupported', source: '', model: '', models: [] };
+    const chatSelectors = {
+      openai: '#model_openai_select', claude: '#model_claude_select', openrouter: '#model_openrouter_select',
+      ai21: '#model_ai21_select', makersuite: '#model_google_select', vertexai: '#model_vertexai_select',
+      mistralai: '#model_mistralai_select', custom: '#custom_model_id', cohere: '#model_cohere_select',
+      perplexity: '#model_perplexity_select', groq: '#model_groq_select', chutes: '#model_chutes_select',
+      siliconflow: '#model_siliconflow_select', minimax: '#model_minimax_select', electronhub: '#model_electronhub_select',
+      nanogpt: '#model_nanogpt_select', deepseek: '#model_deepseek_select', aimlapi: '#model_aimlapi_select',
+      xai: '#model_xai_select', pollinations: '#model_pollinations_select', moonshot: '#model_moonshot_select',
+      fireworks: '#model_fireworks_select', cometapi: '#model_cometapi_select', zai: '#model_zai_select',
+      workers_ai: '#model_workers_ai_select', azure_openai: '#azure_openai_model',
+    };
+    const textSelectors = {
+      generic: '#generic_model_textgenerationwebui', ooba: '#custom_model_textgenerationwebui',
+      togetherai: '#model_togetherai_select', openrouter: '#openrouter_model',
+      infermaticai: '#model_infermaticai_select', dreamgen: '#model_dreamgen_select',
+      mancer: '#mancer_model', vllm: '#vllm_model', aphrodite: '#aphrodite_model',
+      ollama: '#ollama_model', tabby: '#tabby_model', llamacpp: '#llamacpp_model',
+      featherless: '#featherless_model',
+    };
+    const textModelSettings = {
+      generic: 'generic_model', ooba: 'custom_model', mancer: 'mancer_model',
+      togetherai: 'togetherai_model', infermaticai: 'infermaticai_model',
+      dreamgen: 'dreamgen_model', openrouter: 'openrouter_model', vllm: 'vllm_model',
+      aphrodite: 'aphrodite_model', ollama: 'ollama_model', tabby: 'tabby_model',
+      llamacpp: 'llamacpp_model', featherless: 'featherless_model',
+    };
+    const mainApi = String(context.mainApi || '');
+    if (mainApi === 'openai') {
+      const settings = context.chatCompletionSettings || {};
+      const source = String(settings.chat_completion_source || '');
+      const element = chatSelectors[source] ? HOST_DOC.querySelector(chatSelectors[source]) : null;
+      const resolvedModel = typeof context.getChatCompletionModel === 'function'
+        ? context.getChatCompletionModel(settings)
+        : '';
+      const model = String(resolvedModel || element?.value || settings.custom_model || settings.openai_model || '');
+      return { kind: 'chat', source, model, models: getMessengerControlModelOptions(element) };
+    }
+    if (mainApi === 'textgenerationwebui') {
+      const settings = context.textCompletionSettings || {};
+      const type = String(settings.type || '');
+      const element = textSelectors[type] ? HOST_DOC.querySelector(textSelectors[type]) : null;
+      const settingKey = textModelSettings[type];
+      const model = type === 'huggingface'
+        ? 'tgi'
+        : String((element && element.value) || (settingKey ? settings[settingKey] : '') || '');
+      return { kind: 'text', source: type, model, models: getMessengerControlModelOptions(element) };
+    }
+    return { kind: 'unsupported', source: mainApi, model: '', models: [] };
+  }
+
+    function getMessengerApiModelOptions(context = getTavernContext()) {
+    const sourceKey = getMessengerApiSourceKey(context);
+    const cached = state.apiModelCatalogs?.[sourceKey] || [];
+    if (state.apiMode === 'profile') {
+      const selected = getSelectedMessengerApiProfile(context);
+      return mergeMessengerModelCatalogs(cached, selected?.profile?.model ? [selected.profile.model] : []);
+    }
+    if (state.apiMode === 'custom') {
+      const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
+      return mergeMessengerModelCatalogs(cached, config?.models || [], config?.model ? [config.model] : []);
+    }
+    const current = getMessengerCurrentApiModelInfo(context);
+    return mergeMessengerModelCatalogs(cached, current.models, current.model ? [current.model] : []);
+  }
+
+  function getMessengerApiDefaultModel(context = getTavernContext()) {
+    if (state.apiMode === 'profile') {
+      const selected = getSelectedMessengerApiProfile(context);
+      return String(selected?.profile?.model || '');
+    }
+    if (state.apiMode === 'custom') {
+      const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
+      return String(config?.model || '');
+    }
+    return String(getMessengerCurrentApiModelInfo(context).model || '');
+  }
+
+function getMessengerApiModelOverride(context = getTavernContext()) {
+    if (state.apiMode === 'custom') return '';
+    return state.apiModelSourceKey === getMessengerApiSourceKey(context) ? String(state.apiModel || '').trim() : '';
+  }
+
+  function getMessengerApiSelectedModel(context = getTavernContext()) {
+    if (state.apiMode === 'custom') {
+      const config = getSelectedMessengerCustomApiConfig();
+      return String(config?.model || '').trim();
+    }
+    const override = getMessengerApiModelOverride(context);
+    return override || getMessengerApiDefaultModel(context);
+  }
+
+    function messengerApiProfileOptionLabel(profile) {
+    const name = String(profile?.name || profile?.id || '未命名方案').trim();
+    const model = String(profile?.model || '').trim();
+    return model ? name + ' · ' + model : name;
+  }
+
+  function messengerApiProfileLabel(profile, context = getTavernContext(), itemKind = 'profile') {
+    const kind = getMessengerApiProfileKind(profile, context);
+    const typeLabel = kind === 'chat' ? 'Chat Completion' : kind === 'text' ? 'Text Completion' : 'API';
+    const itemLabel = itemKind === 'modelTarget' ? '保存为模型' : '连接方案';
+    return itemLabel + ' · ' + typeLabel + ' · ' + messengerApiProfileOptionLabel(profile);
+  }
+
+  function getSelectedMessengerApiProfile(context = getTavernContext()) {
+    if (state.apiMode !== 'profile') return null;
+    const catalog = getMessengerApiProfileCatalog(context);
+    if (!catalog.available) {
+      state.apiProfileStatus = catalog.reason || '当前酒馆无法读取 Connection Manager 保存项目；原有选择已保留。';
+      return null;
+    }
+    if (!state.apiProfileId) {
+      state.apiProfileStatus = '请先选择一个酒馆连接方案或保存为模型的项目。';
+      return null;
+    }
+    const itemKind = state.apiProfileKind === 'modelTarget' ? 'modelTarget' : 'profile';
+    const collection = itemKind === 'modelTarget' ? catalog.modelTargets : catalog.profiles;
+    const profile = collection.find(item => String(item.id) === String(state.apiProfileId));
+    if (!profile) {
+      state.apiProfileStatus = '未在当前 ' + (itemKind === 'modelTarget' ? '保存为模型' : '连接方案') +
+        '列表中找到所选项目；原有选择已保留。' + (catalog.reason ? ' ' + catalog.reason : '');
+      return null;
+    }
+    const apiMap = getMessengerApiProfileMap(profile, context);
+    state.apiProfileStatus = !apiMap
+      ? '已读取「' + messengerApiProfileOptionLabel(profile) + '」，但当前宿主未提供该项目的 API 映射；不会重置配置或借用酒馆当前 API。'
+      : '通讯侠独立使用「' + messengerApiProfileLabel(profile, context, itemKind) + '」；酒馆全局 API 不变。';
+    return { service: catalog.service, profile, apiMap, itemKind };
+  }
+
+  function getSelectedMessengerCustomApiConfig() {
+    if (state.apiMode !== 'custom') return null;
+    return state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId)) || null;
+  }
+
+  function setMessengerApiMode(mode) {
+    if (!['current', 'profile', 'custom'].includes(mode)) return;
+    state.apiMode = mode; state.apiModel = ''; state.apiProfileStatus = ''; state.apiModelStatus = '';
+    if (mode !== 'custom' && state.apiCustomDraft) state.apiCustomDraft.apiKey = '';
+    state.apiModelSourceKey = getMessengerApiSourceKey();
+    persistMessengerApiSettings();
+    renderSettings();
+  }
+
+  function setMessengerApiProfile(profileId, itemKind = 'profile') {
+    state.apiProfileId = String(profileId || '');
+    state.apiProfileKind = itemKind === 'modelTarget' ? 'modelTarget' : 'profile';
+    state.apiModel = ''; state.apiProfileStatus = ''; state.apiModelStatus = '';
+    state.apiModelSourceKey = getMessengerApiSourceKey();
+    persistMessengerApiSettings();
+    renderSettings();
+  }
+
+  function setMessengerCustomApiConfig(configId) {
+    state.apiCustomConfigId = String(configId || '');
+    state.apiModel = ''; state.apiModelStatus = '';
+    const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
+    state.apiCustomDraft = config
+      ? { ...config, apiKey: '' }
+      : { id: '', name: '', baseUrl: '', model: '', secretId: '', apiKey: '' };
+    persistMessengerApiSettings();
+    renderSettings();
+  }
+
+  function setMessengerApiModel(model) {
+    const value = String(model || '').trim().slice(0, 240);
+    if (state.apiMode === 'custom') state.apiCustomDraft.model = value;
+    else { state.apiModel = value; state.apiModelSourceKey = getMessengerApiSourceKey(); }
+    persistMessengerApiSettings();
+    state.apiModelStatus = state.apiMode === 'custom'
+      ? '自定义配置的模型已修改；点击「保存配置」后应用。'
+      : value ? '通讯侠将独立使用模型「' + value + '」。' : '将跟随所选 API 配置的默认模型。';
+    const status = state.root?.querySelector('[data-fm-api-model-status]');
+    if (status) status.textContent = state.apiModelStatus;
+  }
+
+  function renderMessengerApiSettingsIfOpen() {
+    if (state.currentApp === 'settings' && !state.destroyed) renderSettings();
+  }
+
+  async function requestMessengerApiJson(path, body, context, omitContentType = false) {
+    const headers = typeof context?.getRequestHeaders === 'function'
+      ? context.getRequestHeaders(omitContentType ? { omitContentType: true } : undefined)
+      : { 'Content-Type': 'application/json' };
+    const options = { method: 'POST', headers, cache: 'no-cache' };
+    if (body !== undefined && body !== null) options.body = JSON.stringify(body);
+    const fetcher = HOST_WIN.fetch || fetch;
+    const response = await fetcher.call(HOST_WIN, path, options);
+    let data = null;
+    if (response.status !== 204) {
+      const raw = await response.text();
+      if (raw) {
+        try { data = JSON.parse(raw); }
+        catch { data = { message: raw }; }
+      }
+    }
+    if (!response.ok) throw new Error(String(data?.message || data?.error?.message || ('请求失败（HTTP ' + response.status + '）')));
+    return data;
+  }
+
+  async function writeMessengerCustomApiSecret(context, label, value) {
+    const key = 'api_key_custom';
+    const currentState = await requestMessengerApiJson('/api/secrets/read', null, context, true);
+    const currentSecrets = Array.isArray(currentState?.[key]) ? currentState[key] : [];
+    const active = currentSecrets.find(item => item?.active === true);
+    let preserveId = String(active?.id || '');
+    let placeholderId = '';
+    let secretId = '';
+    try {
+      if (!preserveId) {
+        const placeholder = await requestMessengerApiJson('/api/secrets/write', {
+          key, value: '', label: 'Freesia Messenger · 保留酒馆原有空密钥状态',
+        }, context);
+        placeholderId = String(placeholder?.id || '');
+        preserveId = placeholderId;
+        if (!preserveId) throw new Error('无法为自定义 API 建立独立密钥记录。');
+      }
+      const created = await requestMessengerApiJson('/api/secrets/write', {
+        key, value: String(value), label: 'Freesia Messenger · ' + String(label || '自定义 API').slice(0, 70),
+      }, context);
+      secretId = String(created?.id || '');
+      if (!secretId) throw new Error('酒馆没有返回密钥 ID，无法保存自定义 API。');
+      await requestMessengerApiJson('/api/secrets/rotate', { key, id: preserveId }, context);
+      return { id: secretId, previousActiveId: String(active?.id || ''), preservedActiveId: preserveId };
+    } catch (error) {
+      if (secretId) {
+        try { await requestMessengerApiJson('/api/secrets/delete', { key, id: secretId }, context); } catch {}
+      }
+      if (placeholderId) {
+        try { await requestMessengerApiJson('/api/secrets/delete', { key, id: placeholderId }, context); } catch {}
+      }
+      if (active?.id) {
+        try { await requestMessengerApiJson('/api/secrets/rotate', { key, id: String(active.id) }, context); } catch {}
+      }
+      throw new Error('保存自定义 API 密钥失败；已尝试恢复酒馆原有密钥状态。' + String(error?.message || error));
+    }
+  }
+
+  async function deleteMessengerCustomApiSecret(context, secretId) {
+    if (!secretId) return true;
+    const key = 'api_key_custom';
+    const currentState = await requestMessengerApiJson('/api/secrets/read', null, context, true);
+    const secrets = Array.isArray(currentState?.[key]) ? currentState[key] : [];
+    const active = secrets.find(item => item?.active === true);
+    if (String(active?.id || '') === String(secretId)) return false;
+    if (!active) {
+      const placeholder = await requestMessengerApiJson('/api/secrets/write', {
+        key, value: '', label: 'Freesia Messenger · 保留酒馆原有空密钥状态',
+      }, context);
+      if (!placeholder?.id) throw new Error('无法保护酒馆当前的空密钥状态。');
+    }
+    await requestMessengerApiJson('/api/secrets/delete', { key, id: secretId }, context);
+    return true;
+  }
+
+    function getMessengerApiProfileSecretKey(apiMap) {
+    const provider = String(apiMap?.source || apiMap?.type || '').trim().toLowerCase();
+    if (!provider) return '';
+    const aliases = { google: 'makersuite' };
+    return 'api_key_' + (aliases[provider] || provider);
+  }
+
+  async function resolveMessengerApiProfileSecretId(context, profile, apiMap) {
+    const profileSecretId = String(profile?.secretRef?.id || profile?.['secret-id'] || '').trim();
+    if (!profileSecretId) return { secretId: undefined, mismatch: false, warning: '' };
+
+    const expectedKey = String(profile?.secretRef?.key || getMessengerApiProfileSecretKey(apiMap)).trim();
+    if (!expectedKey) return { secretId: profileSecretId, mismatch: false, warning: '' };
+
+    try {
+      // /api/secrets/read returns IDs, labels and masked values only; never reads key material.
+      const secretState = await requestMessengerApiJson('/api/secrets/read', null, context, true);
+      const entries = secretState && typeof secretState === 'object' ? Object.entries(secretState) : [];
+      const expectedSecrets = Array.isArray(secretState?.[expectedKey]) ? secretState[expectedKey] : [];
+      if (expectedSecrets.some(item => String(item?.id || '') === profileSecretId)) {
+        return { secretId: profileSecretId, mismatch: false, warning: '', expectedKey };
+      }
+
+      const owner = entries.find(([key, items]) =>
+        Array.isArray(items) && items.some(item => String(item?.id || '') === profileSecretId)
+      );
+      const active = expectedSecrets.find(item => item?.active === true);
+      const fallbackId = String(active?.id || '') || undefined;
+      const ownerKey = owner?.[0] || 'Secret Vault 中不存在的密钥记录';
+      const warning = fallbackId
+        ? '检测到连接项目保存的密钥 ID 属于 ' + ownerKey + '，而当前项目需要 ' + expectedKey +
+          '。本次请求已改用 ' + expectedKey + ' 的当前启用密钥；没有修改酒馆原配置。'
+        : '检测到连接项目保存的密钥 ID 属于 ' + ownerKey + '，而当前项目需要 ' + expectedKey +
+          '，且该 API 没有当前启用的密钥。本次不会借用其他 API 的密钥；请检查该项目的密钥设置。';
+      return { secretId: fallbackId, mismatch: true, warning, expectedKey, actualKey: owner?.[0] || '' };
+    } catch (error) {
+      return {
+        secretId: profileSecretId,
+        mismatch: false,
+        warning: '暂时无法核对这份连接项目的密钥归属，本次保留项目原有密钥 ID。',
+        checkError: String(error?.message || error || '未知错误'),
+      };
+    }
+  }
+
+    function getMessengerApiStatusRequest(context, options = {}) {
+    if (state.apiMode === 'custom') {
+      const config = getSelectedMessengerCustomApiConfig();
+      if (!config) throw new Error('请先新建并保存一份自定义 API 配置。');
+      return { path: '/api/backends/chat-completions/status', body: {
+        chat_completion_source: 'custom', custom_url: config.baseUrl,
+        secret_id: config.secretId || undefined,
+      } };
+    }
+    if (state.apiMode === 'profile') {
+      const selected = getSelectedMessengerApiProfile(context);
+      if (!selected) throw new Error(state.apiProfileStatus || '请先选择酒馆连接方案或保存模型。');
+      const profile = selected.profile;
+      const apiMap = selected.apiMap || getMessengerApiProfileMap(profile, context);
+      if (!apiMap) throw new Error('无法识别所选连接项目的 API 类型。');
+      const profileSecretId = Object.prototype.hasOwnProperty.call(options, 'secretId')
+        ? options.secretId
+        : (profile.secretRef?.id || profile['secret-id']);
+      if (apiMap.selected === 'openai') {
+        const extensionSettings = extensionSettingsForMessengerProfile(context);
+        const proxy = extensionSettings?.proxies?.find(item => item?.name === profile.proxy);
+        const apiUrl = String(profile['api-url'] || '').trim();
+        const customApiFormat = String(profile['custom-api-format'] || '').trim();
+        if (apiMap.source === 'custom' && !apiUrl) {
+          throw new Error('所选自定义 Chat Completion 项目没有保存 API URL；不会借用酒馆当前 API 地址。');
+        }
+        return { path: '/api/backends/chat-completions/status', body: {
+          chat_completion_source: apiMap.source,
+          secret_id: profileSecretId || undefined,
+          custom_url: apiUrl || undefined,
+          custom_api_format: customApiFormat || undefined,
+          opencode_api_format: customApiFormat || undefined,
+          opencode_endpoint: apiUrl || undefined,
+          vertexai_region: apiUrl || undefined,
+          zai_endpoint: apiUrl || undefined,
+          siliconflow_endpoint: apiUrl || undefined,
+          minimax_endpoint: apiUrl || undefined,
+          moonshot_endpoint: apiUrl || undefined,
+          pollinations_endpoint: apiUrl || undefined,
+          reverse_proxy: proxy?.url,
+          proxy_password: proxy?.password,
+          workers_ai_account_id: profile['workers-ai-account-id'] || profile['workers_ai_account_id'] || undefined,
+          custom_claude_prompt_caching: selected.itemKind === 'modelTarget'
+            ? profile.adapterHints?.claudePromptCaching === 'enabled' : undefined,
+          custom_openai_responses_websocket: selected.itemKind === 'modelTarget'
+            ? profile.adapterHints?.openaiResponsesMode === 'websocket' : undefined,
+        } };
+      }
+      if (apiMap.selected === 'textgenerationwebui') {
+        const apiServer = String(profile['api-url'] || '').trim();
+        if (!apiServer) throw new Error('所选 Text Completion 连接项目没有保存 API URL；不会借用酒馆当前服务器地址。');
+        return { path: '/api/backends/text-completions/status', body: {
+          api_server: apiServer, api_type: apiMap.type, secret_id: profileSecretId || undefined,
+        } };
+      }
+      throw new Error('当前连接项目不支持读取模型列表。');
+    }
+    if (context.mainApi === 'openai') {
+      const settings = context.chatCompletionSettings || {};
+      return { path: '/api/backends/chat-completions/status', body: {
+        chat_completion_source: settings.chat_completion_source,
+        reverse_proxy: settings.reverse_proxy, proxy_password: settings.proxy_password,
+        custom_url: settings.custom_url, custom_include_headers: settings.custom_include_headers,
+        azure_base_url: settings.azure_base_url, azure_deployment_name: settings.azure_deployment_name,
+        azure_api_version: settings.azure_api_version, vertexai_region: settings.vertexai_region,
+        vertexai_auth_mode: settings.vertexai_auth_mode,
+        vertexai_express_project_id: settings.vertexai_express_project_id,
+        siliconflow_endpoint: settings.siliconflow_endpoint,
+        minimax_endpoint: settings.minimax_endpoint, pollinations_endpoint: settings.pollinations_endpoint,
+        zai_endpoint: settings.zai_endpoint, workers_ai_account_id: settings.workers_ai_account_id,
+      } };
+    }
+    if (context.mainApi === 'textgenerationwebui') {
+      const settings = context.textCompletionSettings || {};
+      const type = String(settings.type || '');
+      return { path: '/api/backends/text-completions/status', body: {
+        api_server: context.getTextGenServer?.(type) || '', api_type: type,
+      } };
+    }
+    throw new Error('当前 API 类型没有可读取的模型列表；可以手动填写模型 ID，或改用连接方案 / 保存为模型 / 自定义 API。');
+  }
+
+async function refreshMessengerApiModels() {
+    if (state.apiModelBusy || state.apiCustomBusy || state.destroyed) return;
+    const context = getTavernContext();
+    if (!context) { state.apiModelStatus = '无法读取酒馆上下文。'; renderSettings(); return; }
+    const requestMode = state.apiMode;
+    const requestProfileId = String(state.apiProfileId || '');
+    const requestProfileKind = state.apiProfileKind === 'modelTarget' ? 'modelTarget' : 'profile';
+    const requestCustomConfigId = String(state.apiCustomConfigId || '');
+    const sourceKey = getMessengerApiSourceKey(context);
+    const isRequestCurrent = () => {
+      if (state.destroyed || state.apiMode !== requestMode ||
+        String(state.apiProfileId || '') !== requestProfileId ||
+        (state.apiProfileKind === 'modelTarget' ? 'modelTarget' : 'profile') !== requestProfileKind ||
+        String(state.apiCustomConfigId || '') !== requestCustomConfigId) return false;
+      const currentContext = getTavernContext();
+      return !!currentContext && getMessengerApiSourceKey(currentContext) === sourceKey;
+    };
+    let profileSecretResolution = null;
+    state.apiModelBusy = true; state.apiModelStatus = '正在读取模型列表…';
+    renderSettings();
+    try {
+      let requestOptions = {};
+      if (requestMode === 'profile') {
+        const selected = getSelectedMessengerApiProfile(context);
+        if (!selected) throw new Error(state.apiProfileStatus || '请先选择酒馆连接配置文件。');
+        const apiMap = selected.apiMap || getMessengerApiProfileMap(selected.profile, context);
+        profileSecretResolution = await resolveMessengerApiProfileSecretId(context, selected.profile, apiMap);
+        if (!isRequestCurrent()) return;
+        if (profileSecretResolution.warning) state.apiModelStatus = profileSecretResolution.warning;
+        requestOptions = { secretId: profileSecretResolution.secretId };
+      }
+      const request = getMessengerApiStatusRequest(context, requestOptions);
+      const response = await requestMessengerApiJson(request.path, request.body, context);
+      if (!isRequestCurrent()) return;
+      const rawModels = Array.isArray(response?.data) ? response.data : Array.isArray(response?.data?.data) ? response.data.data : [];
+      const remoteModels = normalizeMessengerModelCatalog(rawModels);
+      if (!remoteModels.length) {
+        const reason = response?.message || (response?.bypass ? '服务端未开放模型列表接口' : '接口没有返回模型列表');
+        throw new Error(reason);
+      }
+      const currentModels = requestMode === 'current' ? getMessengerCurrentApiModelInfo(context).models : [];
+      const selectedProfile = requestMode === 'profile' ? getSelectedMessengerApiProfile(context)?.profile : null;
+      const models = mergeMessengerModelCatalogs(remoteModels, currentModels, selectedProfile?.model ? [selectedProfile.model] : []);
+      if (requestMode === 'custom') {
+        const config = state.apiCustomConfigs.find(item => String(item.id) === requestCustomConfigId);
+        if (config) config.models = models;
+        delete state.apiModelCatalogs[sourceKey];
+      } else {
+        state.apiModelCatalogs[sourceKey] = models;
+      }
+      persistMessengerApiSettings();
+      state.apiModelStatus = (profileSecretResolution?.warning ? profileSecretResolution.warning + ' ' : '') +
+        '已从 API 读取 ' + remoteModels.length + ' 个模型' + (models.length > remoteModels.length ? '，并保留当前已选模型' : '') + '。';
+    } catch (error) {
+      if (!isRequestCurrent()) return;
+      const fallbackModels = getMessengerApiModelOptions(context);
+      const warning = profileSecretResolution?.warning ? profileSecretResolution.warning + ' ' : '';
+      if (fallbackModels.length) {
+        if (requestMode === 'custom') {
+          const config = state.apiCustomConfigs.find(item => String(item.id) === requestCustomConfigId);
+          if (config) config.models = fallbackModels;
+          delete state.apiModelCatalogs[sourceKey];
+        } else {
+          state.apiModelCatalogs[sourceKey] = fallbackModels;
+        }
+        persistMessengerApiSettings();
+        state.apiModelStatus = warning + '远程读取未成功：' + String(error?.message || error || '未知错误') +
+          '。已保留现有 ' + fallbackModels.length + ' 个模型选项；仍可手动填写模型 ID。';
+      } else {
+        state.apiModelStatus = warning + '读取模型列表失败：' + String(error?.message || error || '未知错误') +
+          '。可以手动填写模型 ID。';
+      }
+    } finally {
+      state.apiModelBusy = false;
+      if (!state.destroyed) renderSettings();
+    }
+  }
+
+  async function saveMessengerCustomApiConfig() {
+    if (state.apiCustomBusy || state.destroyed) return;
+    if (state.apiModelBusy) { state.apiModelStatus = '请等待模型列表读取完成后再保存自定义 API。'; renderMessengerApiSettingsIfOpen(); return; }
+    const context = getTavernContext();
+    if (!context) { state.apiModelStatus = '无法读取酒馆上下文，配置没有保存。'; renderMessengerApiSettingsIfOpen(); return; }
+    const draft = state.apiCustomDraft || {};
+    const name = String(draft.name || '').trim().slice(0, 80);
+    const baseUrl = String(draft.baseUrl || '').trim().slice(0, 500);
+    const model = String(draft.model || '').trim().slice(0, 240);
+    if (!name) { state.apiModelStatus = '请填写自定义 API 配置名称。'; renderMessengerApiSettingsIfOpen(); return; }
+    if (!baseUrl) { state.apiModelStatus = '请填写 API Base URL。'; renderMessengerApiSettingsIfOpen(); return; }
+    try {
+      const parsed = new URL(baseUrl);
+      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
+        throw new Error('URL 必须使用 HTTP/HTTPS，不能包含账号密码、查询参数或片段；API Key 请填写在密钥栏。');
+      }
+    } catch (error) {
+      state.apiModelStatus = 'API Base URL 无效：' + String(error?.message || error);
+      renderMessengerApiSettingsIfOpen(); return;
+    }
+    const existing = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
+    state.apiCustomBusy = true; state.apiModelStatus = '正在保存自定义 API…';
+    renderMessengerApiSettingsIfOpen();
+    try {
+      let secretId = String(existing?.secretId || draft.secretId || '');
+      const apiKey = String(draft.apiKey || '').trim();
+      if (apiKey || !secretId) {
+        const savedSecret = await writeMessengerCustomApiSecret(context, name, apiKey);
+        secretId = savedSecret.id;
+        if (existing?.secretId && existing.secretId !== secretId && existing.secretId !== savedSecret.previousActiveId) {
+          try { await deleteMessengerCustomApiSecret(context, existing.secretId); } catch (error) {
+            console.warn('[Freesia Messenger] 旧的自定义 API 密钥未能清理。', error);
+          }
+        }
+      }
+      const id = String(existing?.id || createMessageId());
+      const sameApiIdentity = !!existing && existing.baseUrl === baseUrl && existing.secretId === secretId;
+      const retainedModels = sameApiIdentity ? normalizeMessengerModelCatalog(existing.models || []) : [];
+      if (!sameApiIdentity) {
+        for (const key of Object.keys(state.apiModelCatalogs)) {
+          if (key === 'custom:' + id || key.startsWith('custom:' + id + ':')) delete state.apiModelCatalogs[key];
+        }
+      }
+      const config = { id, name, baseUrl, model, secretId, models: retainedModels };
+      const index = state.apiCustomConfigs.findIndex(item => String(item.id) === id);
+      if (index >= 0) state.apiCustomConfigs[index] = config;
+      else state.apiCustomConfigs.unshift(config);
+      state.apiCustomConfigs = state.apiCustomConfigs.slice(0, 30);
+      state.apiMode = 'custom'; state.apiCustomConfigId = id; state.apiProfileId = ''; state.apiProfileKind = 'profile'; state.apiModel = '';
+      state.apiCustomDraft = { ...config, apiKey: '' };
+      state.apiModelStatus = '自定义 API 配置已保存。密钥只保存在酒馆 Secret Vault 中。';
+      persistMessengerApiSettings();
+    } catch (error) {
+      state.apiModelStatus = '保存失败：' + String(error?.message || error || '未知错误');
+    } finally {
+      state.apiCustomBusy = false;
+      if (!state.destroyed) renderMessengerApiSettingsIfOpen();
+    }
+  }
+
+  async function deleteMessengerCustomApiConfig() {
+    if (state.apiCustomBusy || state.destroyed) return;
+    if (state.apiModelBusy) { state.apiModelStatus = '请等待模型列表读取完成后再删除自定义 API。'; renderMessengerApiSettingsIfOpen(); return; }
+    const config = getSelectedMessengerCustomApiConfig();
+    if (!config) { state.apiModelStatus = '请先选择要删除的自定义 API 配置。'; renderMessengerApiSettingsIfOpen(); return; }
+    if (typeof HOST_WIN.confirm === 'function' && !HOST_WIN.confirm('删除自定义 API 配置「' + config.name + '」？')) return;
+    const context = getTavernContext();
+    state.apiCustomBusy = true; state.apiModelStatus = '正在删除配置…'; renderMessengerApiSettingsIfOpen();
+    try {
+      let secretMessage = '';
+      if (config.secretId) {
+        const deleted = await deleteMessengerCustomApiSecret(context, config.secretId);
+        if (!deleted) secretMessage = '；密钥仍被酒馆当前 API 使用，因此保留在 Secret Vault 中';
+      }
+      state.apiCustomConfigs = state.apiCustomConfigs.filter(item => String(item.id) !== String(config.id));
+      for (const key of Object.keys(state.apiModelCatalogs)) {
+        if (key === 'custom:' + config.id || key.startsWith('custom:' + config.id + ':')) delete state.apiModelCatalogs[key];
+      }
+      state.apiCustomConfigId = '';
+      state.apiCustomDraft = { id: '', name: '', baseUrl: '', model: '', secretId: '', apiKey: '' };
+      state.apiMode = 'current'; state.apiModel = '';
+      state.apiModelSourceKey = getMessengerApiSourceKey();
+      state.apiModelStatus = '自定义 API 配置已删除' + secretMessage + '。';
+      persistMessengerApiSettings();
+    } catch (error) {
+      state.apiModelStatus = '删除失败：' + String(error?.message || error || '未知错误');
+    } finally {
+      state.apiCustomBusy = false;
+      if (!state.destroyed) renderMessengerApiSettingsIfOpen();
+    }
+  }
+
+  function startMessengerCustomApiDraft() {
+    state.apiMode = 'custom'; state.apiCustomConfigId = ''; state.apiProfileId = ''; state.apiProfileKind = 'profile'; state.apiModel = '';
+    state.apiModelSourceKey = getMessengerApiSourceKey();
+    state.apiCustomDraft = { id: '', name: '', baseUrl: '', model: '', secretId: '', apiKey: '' };
+    state.apiModelStatus = '填写 OpenAI 兼容 API 信息后保存。';
+    persistMessengerApiSettings();
+    renderSettings();
   }
 
 // Freesia Messenger Contacts module. Inlined into immutable Core release snapshots; no runtime fetch.
@@ -1722,10 +2688,7 @@ function contactMessageRows(context) {
   // generateRaw() keeps the active API/model/sampling settings, but only sends
   // the context explicitly assembled here.
   function clipPromptText(value, maxLength = 5000) {
-    const text = String(value ?? '').trim();
-    if (!text) return '';
-    return text.length > maxLength ? `${text.slice(0, maxLength)}
-（内容已截断）` : text;
+    return contactClipPromptText(value, maxLength);
   }
 
   // The real-time option is off by default. UI time still works while the
@@ -1886,23 +2849,205 @@ function contactMessageRows(context) {
       promptMessages.push({
         role: item.is_user ? 'user' : 'assistant',
         content: contactExtractor
-          ? (Number.isSafeInteger(item.floor) ? '【第 ' + item.floor + ' 楼】\n' : '') + '【发言者：' + speaker + '】\n' + clipPromptText(item.mes, 1200)
+          ? contactHistoryPromptContent(item, info.userName, info.characterName)
           : clipPromptText(item.mes, 1600),
       });
     });
     promptMessages.push({ role: 'user', content: String(taskPrompt || '').trim() });
+    // JSON serializers encode lone UTF-16 surrogates as \uDxxx escapes; some model gateways reject them.
+    for (const message of promptMessages) message.content = contactNormalizeUnicode(message.content);
 
-    const api = String(context.mainApi || '');
-    const instructEnabled = !!context.powerUserSettings?.instruct?.enabled && api !== 'openai' && api !== 'novel';
+    const selectedProfileInfo = getSelectedMessengerApiProfile(context);
+    const selectedProfile = selectedProfileInfo?.profile || null;
+    const selectedCustomApi = getSelectedMessengerCustomApiConfig();
+    if (state.apiMode === 'profile' && !selectedProfile) {
+      throw new Error(state.apiProfileStatus || '请先选择一个酒馆连接配置文件。');
+    }
+    if (state.apiMode === 'custom' && !selectedCustomApi) {
+      throw new Error('请先保存并选择一份通讯侠自定义 API 配置。');
+    }
+    const selectedProfileApiMap = selectedProfile
+      ? (selectedProfileInfo?.apiMap || getMessengerApiProfileMap(selectedProfile, context))
+      : null;
+    const selectedProfileApi = selectedProfile ? String(selectedProfileApiMap?.selected || '') : '';
+    if (selectedProfile && !['openai', 'textgenerationwebui'].includes(selectedProfileApi)) {
+      throw new Error('所选 API 配置类型暂不支持通讯侠独立调用。');
+    }
+
+    const api = selectedProfile ? selectedProfileApi : selectedCustomApi ? 'openai' : String(context.mainApi || '');
+    const instructEnabled = selectedProfile
+      ? (api !== 'openai' && !!selectedProfile.instruct)
+      : (!selectedCustomApi && !!context.powerUserSettings?.instruct?.enabled && api !== 'openai' && api !== 'novel');
     const outputSpeaker = contactExtractor ? '人物提取器' : communityMode ? '社区编辑' : publisherMode ? String(options.publisherName || '公众号').trim() : info.characterName;
-    const prefill = !options.structured && api !== 'openai' && !instructEnabled ? `${outputSpeaker}:` : '';
+    const prefill = !options.structured && api !== 'openai' && !instructEnabled ? outputSpeaker + ':' : '';
     const rawOptions = {
       prompt: promptMessages,
       trimNames: true,
-      prefill,
+      prefill: contactNormalizeUnicode(prefill),
     };
     if (Number(options.responseLength) > 0) rawOptions.responseLength = Number(options.responseLength);
-    const result = await context.generateRaw(rawOptions);
+
+    const responseLength = Number(options.responseLength) > 0 ? Number(options.responseLength) : undefined;
+    const modelOverride = getMessengerApiModelOverride();
+    const useCurrentModelOverride = state.apiMode === 'current' && !!modelOverride;
+    const useIndependentApi = !!selectedProfile || !!selectedCustomApi || useCurrentModelOverride;
+    let result;
+    if (useIndependentApi) {
+      const AbortControllerCtor = HOST_WIN.AbortController || AbortController;
+      const abortController = new AbortControllerCtor();
+      const eventSource = context.eventSource;
+      const stopEvent = context.eventTypes?.GENERATION_STOPPED;
+      const stopListener = () => abortController.abort(new Error('通讯侠生成已停止。'));
+      if (stopEvent && typeof eventSource?.on === 'function') eventSource.on(stopEvent, stopListener);
+      try {
+        let response;
+        if (selectedProfile) {
+          let profilePrompt = promptMessages;
+          if (api === 'textgenerationwebui') {
+            if (instructEnabled) {
+              profilePrompt = promptMessages.map(message => ({
+                ...message,
+                ...(message.role === 'user' ? { name: info.userName } : message.role === 'assistant' ? { name: info.characterName } : {}),
+              }));
+            } else {
+              profilePrompt = promptMessages.map(message => {
+                const speaker = message.role === 'user' ? info.userName : message.role === 'assistant' ? info.characterName : '';
+                return (speaker ? speaker + ': ' : '') + message.content;
+              }).join('\n') + '\n' + prefill;
+            }
+          }
+          const profileModelOverride = modelOverride;
+          if (!profileModelOverride && !String(selectedProfile.model || '').trim()) {
+            throw new Error('所选连接配置文件没有模型 ID，请在通讯侠设置中手动填写模型 ID。');
+          }
+          const profileSecretResolution = await resolveMessengerApiProfileSecretId(
+            context,
+            selectedProfile,
+            selectedProfileInfo?.apiMap || getMessengerApiProfileMap(selectedProfile, context),
+          );
+          if (profileSecretResolution.warning) {
+            state.apiModelStatus = profileSecretResolution.warning;
+            console.warn('[Freesia Messenger] ' + profileSecretResolution.warning);
+            renderMessengerApiSettingsIfOpen();
+          }
+          const profileOverrides = { secret_id: profileSecretResolution.secretId };
+          if (profileModelOverride) profileOverrides.model = profileModelOverride;
+          response = await sendMessengerApiProfileRequest(
+            context,
+            selectedProfile,
+            selectedProfileInfo?.apiMap || selectedProfileApiMap,
+            profilePrompt,
+            responseLength,
+            { stream: false, signal: abortController.signal, extractData: true, includePreset: true, includeInstruct: true,
+              profileKind: selectedProfileInfo?.itemKind || 'profile' },
+            profileOverrides,
+          );
+        } else if (selectedCustomApi) {
+          const model = getMessengerApiSelectedModel(context);
+          if (!model) throw new Error('请在自定义 API 配置中填写或选择模型 ID。');
+          if (typeof context.ChatCompletionService?.processRequest !== 'function') {
+            throw new Error('当前酒馆没有提供 Chat Completion 独立请求接口。');
+          }
+          const presetManager = context.getPresetManager?.('openai');
+          response = await context.ChatCompletionService.processRequest({
+            stream: false,
+            messages: promptMessages,
+            max_tokens: responseLength,
+            model,
+            chat_completion_source: 'custom',
+            custom_url: selectedCustomApi.baseUrl,
+            secret_id: selectedCustomApi.secretId || undefined,
+          }, { presetName: presetManager?.getSelectedPresetName?.() }, true, abortController.signal);
+        } else if (useCurrentModelOverride && context.mainApi === 'openai') {
+          if (typeof context.ChatCompletionService?.processRequest !== 'function') {
+            throw new Error('当前酒馆没有提供 Chat Completion 独立请求接口，无法单独覆盖模型。');
+          }
+          const settings = context.chatCompletionSettings || {};
+          const requestData = {
+            stream: false,
+            messages: promptMessages,
+            max_tokens: responseLength,
+            model: modelOverride,
+            chat_completion_source: settings.chat_completion_source,
+            reverse_proxy: settings.reverse_proxy,
+            proxy_password: settings.proxy_password,
+            custom_url: settings.custom_url,
+            custom_include_headers: settings.custom_include_headers,
+            custom_prompt_post_processing: settings.custom_prompt_post_processing,
+            azure_base_url: settings.azure_base_url,
+            azure_deployment_name: settings.azure_deployment_name,
+            azure_api_version: settings.azure_api_version,
+            vertexai_region: settings.vertexai_region,
+            vertexai_auth_mode: settings.vertexai_auth_mode,
+            vertexai_express_project_id: settings.vertexai_express_project_id,
+            nanogpt_provider: settings.nanogpt_provider,
+            nanogpt_payg_override: settings.nanogpt_payg_override,
+            zai_endpoint: settings.zai_endpoint,
+            siliconflow_endpoint: settings.siliconflow_endpoint,
+            minimax_endpoint: settings.minimax_endpoint,
+            pollinations_endpoint: settings.pollinations_endpoint,
+            workers_ai_account_id: settings.workers_ai_account_id,
+          };
+          const presetManager = context.getPresetManager?.('openai');
+          response = await context.ChatCompletionService.processRequest(
+            requestData,
+            { presetName: presetManager?.getSelectedPresetName?.() },
+            true,
+            abortController.signal,
+          );
+        } else if (useCurrentModelOverride && context.mainApi === 'textgenerationwebui') {
+          if (typeof context.TextCompletionService?.processRequest !== 'function') {
+            throw new Error('当前酒馆没有提供 Text Completion 独立请求接口，无法单独覆盖模型。');
+          }
+          const settings = context.textCompletionSettings || {};
+          const type = String(settings.type || '');
+          if (!type) throw new Error('无法识别酒馆当前 Text Completion API 类型。');
+          let textPrompt = promptMessages;
+          if (instructEnabled) {
+            textPrompt = promptMessages.map(message => ({
+              ...message,
+              ...(message.role === 'user' ? { name: info.userName } : message.role === 'assistant' ? { name: info.characterName } : {}),
+            }));
+          } else {
+            textPrompt = promptMessages.map(message => {
+              const speaker = message.role === 'user' ? info.userName : message.role === 'assistant' ? info.characterName : '';
+              return (speaker ? speaker + ': ' : '') + message.content;
+            }).join('\n') + '\n' + prefill;
+          }
+          const presetManager = context.getPresetManager?.('textgenerationwebui');
+          const instructManager = context.getPresetManager?.('instruct');
+          response = await context.TextCompletionService.processRequest({
+            stream: false,
+            prompt: textPrompt,
+            max_tokens: responseLength,
+            model: modelOverride,
+            api_type: type,
+            api_server: context.getTextGenServer?.(type) || '',
+          }, {
+            presetName: presetManager?.getSelectedPresetName?.(),
+            instructName: instructEnabled ? instructManager?.getSelectedPresetName?.() : undefined,
+            instructSettings: instructEnabled ? context.powerUserSettings?.instruct : undefined,
+          }, true, abortController.signal);
+        } else {
+          throw new Error('当前酒馆 API 类型不支持独立覆盖模型；请使用连接配置文件或自定义 API。');
+        }
+        const responseContent = response && typeof response === 'object' ? response.content : response;
+        result = String(responseContent ?? '').trim();
+        if (!result) throw new Error('所选 API / 模型没有返回可读取的正文。');
+        for (const label of [...new Set([outputSpeaker, info.characterName].filter(Boolean))]) {
+          const prefix = label + ':';
+          const prefixCn = label + '：';
+          if (result.startsWith(prefix)) { result = result.slice(prefix.length).trimStart(); break; }
+          if (result.startsWith(prefixCn)) { result = result.slice(prefixCn.length).trimStart(); break; }
+        }
+      } finally {
+        if (stopEvent && typeof eventSource?.removeListener === 'function') eventSource.removeListener(stopEvent, stopListener);
+        else if (stopEvent && typeof eventSource?.off === 'function') eventSource.off(stopEvent, stopListener);
+      }
+    } else {
+      result = await context.generateRaw(rawOptions);
+    }
+    if (typeof result === 'string') result = result.trim();
     if ((publisherMode || communityMode || contactExtractor) && typeof result === 'string') {
       const leadingLabel = `${outputSpeaker}:`;
       const trimmed = result.trimStart();
@@ -2587,47 +3732,56 @@ function contactMessageRows(context) {
   function parseCharCommentDecision(raw) {
     let source = String(raw ?? '').trim();
     if (!source) throw new Error('角色没有返回评论处理决定。');
-    source = source.replace(/^```(?:json|text)?\s*/i, '').replace(/\s*```$/, '').trim();
+    source = source.replace(/^\x60\x60\x60(?:json|text)?\s*/i, '').replace(/\s*\x60\x60\x60$/, '').trim();
 
-    // Preferred compact protocol: REPLY｜text or IGNORE.
     if (/^(?:IGNORE|无视|不回复)\s*$/i.test(source)) {
       return { decision: 'ignore', content: '' };
     }
-    const plainReply = source.match(/^(?:REPLY|回复)\s*[|｜:：]\s*([\s\S]+)$/i);
-    if (plainReply?.[1]?.trim()) {
-      return { decision: 'reply', content: plainReply[1].trim().slice(0, 500) };
+    const plainDecision = source.match(/^(REPLY|COMMENT|回复|评论)\s*[|｜:：]\s*([\s\S]+)$/i);
+    if (plainDecision?.[2]?.trim()) {
+      const decision = /^(?:COMMENT|评论)$/i.test(plainDecision[1]) ? 'comment' : 'reply';
+      return { decision, content: plainDecision[2].trim().slice(0, 500) };
     }
 
     let parsed;
     try {
       parsed = JSON.parse(source);
     } catch {
-      const decisionMatch = /["']decision["']\s*:\s*["'](reply|ignore)["']/i.exec(source);
+      const decisionMatch = /["']decision["']\s*:\s*["'](reply|comment|ignore)["']/i.exec(source);
       const contentMatch = /["']content["']\s*:\s*["']([\s\S]*?)["']\s*[,}]/i.exec(source);
-      if (!decisionMatch) throw new Error('角色的回复/无视决定格式不正确。');
+      if (!decisionMatch) throw new Error('角色的评论/回复/无视决定格式不正确。');
       parsed = { decision: decisionMatch[1], content: contentMatch?.[1] || '' };
     }
     const decision = String(parsed?.decision || parsed?.action || '').trim().toLowerCase();
     if (decision === 'ignore') return { decision: 'ignore', content: '' };
-    if (decision === 'reply') {
-      const content = String(parsed?.content || parsed?.reply || '').trim().slice(0, 500);
-      if (!content) throw new Error('角色选择了回复，但没有生成回复正文。');
-      return { decision: 'reply', content };
+    if (decision === 'reply' || decision === 'comment') {
+      const content = String(parsed?.content || parsed?.reply || parsed?.comment || '').trim().slice(0, 500);
+      if (!content) throw new Error('角色选择了评论/回复，但没有生成正文。');
+      return { decision, content };
     }
-    throw new Error('角色没有明确选择 reply 或 ignore。');
+    throw new Error('角色没有明确选择 comment、reply 或 ignore。');
   }
 
   function buildCharCommentDecisionPrompt(info, post, userComment) {
+    const isPostComment = !userComment;
+    const action = isPostComment ? 'COMMENT' : 'REPLY';
+    const authorName = post.authorType === 'user'
+      ? info.userName
+      : String(post.authorName || (post.authorType === 'char' ? info.characterName : '其他用户'));
+    const interactionInstruction = isPostComment
+      ? '当前 User 发布了这条动态。请判断你是否愿意在动态下主动评论；可以评论，也可以无视。'
+      : '当前 User 在这条动态下发表了评论。请判断你是否愿意回复这条评论；可以回复，也可以无视。';
     return [
       '【通讯侠｜社交动态评论互动】',
-      `你正在扮演角色：${info.characterName}。这条动态是你本人发布的。`,
-      `【公开评论互动行为规则】\n${promptSection('comments')}`,
-      '当前用户在你的公开动态下发表评论；请结合角色个性和当前关系选择回复或无视。若选择回复，只输出简短评论，不要旁白、动作或角色名；若无视，不输出回复正文。',
-      '只输出一行纯文本，二选一：REPLY｜回复正文，或 IGNORE。不要 JSON、引号、Markdown、代码围栏或解释；回复正文不要换行，也不要使用分隔符“｜”。',
-      '【你发布的动态】',
+      '你正在扮演角色「' + info.characterName + '」。动态作者是「' + authorName + '」，不一定是你本人。',
+      '【公开评论互动行为规则】\n' + promptSection('comments'),
+      interactionInstruction + ' 请结合动态内容、角色个性、当前关系和已知事实作出决定。若选择参与，只输出简短评论或回复，不要旁白、动作或角色名；若无视，不输出正文。',
+      '只输出一行纯文本，二选一：' + action + '｜' + (isPostComment ? '评论正文' : '回复正文') + '，或 IGNORE。不要 JSON、引号、Markdown、代码围栏或解释；正文不要换行，也不要使用分隔符“｜”。',
+      '【动态作者】',
+      authorName,
+      '【动态正文】',
       String(post.content || '').slice(0, 900),
-      '【用户的评论】',
-      `${info.userName}：${String(userComment.content || '').slice(0, 500)}`,
+      ...(userComment ? ['【User 的评论】', info.userName + '：' + String(userComment.content || '').slice(0, 500)] : []),
       '现在请根据角色本人意愿作出决定。',
     ].join('\n\n');
   }
@@ -2638,11 +3792,11 @@ function contactMessageRows(context) {
     const commentsMarkup = comments.map(comment => {
       const parent = comment.replyToId ? comments.find(item => item.id === comment.replyToId) : null;
       const type = comment.authorType === 'user' ? 'user' : comment.authorType === 'char' ? 'char' : comment.authorType === 'npc' ? 'npc' : 'public';
-      const typeLabel = type === 'user' ? '我' : type === 'char' ? '作者' : type === 'npc' ? '故事人物' : '网友';
+      const typeLabel = type === 'user' ? '我' : type === 'char' ? '当前角色' : type === 'npc' ? '故事人物' : '网友';
       const statusMarkup = comment.replyStatus === 'pending'
-        ? '<small class="fm-moment-comment-status">作者正在考虑是否回复…</small>'
+        ? '<small class="fm-moment-comment-status">Char 正在考虑是否回复…</small>'
         : comment.replyStatus === 'error'
-          ? `<small class="fm-moment-comment-status is-error">回应失败</small><button type="button" class="fm-moment-comment-retry" data-fm-action="moments-retry-char-reply" data-fm-post-id="${escapeHtml(post.id)}" data-fm-comment-id="${escapeHtml(comment.id)}">重试角色回复</button>`
+          ? `<small class="fm-moment-comment-status is-error">回应失败</small><button type="button" class="fm-moment-comment-retry" data-fm-action="moments-retry-char-reply" data-fm-post-id="${escapeHtml(post.id)}" data-fm-comment-id="${escapeHtml(comment.id)}">重试 Char 回复</button>`
           : '';
       return `
         <article class="fm-moment-comment ${parent ? 'is-reply' : ''} ${type === 'user' ? 'is-user' : ''}">
@@ -2668,10 +3822,10 @@ function contactMessageRows(context) {
         ${errorMarkup}
         ${isBusy ? '<div class="fm-moment-comments-loading"><i></i><i></i><i></i><span>正在加载评论…</span></div>' : `<div class="fm-moment-comments-list">${commentsMarkup}${emptyMarkup}</div>`}
         <form class="fm-moment-comment-form" data-fm-moment-comment-form data-fm-post-id="${escapeHtml(post.id)}">
-          <textarea data-fm-moment-composer maxlength="800" rows="1" placeholder="${post.authorType === 'char' ? '评论这条动态…' : '说点什么…'}" ${isBusy || state.momentCommentSending ? 'disabled' : ''}></textarea>
-          <button type="submit" ${isBusy || state.momentCommentSending ? 'disabled' : ''}>${state.momentCommentSending ? '发送中…' : '发送'}</button>
+          <textarea data-fm-moment-composer maxlength="800" rows="1" placeholder="${['char','user'].includes(post.authorType) ? '评论这条动态…' : '说点什么…'}" ${isBusy || state.momentCommentSending || state.momentPostSending ? 'disabled' : ''}></textarea>
+          <button type="submit" ${isBusy || state.momentCommentSending || state.momentPostSending ? 'disabled' : ''}>${state.momentCommentSending ? '发送中…' : '发送'}</button>
         </form>
-        ${state.momentCommentSending && post.authorType === 'char' ? '<div class="fm-moment-comment-waiting">评论已发布，正在等待作者决定是否回应…</div>' : ''}
+        ${state.momentCommentSending && state.activeMomentPostId === post.id ? '<div class="fm-moment-comment-waiting">评论已发布，Char 正在判断是否回应…</div>' : ''}
       </section>
     `;
   }
@@ -3441,6 +4595,8 @@ function contactMessageRows(context) {
     if (communityPostForm) { event.preventDefault(); publishCommunityPost(communityPostForm); return; }
     const communityCommentForm = event.target.closest('[data-fm-community-comment-form]');
     if (communityCommentForm) { event.preventDefault(); publishCommunityComment(communityCommentForm); return; }
+    const momentPostForm = event.target.closest('[data-fm-moment-post-form]');
+    if (momentPostForm) { event.preventDefault(); void submitMomentPost(); return; }
     const commentForm = event.target.closest('[data-fm-moment-comment-form]');
     if (commentForm) {
       event.preventDefault();
@@ -3456,10 +4612,16 @@ function contactMessageRows(context) {
   function handleRootChange(event) {
     const target = event.target;
     if (target.matches?.('[data-fm-contact-chat-range]')) {
+      state.contactsSourceDraft = readContactSourceDraftFromRoot({ chatRange: target.value, chatPreviewOpen: false });
       const fields = state.root?.querySelector('[data-fm-contact-floor-fields]');
       if (fields) fields.hidden = target.value !== 'range';
+      renderContacts();
       return;
     }
+    if (target.matches?.('[data-fm-api-source]')) { setMessengerApiMode(target.value); return; }
+    if (target.matches?.('[data-fm-api-profile]')) { setMessengerApiProfile(target.value); return; }
+    if (target.matches?.('[data-fm-api-custom-config]')) { setMessengerCustomApiConfig(target.value); return; }
+    if (target.matches?.('[data-fm-api-model]')) { setMessengerApiModel(target.value); const manual = state.root?.querySelector('[data-fm-api-model-manual]'); if (manual) manual.value = ''; return; }
     if (!target.matches?.('[data-fm-memory-field]')) return;
     const key = target.getAttribute('data-fm-memory-field');
     if (['threshold','retain'].includes(key)) updatePhoneMemorySettings({ ...state.phoneMemory, [key]: Number(target.value) });
@@ -3467,6 +4629,15 @@ function contactMessageRows(context) {
 
   function handleRootInput(event) {
     const target = event.target;
+    if (target.matches?.('[data-fm-api-custom-field]')) {
+      const field = target.getAttribute('data-fm-api-custom-field');
+      if (['name', 'baseUrl', 'apiKey'].includes(field)) state.apiCustomDraft[field] = target.value;
+      return;
+    }
+    if (target.matches?.('[data-fm-api-model-manual]')) {
+      setMessengerApiModel(target.value);
+      return;
+    }
     if (target.matches?.('[data-fm-proactive-field]')) {
       const key = target.getAttribute('data-fm-proactive-field');
       setProactiveField(key, key === 'notify' ? target.checked : Number(target.value));
@@ -3486,6 +4657,13 @@ function contactMessageRows(context) {
       renderMaskPreview();
       return;
     }
+    if (target.matches?.('[data-fm-contact-tags]')) {
+      state.contactsTagDraft = readContactTagDraftFromRoot();
+      state.contactsTagStatus = '有未保存的修改。';
+      const status = state.root?.querySelector('[data-fm-contact-tag-status]');
+      if (status) status.textContent = state.contactsTagStatus;
+      return;
+    }
     if (event.target.matches?.('[data-fm-preset-field]')) {
       state.presetDraft[state.presetActiveKey] = event.target.value;
       state.presetStatus = '有尚未保存的修改。';
@@ -3494,12 +4672,19 @@ function contactMessageRows(context) {
       if (state.presetPreviewOpen) renderPresetPreview();
       return;
     }
-    if (!event.target.matches?.('[data-fm-composer], [data-fm-moment-composer]')) return;
+    if (!event.target.matches?.('[data-fm-composer], [data-fm-moment-composer], [data-fm-moment-post-composer]')) return;
     event.target.style.height = 'auto';
     event.target.style.height = `${Math.min(112, Math.max(40, event.target.scrollHeight))}px`;
   }
 
   function handleRootKeydown(event) {
+    if (event.target.matches?.('[data-fm-moment-post-composer]')) {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        void submitMomentPost();
+      }
+      return;
+    }
     if (event.target.matches?.('[data-fm-moment-composer]')) {
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
@@ -3527,7 +4712,7 @@ function contactMessageRows(context) {
     state.contactsSourceDraft = contactSourceDefaults();
     state.contactsExtractionProgress = '';
     state.activeContactId = null;
-    if (state.messageBusy || state.messageSending || contactsWereExtracting || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy) {
+    if (state.messageBusy || state.messageSending || contactsWereExtracting || state.momentsBusy || state.momentPostSending || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy) {
       try { getTavernContext()?.stopGeneration?.(); } catch {}
     }
     state.generationEpoch += 1;
@@ -3553,6 +4738,8 @@ function contactMessageRows(context) {
     state.momentCommentsBusy = false;
     state.momentCommentSending = false;
     state.momentCommentsError = '';
+    state.momentPostSending = false;
+    state.momentPostError = '';
     state.communityBusy = false;
     state.communityTask = '';
     state.communityError = '';
@@ -3978,8 +5165,13 @@ function contactMessageRows(context) {
       const commentItems = Array.isArray(post.commentItems) ? post.commentItems : [];
       const commentCount = commentItems.length;
       const commentsOpen = state.activeMomentPostId === post.id;
-      const authorTypeLabel = post.authorType === 'char' ? '当前角色' : post.authorType === 'npc' ? '故事人物' : '路人动态';
-      const avatarClass = post.authorType === 'char' ? 'is-char' : post.authorType === 'npc' ? 'is-npc' : 'is-public';
+      const authorTypeLabel = post.authorType === 'user' ? '我发布的' : post.authorType === 'char' ? '当前角色' : post.authorType === 'npc' ? '故事人物' : '路人动态';
+      const avatarClass = post.authorType === 'user' ? 'is-user' : post.authorType === 'char' ? 'is-char' : post.authorType === 'npc' ? 'is-npc' : 'is-public';
+      const charStatusMarkup = post.authorType === 'user' && post.charCommentStatus === 'pending'
+        ? '<small class="fm-moment-post-status">Char 正在考虑是否评论…</small>'
+        : post.authorType === 'user' && post.charCommentStatus === 'error'
+          ? '<small class="fm-moment-post-status is-error">Char 暂时未完成评论判断</small><button type="button" class="fm-moment-comment-retry" data-fm-action="moments-retry-char-post-comment" data-fm-post-id="' + escapeHtml(post.id) + '">重试 Char 评论</button>'
+          : '';
       return `
         <article class="fm-moment-card">
           <header class="fm-moment-author-row">
@@ -3988,6 +5180,7 @@ function contactMessageRows(context) {
             <time>${escapeHtml(formatMomentTime(post.createdAt))}</time>
           </header>
           <div class="fm-moment-content">${displayHtml(post.content).replace(/\n/g, '<br>')}</div>
+          ${charStatusMarkup}
           <footer class="fm-moment-actions">
             <span class="fm-moment-topic">${displayHtml(post.topic || '日常')}</span>
             <span class="fm-moment-action-spacer"></span>
@@ -3999,9 +5192,9 @@ function contactMessageRows(context) {
       `;
     }).join('');
     const emptyMarkup = posts.length === 0
-      ? `<div class="fm-moments-empty"><span class="fm-moments-empty-icon">${ICONS.moments}</span><strong>这里还没有动态</strong><p>生成一组来自 Char 和故事中 NPC 的动态，看看他们最近在分享什么。</p><button type="button" class="fm-moments-primary-button" data-fm-action="moments-refresh" ${state.momentsBusy ? 'disabled' : ''}>${state.momentsBusy ? '正在生成…' : '生成第一组动态'}</button></div>`
+      ? `<div class="fm-moments-empty"><span class="fm-moments-empty-icon">${ICONS.moments}</span><strong>这里还没有动态</strong><p>你可以先发布自己的动态，也可以生成来自 Char 和故事中 NPC 的动态。</p><button type="button" class="fm-moments-primary-button" data-fm-action="moments-refresh" ${state.momentsBusy ? 'disabled' : ''}>${state.momentsBusy ? '正在生成…' : '生成第一组动态'}</button></div>`
       : '';
-    const otherTaskBusy = state.messageBusy || state.messageSending || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending;
+    const otherTaskBusy = state.communityBusy || state.messageBusy || state.messageSending || state.subscriptionBusy || state.momentPostSending || state.momentCommentsBusy || state.momentCommentSending;
     const refreshActionLabel = state.momentsBusy ? '停止生成动态' : '刷新动态';
     detail.innerHTML = `
       <div class="fm-moments-page">
@@ -4009,6 +5202,11 @@ function contactMessageRows(context) {
           <h1>动态</h1>
           <button type="button" class="fm-moments-refresh" data-fm-action="${state.momentsBusy ? 'moments-stop' : 'moments-refresh'}" ${otherTaskBusy && !state.momentsBusy ? 'disabled' : ''} aria-label="${refreshActionLabel}" title="${refreshActionLabel}">${state.momentsBusy ? ICONS.stop : ICONS.refresh}</button>
         </div>
+        <form class="fm-moment-post-form" data-fm-moment-post-form>
+          <textarea data-fm-moment-post-composer maxlength="900" rows="2" placeholder="分享一条动态…" ${otherTaskBusy || state.momentsBusy ? 'disabled' : ''}></textarea>
+          <div class="fm-moment-post-actions"><small>以 User 身份发布</small><button type="submit" ${otherTaskBusy || state.momentsBusy ? 'disabled' : ''}>${state.momentPostSending ? '发布中…' : '发布动态'}</button></div>
+        </form>
+        ${state.momentPostError ? `<div class="fm-moments-error">${escapeHtml(state.momentPostError)}</div>` : ''}
         ${state.momentsError ? `<div class="fm-moments-error">${escapeHtml(state.momentsError)}</div>` : ''}
         <div class="fm-moments-feed">${feedMarkup}${emptyMarkup}${state.momentsBusy && posts.length ? `<div class="fm-moments-loading"><i></i><i></i><i></i><span>正在整理新的动态…</span></div>` : ''}</div>
       </div>
@@ -4018,7 +5216,7 @@ function contactMessageRows(context) {
   }
 
   async function openMomentComments(postId) {
-    if (state.communityBusy || state.subscriptionBusy || state.messageBusy || state.messageSending || state.momentsBusy || state.momentCommentSending) return;
+    if (state.communityBusy || state.subscriptionBusy || state.messageBusy || state.messageSending || state.momentsBusy || state.momentPostSending || state.momentCommentSending) return;
     const info = getMessageContext();
     if (!info.ok) {
       state.momentCommentsError = info.reason;
@@ -4101,7 +5299,7 @@ function contactMessageRows(context) {
       const latestComment = latestPost?.commentItems?.find(item => item.id === userComment.id);
       if (!latestPost || !latestComment) throw new Error('原评论已不存在，无法关联角色回应。');
       const decision = parseCharCommentDecision(raw);
-      if (decision.decision === 'reply') {
+      if (decision.decision === 'reply' || decision.decision === 'comment') {
         latestPost.commentItems.push({
           id: createMessageId(),
           authorName: latestInfo.characterName,
@@ -4136,8 +5334,141 @@ function contactMessageRows(context) {
     }
   }
 
+  async function requestCharCommentOnMomentPost(info, record, post, epoch) {
+    try {
+      if (post.commentItems.some(item => item.authorType === 'char' && !item.replyToId)) {
+        post.charCommentStatus = 'commented';
+        await saveMomentsRecord(record, epoch);
+        return;
+      }
+      const prompt = buildCharCommentDecisionPrompt(info, post, null);
+      const raw = await generateCharCommentDecision(info, prompt, epoch);
+      if (state.destroyed || epoch !== state.generationEpoch) return;
+      const latestInfo = getMessageContext();
+      if (!latestInfo.ok) throw new Error(latestInfo.reason);
+      const latestRecord = getMomentsRecord(latestInfo.context);
+      const latestPost = latestRecord.posts.find(item => item.id === post.id);
+      if (!latestPost) throw new Error('原动态已不存在，无法保存角色评论。');
+      const decision = parseCharCommentDecision(raw);
+      if (decision.decision === 'comment' || decision.decision === 'reply') {
+        latestPost.commentItems.push({
+          id: createMessageId(),
+          authorName: latestInfo.characterName,
+          authorType: 'char',
+          content: decision.content,
+          createdAt: Date.now(),
+          replyToId: null,
+        });
+        latestPost.charCommentStatus = 'commented';
+      } else {
+        latestPost.charCommentStatus = 'ignored';
+      }
+      latestPost.comments = latestPost.commentItems.length;
+      await saveMomentsRecord(latestRecord, epoch);
+    } catch (error) {
+      if (state.destroyed || epoch !== state.generationEpoch) return;
+      const latestInfo = getMessageContext();
+      if (latestInfo.ok) {
+        const latestRecord = getMomentsRecord(latestInfo.context);
+        const latestPost = latestRecord.posts.find(item => item.id === post.id);
+        if (latestPost) {
+          latestPost.charCommentStatus = 'error';
+          try { await saveMomentsRecord(latestRecord, epoch); } catch (saveError) { console.warn('[Freesia Messenger] 保存动态评论状态失败。', saveError); }
+        }
+      }
+      console.error('[Freesia Messenger] Char 对 User 动态的评论判断失败。', error);
+    }
+  }
+
+  async function submitMomentPost() {
+    if (state.communityBusy || state.momentPostSending || state.momentCommentSending || state.momentCommentsBusy || state.momentsBusy || state.subscriptionBusy || state.messageBusy || state.messageSending || state.destroyed) return;
+    const composer = state.root?.querySelector('[data-fm-moment-post-composer]');
+    const content = String(composer?.value || '').trim().slice(0, 900);
+    if (!content) return;
+    const info = getMessageContext();
+    if (!info.ok) {
+      state.momentPostError = info.reason;
+      renderMoments();
+      return;
+    }
+    const record = getMomentsRecord(info.context);
+    const epoch = state.generationEpoch;
+    const post = {
+      id: createMessageId(),
+      authorName: info.userName,
+      authorType: 'user',
+      content,
+      topic: '随手记',
+      createdAt: Date.now(),
+      likes: 0,
+      liked: false,
+      comments: 0,
+      commentItems: [],
+      commentsLoaded: true,
+      commentsLegacy: false,
+      charCommentStatus: 'pending',
+    };
+    record.posts = [post, ...record.posts].slice(0, 80);
+    state.activeMomentPostId = post.id;
+    state.momentPostSending = true;
+    state.momentPostError = '';
+    try {
+      await saveMomentsRecord(record, epoch);
+      if (state.destroyed || epoch !== state.generationEpoch) return;
+      if (composer) composer.value = '';
+      renderMoments();
+      await requestCharCommentOnMomentPost(info, record, post, epoch);
+    } catch (error) {
+      if (state.destroyed || epoch !== state.generationEpoch) return;
+      const latestInfo = getMessageContext();
+      if (latestInfo.ok) {
+        const latestRecord = getMomentsRecord(latestInfo.context);
+        latestRecord.posts = latestRecord.posts.filter(item => item.id !== post.id);
+        try { await saveMomentsRecord(latestRecord, epoch); } catch {}
+      }
+      state.momentPostError = error?.message || '动态发布失败，内容没有保存。';
+    } finally {
+      if (!state.destroyed && epoch === state.generationEpoch) {
+        state.momentPostSending = false;
+        if (state.currentApp === 'moments') renderMoments();
+      }
+    }
+  }
+
+  async function retryCharMomentPostComment(postId) {
+    if (state.communityBusy || state.momentPostSending || state.momentCommentSending || state.momentCommentsBusy || state.momentsBusy || state.subscriptionBusy || state.messageBusy || state.messageSending || state.destroyed) return;
+    const info = getMessageContext();
+    if (!info.ok) {
+      state.momentPostError = info.reason;
+      renderMoments();
+      return;
+    }
+    const record = getMomentsRecord(info.context);
+    const post = record.posts.find(item => item.id === postId && item.authorType === 'user');
+    if (!post || post.charCommentStatus !== 'error') return;
+    const epoch = state.generationEpoch;
+    post.charCommentStatus = 'pending';
+    state.activeMomentPostId = postId;
+    state.momentPostSending = true;
+    state.momentPostError = '';
+    try {
+      await saveMomentsRecord(record, epoch);
+      if (state.destroyed || epoch !== state.generationEpoch) return;
+      renderMoments();
+      await requestCharCommentOnMomentPost(info, record, post, epoch);
+    } catch (error) {
+      if (state.destroyed || epoch !== state.generationEpoch) return;
+      state.momentPostError = error?.message || '无法重新请求角色评论。';
+    } finally {
+      if (!state.destroyed && epoch === state.generationEpoch) {
+        state.momentPostSending = false;
+        if (state.currentApp === 'moments') renderMoments();
+      }
+    }
+  }
+
   async function submitMomentComment(postId) {
-    if (state.communityBusy || state.momentCommentSending || state.momentCommentsBusy || state.momentsBusy || state.subscriptionBusy || state.messageBusy || state.messageSending || state.destroyed) return;
+    if (state.communityBusy || state.momentPostSending || state.momentCommentSending || state.momentCommentsBusy || state.momentsBusy || state.subscriptionBusy || state.messageBusy || state.messageSending || state.destroyed) return;
     const composer = state.root?.querySelector('[data-fm-moment-composer]');
     const content = String(composer?.value || '').trim().slice(0, 800);
     if (!content) return;
@@ -4164,7 +5495,7 @@ function contactMessageRows(context) {
       content,
       createdAt: Date.now(),
       replyToId: null,
-      replyStatus: post.authorType === 'char' ? 'pending' : undefined,
+      replyStatus: 'pending',
     };
     post.commentItems.push(userComment);
     post.comments = post.commentItems.length;
@@ -4175,9 +5506,7 @@ function contactMessageRows(context) {
       await saveMomentsRecord(record, epoch);
       if (state.destroyed || epoch !== state.generationEpoch) return;
       renderMoments();
-      if (post.authorType === 'char') {
-        await requestCharReplyToMomentComment(info, record, post, userComment, epoch);
-      }
+      await requestCharReplyToMomentComment(info, record, post, userComment, epoch);
     } catch (error) {
       if (state.destroyed || epoch !== state.generationEpoch) return;
       post.commentItems = post.commentItems.filter(item => item.id !== userComment.id);
@@ -4193,7 +5522,7 @@ function contactMessageRows(context) {
   }
 
   async function retryCharMomentReply(postId, commentId) {
-    if (state.communityBusy || state.momentCommentSending || state.momentCommentsBusy || state.momentsBusy || state.subscriptionBusy || state.messageBusy || state.messageSending || state.destroyed) return;
+    if (state.communityBusy || state.momentPostSending || state.momentCommentSending || state.momentCommentsBusy || state.momentsBusy || state.subscriptionBusy || state.messageBusy || state.messageSending || state.destroyed) return;
     const info = getMessageContext();
     if (!info.ok) {
       state.momentCommentsError = info.reason;
@@ -4203,7 +5532,7 @@ function contactMessageRows(context) {
     const record = getMomentsRecord(info.context);
     const post = record.posts.find(item => item.id === postId);
     const comment = post?.commentItems?.find(item => item.id === commentId && item.authorType === 'user');
-    if (!post || post.authorType !== 'char' || !comment || comment.replyStatus !== 'error') return;
+    if (!post || !comment || comment.replyStatus !== 'error') return;
     const epoch = state.generationEpoch;
     comment.replyStatus = 'pending';
     state.activeMomentPostId = postId;
@@ -4224,7 +5553,7 @@ function contactMessageRows(context) {
   }
 
   async function generateMoments() {
-    if (state.communityBusy || state.momentsBusy || state.subscriptionBusy || state.messageBusy || state.messageSending || state.momentCommentsBusy || state.momentCommentSending || state.destroyed) return;
+    if (state.communityBusy || state.momentsBusy || state.momentPostSending || state.subscriptionBusy || state.messageBusy || state.messageSending || state.momentCommentsBusy || state.momentCommentSending || state.destroyed) return;
     const info = getMessageContext();
     if (!info.ok) {
       state.momentsError = info.reason;
@@ -4428,6 +5757,7 @@ function contactMessageRows(context) {
   function openSettings() {
     if (!state.root) return;
     if (state.currentApp !== 'settings' && state.currentApp !== 'presets' && state.currentApp !== 'mask') {
+      state.settingsPage = 'home';
       state.settingsReturnApp = state.currentApp;
       state.settingsReturnConversation = state.currentApp === 'messages' && state.messagePage === 'conversation';
       state.settingsReturnContactId = state.settingsReturnConversation ? state.activeContactId : null;
@@ -4441,90 +5771,391 @@ function contactMessageRows(context) {
     renderSettings();
   }
 
-  function renderSettings() {
+  function buildMessengerIosSettingsRow(action, title, subtitle, value = '') {
+    return '<button type="button" class="fm-ios-row" data-fm-action="' + action + '">' +
+      '<span class="fm-ios-row-copy"><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(subtitle) + '</small></span>' +
+      (value ? '<span class="fm-ios-row-value">' + escapeHtml(value) + '</span>' : '') + ICONS.chevron + '</button>';
+  }
+
+  function buildMessengerIosToggleRow(action, title, subtitle, checked, disabled = false) {
+    return '<div class="fm-ios-row fm-ios-toggle-row"><span class="fm-ios-row-copy"><strong>' + escapeHtml(title) +
+      '</strong><small>' + escapeHtml(subtitle) + '</small></span><button type="button" class="fm-ios-switch" data-fm-action="' + action +
+      '" role="switch" aria-label="' + escapeHtml(title) + '" aria-checked="' + String(!!checked) + '"' +
+      (disabled ? ' disabled' : '') + '><span class="fm-ios-switch-track"><span class="fm-ios-switch-knob"></span></span></button></div>';
+  }
+
+  function buildMessengerIosChoice(action, dataName, dataValue, title, subtitle, selected) {
+    return '<button type="button" class="fm-ios-choice" data-fm-action="' + action + '" data-' + dataName + '="' + escapeHtml(dataValue) + '">' +
+      '<span class="fm-ios-row-copy"><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(subtitle) +
+      '</small></span><span class="fm-ios-choice-mark">' + (selected ? '✓' : '') + '</span></button>';
+  }
+
+  function renderSettingsSubpage(title, body) {
+    const detail = applySettingsView('settings', title.toUpperCase(), 'settings-home', '设置');
+    if (!detail) return;
+    detail.innerHTML = '<div class="fm-settings-page fm-ios-settings-page fm-ios-subpage"><div class="fm-settings-heading">' +
+      '<span class="fm-app-english">PREFERENCES / ' + escapeHtml(title.toUpperCase()) + '</span><h1>' + escapeHtml(title) +
+      '</h1></div>' + body + '</div>';
+  }
+
+    function getMessengerApiSettingsSummary(context = getTavernContext()) {
+    const catalog = getMessengerApiProfileCatalog(context);
+    const selected = getSelectedMessengerApiProfile(context);
+    const item = selected?.profile || null;
+    const custom = state.apiCustomConfigs.find(entry => String(entry.id) === String(state.apiCustomConfigId));
+    const source = state.apiMode === 'profile'
+      ? (item?.name || (state.apiProfileId ? '保存项目暂不可见' : '尚未选择连接方案 / 保存模型'))
+      : state.apiMode === 'custom' ? (custom?.name || '尚未选择自定义 API') : '跟随酒馆当前 API';
+    const model = getMessengerApiSelectedModel(context) || getMessengerApiDefaultModel(context) || '跟随默认模型';
+    return {
+      source, model,
+      profileCount: catalog.profiles.length,
+      modelTargetCount: catalog.modelTargets.length,
+      totalProfiles: catalog.totalProfiles || 0,
+    };
+  }
+
+function renderSettings() {
+    if (state.settingsPage && state.settingsPage !== 'home') return renderSettingsSubpageByKey();
+    return renderSettingsHome();
+  }
+
+  function renderSettingsHome() {
     const detail = applySettingsView('settings', 'SETTINGS', 'settings-back', '返回');
     if (!detail) return;
-    const detected = detectHostAppearance();
-    const memoryInfo = getMessageContext();
-    const memory = memoryInfo.ok ? validPhoneMemory(memoryInfo.record) : null;
-    const storedMemory = memoryInfo.ok && typeof memoryInfo.record?.memory?.text === 'string' && memoryInfo.record.memory.text.length <= 6000 ? memoryInfo.record.memory : null;
+    const apiSummary = getMessengerApiSettingsSummary();
+    const communityLabel = state.communityMode === 'story' ? '剧情世界' : '独立互联网';
+    const memoryLabel = state.phoneMemory.auto ? '自动总结已开启' : '自动总结已关闭';
+    const appearanceLabel = state.appearanceMode === 'dark' ? '夜间' : state.appearanceMode === 'light' ? '日间' : '自动跟随酒馆';
+    const maskLabel = state.maskEnabled ? '已开启' : '已关闭';
+    detail.innerHTML = '<div class="fm-settings-page fm-ios-settings-page">' +
+      '<div class="fm-settings-heading"><span class="fm-app-english">PREFERENCES</span><h1>通讯侠设置</h1>' +
+      '<p>分组管理常用选项；详细配置进入对应页面。</p></div>' +
+      '<section class="fm-ios-section"><div class="fm-ios-section-title">AI 与连接</div><div class="fm-ios-group">' +
+        buildMessengerIosSettingsRow('presets-open', 'AI 预设管理', '分区编辑、组合预览、保存与恢复默认') +
+        buildMessengerIosSettingsRow('api-settings-open', 'API 与模型', apiSummary.source + ' · ' + apiSummary.model) +
+        buildMessengerIosSettingsRow('mask-settings-open', '隐私遮罩', 'Char / User 假名、附加昵称和一键 MASK', maskLabel) +
+      '</div></section>' +
+      '<section class="fm-ios-section"><div class="fm-ios-section-title">聊天体验</div><div class="fm-ios-group">' +
+        buildMessengerIosSettingsRow('community-settings-open', '社区世界观', '两种模式独立保存帖子', communityLabel) +
+        buildMessengerIosSettingsRow('memory-settings-open', '通讯记忆', '当前会话独立保存；总结不会删除原始消息', memoryLabel) +
+        buildMessengerIosToggleRow('scroll-bottom-toggle', '回底侠', '翻阅历史消息时显示返回最新消息按钮', state.scrollBottomEnabled) +
+        buildMessengerIosToggleRow('phone-story-sync-toggle', '手机聊天同步到酒馆正文', '同步有效记忆与近期消息，不新增楼层', state.phoneStorySyncEnabled) +
+        buildMessengerIosToggleRow('time-awareness-toggle', '真实时间感知', '向私聊、动态和正文记录提供时间参考', state.realTimeEnabled) +
+        buildMessengerIosToggleRow('proactive-toggle', '主动联络', '允许当前 Char 自主发信；需要开启真实时间感知', state.proactive.enabled) +
+        (state.proactive.enabled ? buildMessengerIosSettingsRow('proactive-settings-open', '主动联络参数', '检测间隔、冷却时间、每日上限与通知') : '') +
+      '</div></section>' +
+      '<section class="fm-ios-section"><div class="fm-ios-section-title">外观</div><div class="fm-ios-group">' +
+        buildMessengerIosSettingsRow('appearance-settings-open', '外观模式', '自动跟随酒馆，或手动选择日间 / 夜间', appearanceLabel) +
+      '</div></section></div>';
+  }
+
+  function renderSettingsSubpageByKey() {
+    switch (state.settingsPage) {
+      case 'api': return renderApiSettingsPage();
+      case 'api-source': return renderApiSourceSettingsPage();
+      case 'api-profile': return renderApiProfileSettingsPage();
+      case 'api-model': return renderApiModelSettingsPage();
+      case 'api-custom': return renderApiCustomSettingsPage();
+      case 'community': return renderCommunitySettingsPage();
+      case 'memory': return renderMemorySettingsPage();
+      case 'proactive': return renderProactiveSettingsPage();
+      case 'appearance': return renderAppearanceSettingsPage();
+      default: state.settingsPage = 'home'; return renderSettingsHome();
+    }
+  }
+
+  function openMessengerSettingsPage(page) {
+    state.settingsPage = page;
+    renderSettings();
+  }
+
+    function renderApiSettingsPage() {
+    const context = getTavernContext();
+    const catalog = getMessengerApiProfileCatalog(context);
+    const selected = getSelectedMessengerApiProfile(context);
+    const item = selected?.profile || null;
+    const custom = state.apiCustomConfigs.find(entry => String(entry.id) === String(state.apiCustomConfigId));
+    const sourceLabel = state.apiMode === 'profile' ? '酒馆连接方案 / 保存为模型'
+      : state.apiMode === 'custom' ? '通讯侠自定义 API' : '跟随酒馆当前 API';
+    const profileLabel = item ? messengerApiProfileOptionLabel(item)
+      : state.apiProfileId ? '原保存项目暂不可见' : '请选择一个项目';
+    const modelLabel = getMessengerApiSelectedModel(context) || getMessengerApiDefaultModel(context) || '跟随默认模型';
+    const rows = [
+      buildMessengerIosSettingsRow('api-source-open', 'API 来源', '选择当前通讯侠使用的连接方式', sourceLabel),
+    ];
+    if (state.apiMode === 'profile') {
+      rows.push(buildMessengerIosSettingsRow('api-profile-open', '连接方案 / 保存为模型',
+        '连接方案 ' + catalog.profiles.length + ' 份 · 保存为模型 ' + catalog.modelTargets.length + ' 份', profileLabel));
+    }
+    rows.push(buildMessengerIosSettingsRow('api-model-open', '模型', '选择模型或手动填写模型 ID', modelLabel));
+    if (state.apiMode === 'custom') {
+      rows.push(buildMessengerIosSettingsRow('api-custom-open', '自定义 API',
+        '配置名称、Base URL 和独立密钥', custom?.name || '尚未保存'));
+    }
+    const status = state.apiModelStatus || state.apiProfileStatus ||
+      (state.apiMode === 'profile' && catalog.reason ? catalog.reason : '独立配置只作用于通讯侠，不修改酒馆全局 API。');
+    renderSettingsSubpage('API 与模型',
+      '<section class="fm-ios-section"><div class="fm-ios-section-title">连接配置</div><div class="fm-ios-group">' +
+        rows.join('') + '</div></section>' +
+      '<section class="fm-ios-section">' +
+        '<button type="button" class="fm-ios-action" data-fm-action="api-model-refresh" ' +
+        ((state.apiModelBusy || (state.apiMode === 'profile' && !state.apiProfileId) ||
+          (state.apiMode === 'custom' && !state.apiCustomConfigId)) ? 'disabled' : '') + '>' +
+        (state.apiModelBusy ? '正在读取模型…' : '读取 / 刷新模型列表') + '</button>' +
+        '<p class="fm-ios-note" data-fm-api-model-status>' + escapeHtml(status) + '</p></section>' +
+      '<p class="fm-ios-footnote">默认行为保持跟随酒馆当前 API。连接方案、保存为模型和自定义 API 仅用于通讯侠独立请求，不覆盖酒馆全局 API、预设或模型。</p>');
+  }
+
+function renderApiSourceSettingsPage() {
+    const catalog = getMessengerApiProfileCatalog();
+    const options = [
+      buildMessengerIosChoice('api-source-select', 'fm-api-mode-option', 'current',
+        '跟随酒馆当前 API', '默认选项；沿用酒馆当前连接和模型。', state.apiMode === 'current'),
+      buildMessengerIosChoice('api-source-select', 'fm-api-mode-option', 'profile',
+        '酒馆连接方案 / 保存为模型', '读取 Connection Manager 中的 Connection Profiles 和 Save Model Only 项目；当前扫描 ' +
+          (catalog.profiles.length + catalog.modelTargets.length) + ' 份。', state.apiMode === 'profile'),
+      buildMessengerIosChoice('api-source-select', 'fm-api-mode-option', 'custom',
+        '通讯侠自定义 API', '独立填写兼容接口地址、模型和密钥。', state.apiMode === 'custom'),
+    ];
+    renderSettingsSubpage('API 来源',
+      '<section class="fm-ios-section"><div class="fm-ios-group">' + options.join('') +
+      '</div></section><p class="fm-ios-footnote">切换来源不会删除其他来源的配置。连接方案和保存为模型直接读取酒馆扩展设置，不依赖请求服务是否导出。</p>');
+  }
+
+    function renderApiProfileSettingsPage() {
+    const context = getTavernContext();
+    const catalog = getMessengerApiProfileCatalog(context);
+    const chatProfiles = catalog.profiles.filter(item => getMessengerApiProfileKind(item, context) === 'chat');
+    const textProfiles = catalog.profiles.filter(item => getMessengerApiProfileKind(item, context) === 'text');
+    const chatTargets = catalog.modelTargets.filter(item => getMessengerApiProfileKind(item, context) === 'chat');
+    const textTargets = catalog.modelTargets.filter(item => getMessengerApiProfileKind(item, context) === 'text');
+    const selectedKind = state.apiProfileKind === 'modelTarget' ? 'modelTarget' : 'profile';
+    const renderRows = (items, itemKind) => items.map(item => {
+      const kind = getMessengerApiProfileKind(item, context) === 'chat' ? 'Chat Completion' : 'Text Completion';
+      const model = String(item.model || '').trim();
+      const apiMap = getMessengerApiProfileMap(item, context);
+      const selected = selectedKind === itemKind && String(item.id) === String(state.apiProfileId);
+      const itemLabel = itemKind === 'modelTarget' ? '保存为模型' : '连接方案';
+      const detail = itemLabel + ' · ' + kind + (model ? ' · ' + model : ' · 未设置默认模型') +
+        (apiMap ? '' : ' · 当前宿主未暴露 API 映射');
+      return '<button type="button" class="fm-ios-choice" data-fm-action="api-profile-select" data-fm-api-profile-id="' +
+        escapeHtml(item.id) + '" data-fm-api-profile-kind="' + itemKind + '"><span class="fm-ios-row-copy"><strong>' +
+        escapeHtml(item.name || item.id || '未命名项目') + '</strong><small>' + escapeHtml(detail) +
+        '</small></span><span class="fm-ios-choice-mark">' + (selected ? '✓' : '') + '</span></button>';
+    }).join('');
+    let content = '';
+    if (!catalog.available) {
+      content += '<div class="fm-ios-empty"><strong>无法读取连接项目列表</strong><p>' +
+        escapeHtml(catalog.reason || '当前酒馆没有暴露 Connection Manager 配置。') +
+        '</p><button type="button" class="fm-ios-action" data-fm-action="api-profiles-rescan">重新扫描</button></div>';
+    } else if (!catalog.profiles.length && !catalog.modelTargets.length) {
+      content += '<div class="fm-ios-empty"><strong>未检测到保存的连接方案或模型</strong><p>' +
+        escapeHtml(catalog.reason || '请确认 Connection Manager 中已经保存连接方案或使用「Save Model Only」保存模型。') +
+        '</p><small>原始项目 ' + Number(catalog.totalProfiles || 0) + ' 份。</small>' +
+        '<button type="button" class="fm-ios-action" data-fm-action="api-profiles-rescan">重新扫描</button></div>';
+    }
+    if (chatProfiles.length) {
+      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">连接方案 · Chat Completion</div><div class="fm-ios-group">' +
+        renderRows(chatProfiles, 'profile') + '</div></section>';
+    }
+    if (textProfiles.length) {
+      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">连接方案 · Text Completion</div><div class="fm-ios-group">' +
+        renderRows(textProfiles, 'profile') + '</div></section>';
+    }
+    if (chatTargets.length) {
+      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">保存为模型 · Chat Completion</div><div class="fm-ios-group">' +
+        renderRows(chatTargets, 'modelTarget') + '</div></section>';
+    }
+    if (textTargets.length) {
+      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">保存为模型 · Text Completion</div><div class="fm-ios-group">' +
+        renderRows(textTargets, 'modelTarget') + '</div></section>';
+    }
+    if (catalog.unsupportedProfiles?.length || catalog.unsupportedModelTargets?.length) {
+      const unsupported = [
+        ...catalog.unsupportedProfiles.map(item => ({ item, label: '连接方案' })),
+        ...catalog.unsupportedModelTargets.map(item => ({ item, label: '保存为模型' })),
+      ];
+      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">暂不支持的连接项目</div><div class="fm-ios-group">' +
+        unsupported.map(({ item, label }) => '<div class="fm-ios-row fm-ios-row-disabled"><span class="fm-ios-row-copy"><strong>' +
+          escapeHtml(item.name || item.id || '未命名项目') + '</strong><small>' +
+          escapeHtml(label + ' · mode=' + String(item.mode || '未知') + ' · api=' + String(item.api || '未设置')) +
+          '</small></span></div>').join('') + '</div></section>';
+    }
+    if (catalog.available) {
+      content += '<p class="fm-ios-note">扫描来源：' + escapeHtml(catalog.sourcePath || 'Connection Manager') +
+        '；连接方案 ' + catalog.profiles.length + ' 份，保存为模型 ' + catalog.modelTargets.length +
+        ' 份；共识别 ' + (catalog.profiles.length + catalog.modelTargets.length) + ' 份（Chat ' +
+        (chatProfiles.length + chatTargets.length) + ' / Text ' + (textProfiles.length + textTargets.length) +
+        '），未识别 ' + (catalog.unsupportedProfiles.length + catalog.unsupportedModelTargets.length) + ' 份。</p>';
+    }
+    if (catalog.unmappedProfiles?.length || catalog.unmappedModelTargets?.length) {
+      content += '<p class="fm-ios-note">其中 ' + (catalog.unmappedProfiles.length + catalog.unmappedModelTargets.length) +
+        ' 份已按 cc / tc 结构识别，但当前宿主未提供对应 API 映射；列表不会丢弃这些项目，实际请求前会明确报告映射缺失。</p>';
+    }
+    renderSettingsSubpage('连接方案 / 保存为模型', content);
+  }
+
+function renderApiModelSettingsPage() {
+    const context = getTavernContext();
+    const currentApiModelInfo = getMessengerCurrentApiModelInfo(context);
+    const apiModelOptions = getMessengerApiModelOptions(context);
+    const apiDefaultModel = getMessengerApiDefaultModel(context);
+    const apiSelectedModel = state.apiMode === 'custom'
+      ? String(state.apiCustomDraft?.model || apiDefaultModel || '')
+      : getMessengerApiModelOverride(context);
+    const apiSelectedModelInList = !!apiSelectedModel && apiModelOptions.some(model => model.id === apiSelectedModel);
+    const options = apiModelOptions.map(model => '<option value="' + escapeHtml(model.id) + '" ' +
+      (apiSelectedModel === model.id ? 'selected' : '') + '>' + escapeHtml(model.label || model.id) + '</option>').join('');
+    const defaultLabel = state.apiMode === 'current'
+      ? '跟随酒馆当前模型' + (apiDefaultModel ? '（' + apiDefaultModel + '）' : '')
+      : state.apiMode === 'profile'
+        ? '跟随连接方案默认模型' + (apiDefaultModel ? '（' + apiDefaultModel + '）' : '')
+        : '使用自定义配置中的模型' + (apiDefaultModel ? '（' + apiDefaultModel + '）' : '');
+    const disabled = (state.apiMode === 'profile' && !state.apiProfileId) ||
+      (state.apiMode === 'current' && !['chat', 'text'].includes(currentApiModelInfo.kind)) || state.apiCustomBusy;
+    const status = state.apiModelStatus || (state.apiMode === 'profile'
+      ? '模型列表按所选连接方案的 API 类型、地址和密钥单独读取。'
+      : state.apiMode === 'custom'
+        ? '先保存自定义 API 配置，再读取模型列表或手动填写模型 ID。'
+        : currentApiModelInfo.models.length
+          ? '从酒馆当前 API 设置读取到 ' + currentApiModelInfo.models.length + ' 个模型。'
+          : '可读取当前 API 的模型列表，也可以手动填写模型 ID。');
+    renderSettingsSubpage('模型',
+      '<section class="fm-ios-section"><div class="fm-ios-group fm-ios-fields">' +
+        '<label class="fm-ios-field"><span>模型列表</span><select data-fm-api-model ' +
+        (disabled ? 'disabled' : '') + '><option value="">' + escapeHtml(defaultLabel) + '</option>' + options +
+        '</select></label><label class="fm-ios-field"><span>手动填写模型 ID</span><input type="text" maxlength="240" ' +
+        'data-fm-api-model-manual value="' + escapeHtml(apiSelectedModel && !apiSelectedModelInList ? apiSelectedModel : '') +
+        '" placeholder="可填写列表中没有显示的模型 ID" ' + (disabled ? 'disabled' : '') + '></label></div></section>' +
+      '<section class="fm-ios-section"><button type="button" class="fm-ios-action" ' +
+        'data-fm-action="api-model-refresh" ' +
+        ((state.apiModelBusy || disabled || (state.apiMode === 'custom' && !state.apiCustomConfigId)) ? 'disabled' : '') + '>' +
+        (state.apiModelBusy ? '正在读取…' : '读取 / 刷新模型列表') + '</button></div><p class="fm-ios-note" data-fm-api-model-status>' +
+        escapeHtml(status) + '</p></section>');
+  }
+
+  function renderApiCustomSettingsPage() {
+    const options = state.apiCustomConfigs.map(config => '<option value="' + escapeHtml(config.id) + '" ' +
+      (String(config.id) === String(state.apiCustomConfigId) ? 'selected' : '') + '>' +
+      escapeHtml(config.name + (config.model ? ' · ' + config.model : '')) + '</option>').join('');
+    const draft = state.apiCustomDraft || { id: '', name: '', baseUrl: '', model: '', secretId: '', apiKey: '' };
+    const busy = state.apiCustomBusy;
+    renderSettingsSubpage('自定义 API',
+      '<section class="fm-ios-section"><div class="fm-ios-group fm-ios-fields">' +
+        '<label class="fm-ios-field"><span>已保存的配置</span><select data-fm-api-custom-config><option value="">新建配置</option>' +
+        options + '</select></label>' +
+        '<label class="fm-ios-field"><span>配置名称</span><input type="text" ' + (busy ? 'disabled ' : '') +
+        'maxlength="80" data-fm-api-custom-field="name" value="' + escapeHtml(draft.name || '') +
+        '" placeholder="例如：我的独立模型 API"></label>' +
+        '<label class="fm-ios-field"><span>API Base URL</span><input type="url" ' + (busy ? 'disabled ' : '') +
+        'maxlength="500" data-fm-api-custom-field="baseUrl" value="' + escapeHtml(draft.baseUrl || '') +
+        '" placeholder="https://example.com/v1"></label>' +
+        '<label class="fm-ios-field"><span>API Key</span><input type="password" ' + (busy ? 'disabled ' : '') +
+        'autocomplete="new-password" data-fm-api-custom-field="apiKey" value="' + escapeHtml(draft.apiKey || '') +
+        '" placeholder="' + (draft.secretId ? '留空则保留已保存的密钥' : '无需密钥时可留空') + '"></label></div></section>' +
+      '<section class="fm-ios-section"><div class="fm-ios-group fm-ios-action-group">' +
+        '<button type="button" class="fm-ios-action" data-fm-action="api-custom-new" ' + (busy ? 'disabled' : '') + '>新建配置</button>' +
+        '<button type="button" class="fm-ios-action is-primary" data-fm-action="api-custom-save" ' + (busy ? 'disabled' : '') + '>保存配置</button>' +
+        '<button type="button" class="fm-ios-action is-danger" data-fm-action="api-custom-delete" ' +
+        (!state.apiCustomConfigId || busy ? 'disabled' : '') + '>删除配置</button></div></section>' +
+      '<p class="fm-ios-footnote">仅支持 OpenAI 兼容的 Chat Completion API。API Key 保存在酒馆 Secret Vault；通讯侠只保存密钥 ID。留空不会覆盖酒馆正在使用的密钥。</p>');
+  }
+
+  function renderCommunitySettingsPage() {
+    renderSettingsSubpage('社区世界观',
+      '<section class="fm-ios-section"><div class="fm-ios-group">' +
+        buildMessengerIosChoice('community-setting-mode', 'fm-mode', 'independent', '独立互联网',
+          '虚构网络社区，不读取当前剧情。', state.communityMode === 'independent') +
+        buildMessengerIosChoice('community-setting-mode', 'fm-mode', 'story', '剧情世界',
+          '社区内容可以参考当前故事世界观。', state.communityMode === 'story') +
+      '</div></section><p class="fm-ios-footnote">两种模式独立保存帖子和互动记录，切换不会删除另一种模式的数据。</p>');
+  }
+
+  function renderMemorySettingsPage() {
+    const info = getMessageContext();
+    const memory = info.ok ? validPhoneMemory(info.record) : null;
+    const storedMemory = info.ok && typeof info.record?.memory?.text === 'string' &&
+      info.record.memory.text.length <= 6000 ? info.record.memory : null;
     const memoryDisplay = memory || storedMemory;
-    const memoryCount = memoryInfo.ok ? phoneMemoryMessages(memoryInfo.record).length : 0;
-    const memoryCanSummarize = memoryInfo.ok && memoryCount - (memory?.covered || 0) > state.phoneMemory.retain;
-    const memoryCanRebuild = memoryInfo.ok && memoryCount > 0;
-    const memoryBusy = !memoryInfo.ok || extensionBusy() || !!state.memoryRunning;
-    detail.innerHTML = `
-      <div class="fm-settings-page">
-        <div class="fm-settings-heading"><span class="fm-app-english">PREFERENCES</span><h1>通讯侠设置</h1><p>调整 AI 行为与外观，不影响现有聊天记录。</p></div>
-        <button type="button" class="fm-settings-link" data-fm-action="presets-open">
-          <span class="fm-settings-link-icon">${ICONS.settings}</span>
-          <span><strong>AI 预设管理</strong><small>分区编辑、组合预览、保存与恢复默认</small></span>
-          ${ICONS.chevron}
-        </button>
-        <button type="button" class="fm-settings-link" data-fm-action="mask-settings-open">
-          <span class="fm-settings-link-icon">${ICONS.shield}</span>
-          <span><strong>隐私遮罩 · Privacy Mask</strong><small>Char / User 假名、附加昵称和一键 MASK</small></span>
-          ${ICONS.chevron}
-        </button>
-        <div class="fm-appearance-settings">
-          <div class="fm-appearance-heading"><strong>社区 · 世界观模式</strong><small>两种模式独立保存帖子，默认使用不读取剧情的虚构互联网。</small></div>
-          <div class="fm-appearance-options" role="group" aria-label="社区世界观">
-            ${[['independent','独立互联网'],['story','剧情世界']].map(([id,label]) => `<button type="button" class="fm-appearance-option ${state.communityMode === id ? 'is-active' : ''}" data-fm-action="community-setting-mode" data-fm-mode="${id}" aria-pressed="${state.communityMode === id}">${label}</button>`).join('')}
-          </div>
-        </div>
-        <div class="fm-appearance-settings">
-          <div class="fm-appearance-heading"><strong>通讯记忆</strong><small>当前会话独立保存；总结不会删除原始消息。自动总结额外消耗 API 额度。</small></div>
-          <button type="button" class="fm-time-switch" data-fm-action="memory-auto-toggle" role="switch" aria-label="自动总结" aria-checked="${state.phoneMemory.auto}" ${state.memoryRunning?'disabled':''}><span class="fm-time-switch-track"><span class="fm-time-switch-knob"></span></span><span class="fm-time-switch-label">${state.phoneMemory.auto?'自动总结已开启':'自动总结已关闭'}</span></button>
-          <div class="fm-proactive-fields">
-            ${[['threshold','总结触发条数',[30,40,60,80,100]],['retain','保留近期原文',[10,16,20,30]]].map(([key,label,values])=>'<label>'+label+'<select data-fm-memory-field="'+key+'" '+(state.memoryRunning?'disabled':'')+'>'+values.map(v=>'<option value="'+v+'" '+(state.phoneMemory[key]===v?'selected':'')+'>'+v+' 条</option>').join('')+'</select></label>').join('')}
-          </div>
-          <p class="fm-appearance-hint">已总结 ${memory?.covered||0} 条；未总结 ${memoryCount-(memory?.covered||0)} 条。${!memoryInfo.ok?'请先打开单人聊天。':''}</p>
-          <p class="fm-appearance-hint" data-fm-memory-status>${escapeHtml(state.memoryStatus || (memoryInfo.ok&&memoryInfo.record?.memory&&!memory?'旧摘要因原文或时间设置变化已失效，请重新总结。':''))}</p>
-          ${memoryDisplay?'<textarea class="fm-memory-text" data-fm-memory-text maxlength="6000" aria-label="通讯记忆" '+(memory?'':'readonly')+'>'+escapeHtml(memoryDisplay.text)+'</textarea>':''}
-          <div class="fm-appearance-options">
-            <button type="button" class="fm-appearance-option" data-fm-action="memory-summarize" ${memoryBusy||!memoryCanSummarize?'disabled':''}>${memory?.covered?'继续总结':'立即总结'}</button>
-            <button type="button" class="fm-appearance-option" data-fm-action="memory-rebuild" ${memoryBusy||!memoryCanRebuild?'disabled':''}>重新总结</button>
-            <button type="button" class="fm-appearance-option" data-fm-action="memory-edit" ${memoryBusy||!memory?'disabled':''}>保存记忆</button>
-            <button type="button" class="fm-appearance-option" data-fm-action="memory-clear" ${memoryBusy||!memoryInfo.record?.memory?'disabled':''}>清除记忆</button>
-          </div>
-        </div>
-        <div class="fm-appearance-settings">
-          <div class="fm-appearance-heading"><strong>回底侠</strong><small>翻阅历史消息时显示返回最新消息按钮。</small></div>
-          <button type="button" class="fm-time-switch" data-fm-action="scroll-bottom-toggle" role="switch" aria-label="回底侠" aria-checked="${state.scrollBottomEnabled}"><span class="fm-time-switch-track"><span class="fm-time-switch-knob"></span></span><span class="fm-time-switch-label">${state.scrollBottomEnabled ? '已开启（默认）' : '已关闭'}</span></button>
-        </div>
-        <div class="fm-appearance-settings fm-real-time-settings">
-          <div class="fm-appearance-heading"><strong>手机聊天同步到酒馆正文</strong><small>将当前会话的有效通讯记忆与未总结消息同步到酒馆正文；未启用总结时保留近期消息。不会新增楼层，也不会改变原记录。</small></div>
-          <button type="button" class="fm-time-switch" data-fm-action="phone-story-sync-toggle" role="switch" aria-label="手机聊天同步到酒馆正文" aria-checked="${state.phoneStorySyncEnabled}">
-            <span class="fm-time-switch-track" aria-hidden="true"><span class="fm-time-switch-knob"></span></span>
-            <span class="fm-time-switch-label">${state.phoneStorySyncEnabled ? '已开启（默认）' : '已关闭'}</span>
-          </button>
-          <p class="fm-appearance-hint">单份上下文有长度上限，避免逐轮重复堆积；切换聊天、删除消息或停用脚本时会更新或清理。隐私遮罩只影响显示，不影响同步原文。</p>
-        </div>
-        <div class="fm-appearance-settings fm-real-time-settings">
-          <div class="fm-appearance-heading"><strong>真实时间感知</strong><small>开启后向私聊、动态、评论及正文通讯记录提供时间参考；不会修改剧情时间。</small></div>
-          <button type="button" class="fm-time-switch" data-fm-action="time-awareness-toggle" role="switch" aria-label="真实时间感知" aria-checked="${state.realTimeEnabled}">
-            <span class="fm-time-switch-track" aria-hidden="true"><span class="fm-time-switch-knob"></span></span>
-            <span class="fm-time-switch-label">${state.realTimeEnabled ? '已开启' : '已关闭（默认）'}</span>
-          </button>
-          <p class="fm-appearance-hint">关闭时不会向 AI 额外注入真实时间或私聊历史消息时间戳；手机界面时钟仍然正常显示。此设置独立保存。</p>
-        </div>
-        <div class="fm-appearance-settings">
-          <div class="fm-appearance-heading"><strong>主动联络</strong><small>允许当前 Char 自主发信。未回复不阻止联络；判断本身消耗 API 额度。需要开启真实时间感知。</small></div>
-          <button type="button" class="fm-time-switch" data-fm-action="proactive-toggle" role="switch" aria-checked="${state.proactive.enabled}"><span class="fm-time-switch-track"><span class="fm-time-switch-knob"></span></span><span class="fm-time-switch-label">${state.proactive.enabled ? '已开启' : '已关闭（默认）'}</span></button>
-          ${state.proactive.enabled ? `<div class="fm-proactive-fields">${[['interval','检测间隔（分钟）',[5,10,15,30,60,120]],['cooldown','发信冷却（分钟）',[0,5,15,30,60]],['limit','每日联络上限（轮）',[0,3,5,10,20]]].map(([key,label,values])=>`<label>${label}<select data-fm-proactive-field="${key}">${values.map(v=>`<option value="${v}" ${state.proactive[key]===v?'selected':''}>${v===0?'不限':v}</option>`).join('')}</select></label>`).join('')}<label>到达通知<input type="checkbox" data-fm-proactive-field="notify" ${state.proactive.notify?'checked':''}></label></div><button type="button" class="fm-appearance-option" data-fm-action="proactive-check">立即检测（测试）</button>` : ''}
-          <p class="fm-appearance-hint" data-fm-proactive-status>${escapeHtml(state.proactiveStatus || (state.realTimeEnabled ? '仅脚本运行且页面可用时检测；恢复前台后检查是否到期。' : '请先开启真实时间感知。'))}</p>
-        </div>
-        <div class="fm-appearance-settings">
-          <div class="fm-appearance-heading"><strong>外观模式</strong><small>自动模式依据酒馆 SmartThemeBodyColor 的文字亮度判断。</small></div>
-          <div class="fm-appearance-options" role="group" aria-label="外观模式">
-            ${[['auto','自动跟随酒馆'], ['light','日间'], ['dark','夜间']].map(([value,label]) => `<button type="button" class="fm-appearance-option ${state.appearanceMode === value ? 'is-active' : ''}" data-fm-action="appearance-set" data-fm-appearance="${value}" aria-pressed="${state.appearanceMode === value}">${label}</button>`).join('')}
-          </div>
-          <p class="fm-appearance-hint" data-fm-appearance-hint>检测到酒馆当前使用${detected === 'dark' ? '浅色文字，倾向夜间主题' : '深色文字，倾向日间主题'}。</p>
-        </div>
-      </div>`;
+    const memoryCount = info.ok ? phoneMemoryMessages(info.record).length : 0;
+    const memoryCanSummarize = info.ok && memoryCount - (memory?.covered || 0) > state.phoneMemory.retain;
+    const memoryCanRebuild = info.ok && memoryCount > 0;
+    const busy = !info.ok || extensionBusy() || !!state.memoryRunning;
+    const thresholdOptions = [30, 40, 60, 80, 100].map(value =>
+      '<option value="' + value + '" ' + (state.phoneMemory.threshold === value ? 'selected' : '') + '>' + value + ' 条</option>').join('');
+    const retainOptions = [10, 16, 20, 30].map(value =>
+      '<option value="' + value + '" ' + (state.phoneMemory.retain === value ? 'selected' : '') + '>' + value + ' 条</option>').join('');
+    renderSettingsSubpage('通讯记忆',
+      '<section class="fm-ios-section"><div class="fm-ios-group">' +
+        buildMessengerIosToggleRow('memory-auto-toggle', '自动总结', '达到触发条数时自动生成摘要；会额外消耗 API 额度。',
+          state.phoneMemory.auto, !!state.memoryRunning) + '</div></section>' +
+      '<section class="fm-ios-section"><div class="fm-ios-group fm-ios-fields">' +
+        '<label class="fm-ios-field"><span>总结触发条数</span><select data-fm-memory-field="threshold" ' +
+        (state.memoryRunning ? 'disabled' : '') + '>' + thresholdOptions + '</select></label>' +
+        '<label class="fm-ios-field"><span>保留近期原文</span><select data-fm-memory-field="retain" ' +
+        (state.memoryRunning ? 'disabled' : '') + '>' + retainOptions + '</select></label></div></section>' +
+      '<p class="fm-ios-note">已总结 ' + (memory?.covered || 0) + ' 条；未总结 ' +
+        (memoryCount - (memory?.covered || 0)) + ' 条。' + (!info.ok ? '请先打开单人聊天。' : '') + '</p>' +
+      '<p class="fm-ios-note" data-fm-memory-status>' +
+        escapeHtml(state.memoryStatus || (info.ok && info.record?.memory && !memory ? '旧摘要因原文或时间设置变化已失效，请重新总结。' : '')) +
+      '</p>' +
+      (memoryDisplay ? '<textarea class="fm-memory-text" data-fm-memory-text maxlength="6000" aria-label="通讯记忆" ' +
+        (memory ? '' : 'readonly') + '>' + escapeHtml(memoryDisplay.text) + '</textarea>' : '') +
+      '<div class="fm-ios-action-grid">' +
+        '<button type="button" class="fm-ios-action" data-fm-action="memory-summarize" ' +
+          (busy || !memoryCanSummarize ? 'disabled' : '') + '>' + (memory?.covered ? '继续总结' : '立即总结') + '</button>' +
+        '<button type="button" class="fm-ios-action" data-fm-action="memory-rebuild" ' +
+          (busy || !memoryCanRebuild ? 'disabled' : '') + '>重新总结</button>' +
+        '<button type="button" class="fm-ios-action" data-fm-action="memory-edit" ' +
+          (busy || !memory ? 'disabled' : '') + '>保存记忆</button>' +
+        '<button type="button" class="fm-ios-action is-danger" data-fm-action="memory-clear" ' +
+          (busy || !info.record?.memory ? 'disabled' : '') + '>清除记忆</button></div>');
+  }
+
+  function renderProactiveSettingsPage() {
+    const fields = [
+      ['interval', '检测间隔（分钟）', [5, 10, 15, 30, 60, 120]],
+      ['cooldown', '发信冷却（分钟）', [0, 5, 15, 30, 60]],
+      ['limit', '每日联络上限（轮）', [0, 3, 5, 10, 20]],
+    ];
+    const fieldMarkup = fields.map(([key, label, values]) =>
+      '<label class="fm-ios-field"><span>' + label + '</span><select data-fm-proactive-field="' + key + '">' +
+      values.map(value => '<option value="' + value + '" ' + (state.proactive[key] === value ? 'selected' : '') +
+        '>' + (value === 0 ? '不限' : value) + '</option>').join('') + '</select></label>').join('');
+    renderSettingsSubpage('主动联络',
+      '<section class="fm-ios-section"><div class="fm-ios-group">' +
+        buildMessengerIosToggleRow('proactive-toggle', '允许主动联络',
+          '允许当前 Char 自主发信；需要开启真实时间感知。', state.proactive.enabled) +
+      '</div></section>' +
+      (state.proactive.enabled
+        ? '<section class="fm-ios-section"><div class="fm-ios-group fm-ios-fields">' + fieldMarkup +
+          '<label class="fm-ios-field fm-ios-field-inline"><span>到达通知</span><input type="checkbox" data-fm-proactive-field="notify" ' +
+          (state.proactive.notify ? 'checked' : '') + '></label></div>' +
+          '<div class="fm-ios-action-row"><button type="button" class="fm-ios-action" data-fm-action="proactive-check">立即检测（测试）</button></div></section>'
+        : '') +
+      '<p class="fm-ios-note" data-fm-proactive-status>' +
+        escapeHtml(state.proactiveStatus || (state.realTimeEnabled
+          ? '仅脚本运行且页面可用时检测；恢复前台后检查是否到期。'
+          : '请先开启真实时间感知。')) + '</p>');
+  }
+
+  function renderAppearanceSettingsPage() {
+    const detected = detectHostAppearance();
+    renderSettingsSubpage('外观模式',
+      '<section class="fm-ios-section"><div class="fm-ios-group">' +
+        buildMessengerIosChoice('appearance-set', 'fm-appearance', 'auto', '自动跟随酒馆',
+          '依据酒馆主题文字亮度自动判断。', state.appearanceMode === 'auto') +
+        buildMessengerIosChoice('appearance-set', 'fm-appearance', 'light', '日间',
+          '使用日间配色。', state.appearanceMode === 'light') +
+        buildMessengerIosChoice('appearance-set', 'fm-appearance', 'dark', '夜间',
+          '使用夜间配色。', state.appearanceMode === 'dark') +
+      '</div></section><p class="fm-ios-note" data-fm-appearance-hint>检测到酒馆当前使用' +
+      (detected === 'dark' ? '浅色文字，倾向夜间主题' : '深色文字，倾向日间主题') + '。</p>');
   }
 
   function returnFromSettings() {
+    state.settingsPage = 'home';
     const target = state.settingsReturnApp;
     const restoreConversation = state.settingsReturnConversation;
     const restoreContactId = state.settingsReturnContactId;
@@ -4630,6 +6261,7 @@ function contactMessageRows(context) {
   }
 
   function openPresetSettings() {
+    state.settingsPage = 'home';
     if (!state.root) return;
     state.presetStatus = '';
     state.presetPreviewOpen = false;
@@ -5133,11 +6765,37 @@ function contactMessageRows(context) {
     if (!actionButton) return;
     const action = actionButton.getAttribute('data-fm-action');
     if (action === 'settings-open') openSettings();
+    else if (action === 'settings-home') { state.settingsPage = 'home'; renderSettings(); }
+    else if (action === 'api-settings-open') openMessengerSettingsPage('api');
+    else if (action === 'api-source-open') openMessengerSettingsPage('api-source');
+    else if (action === 'api-profile-open') openMessengerSettingsPage('api-profile');
+    else if (action === 'api-model-open') openMessengerSettingsPage('api-model');
+    else if (action === 'api-custom-open') openMessengerSettingsPage('api-custom');
+    else if (action === 'api-source-select') {
+      state.settingsPage = 'api';
+      setMessengerApiMode(actionButton.getAttribute('data-fm-api-mode-option'));
+    }
+    else if (action === 'api-profile-select') {
+      state.settingsPage = 'api';
+      setMessengerApiProfile(
+        actionButton.getAttribute('data-fm-api-profile-id'),
+        actionButton.getAttribute('data-fm-api-profile-kind') || 'profile',
+      );
+    }
+    else if (action === 'api-profiles-rescan') renderSettings();
+    else if (action === 'community-settings-open') openMessengerSettingsPage('community');
+    else if (action === 'memory-settings-open') openMessengerSettingsPage('memory');
+    else if (action === 'proactive-settings-open') openMessengerSettingsPage('proactive');
+    else if (action === 'appearance-settings-open') openMessengerSettingsPage('appearance');
+    else if (action === 'api-model-refresh') void refreshMessengerApiModels();
+    else if (action === 'api-custom-new') startMessengerCustomApiDraft();
+    else if (action === 'api-custom-save') void saveMessengerCustomApiConfig();
+    else if (action === 'api-custom-delete') void deleteMessengerCustomApiConfig();
     else if (action === 'settings-back') returnFromSettings();
-    else if (action === 'presets-back') renderSettings();
+    else if (action === 'presets-back') { state.settingsPage = 'home'; renderSettings(); }
     else if (action === 'presets-open') openPresetSettings();
     else if (action === 'mask-settings-open') openMaskSettings();
-    else if (action === 'mask-back') renderSettings();
+    else if (action === 'mask-back') { state.settingsPage = 'home'; renderSettings(); }
     else if (action === 'mask-toggle') toggleMask();
     else if (action === 'mask-save') { saveMaskDraft(); renderMaskSettings(); }
     else if (action === 'mask-add') { if (state.maskDraft.aliases.length < 30) { state.maskDraft.aliases.push({ from: '', to: '' }); renderMaskSettings(); } }
@@ -5161,7 +6819,10 @@ function contactMessageRows(context) {
     else if (action === 'contact-back') { if (state.contactsExtracting) return; state.contactsPage='list';state.contactsSelectedId=null;state.contactsError='';state.contactsExtractionProgress='';renderContacts(); }
     else if (action === 'contact-new') { state.contactsPage='editor';state.contactsSelectedId=null;state.contactsError='';renderContacts(); }
     else if (action === 'contact-edit') { state.contactsPage='editor';state.contactsSelectedId=actionButton.getAttribute('data-fm-contact-id');state.contactsError='';renderContacts(); }
-    else if (action === 'contact-ai') { state.contactsSourceDraft = contactSourceDefaults(); state.contactsPage = 'sources'; state.contactsError = ''; renderContacts(); }
+    else if (action === 'contact-ai') { state.contactsSourceDraft = contactSourceDefaults(); state.contactsTagDraft = loadContactTagConfig(); state.contactsTagStatus = ''; state.contactsPage = 'sources'; state.contactsError = ''; renderContacts(); }
+    else if (action === 'contact-preview-open') openContactHistoryPreview();
+    else if (action === 'contact-preview-close') closeContactHistoryPreview();
+    else if (action === 'contact-tags-save') saveContactTagDraft();
     else if (action === 'contact-extract-start') void extractContactCandidates();
     else if (action === 'contact-adopt') void adoptContacts();
     else if (action === 'contact-start') openContactChat(actionButton.getAttribute('data-fm-contact-id'));
@@ -5222,6 +6883,7 @@ function contactMessageRows(context) {
     else if (action === 'moments-comments-close') { state.activeMomentPostId = null; state.momentCommentsError = ''; renderMoments(); }
     else if (action === 'moments-comments-retry') openMomentComments(actionButton.getAttribute('data-fm-post-id'));
     else if (action === 'moments-retry-char-reply') retryCharMomentReply(actionButton.getAttribute('data-fm-post-id'), actionButton.getAttribute('data-fm-comment-id'));
+    else if (action === 'moments-retry-char-post-comment') retryCharMomentPostComment(actionButton.getAttribute('data-fm-post-id'));
   }
 
 
@@ -5284,7 +6946,7 @@ function contactMessageRows(context) {
   }
 
   function extensionBusy() {
-    return state.messageBusy || state.messageSending || state.contactsExtracting || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy || state.proactiveRunning || state.apiTesting || state.backupBusy || !!state.memoryRunning;
+    return state.messageBusy || state.messageSending || state.contactsExtracting || state.momentsBusy || state.momentPostSending || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy || state.proactiveRunning || state.apiTesting || state.backupBusy || !!state.memoryRunning;
   }
 
   function storyGenerating(context) {
@@ -5396,7 +7058,7 @@ function contactMessageRows(context) {
     let loaderInfo = null;
     try { loaderInfo = loader?.getInfo?.() || null; } catch {}
     return [
-      '通讯侠 v0.3.70 运行诊断',
+      '通讯侠 v0.3.78 运行诊断',
       '时间：' + new Date().toLocaleString(),
       '环境：' + HOST_WIN.navigator.userAgent,
       '窗口控制器：' + (win ? '已创建' : '未创建'),
@@ -5479,13 +7141,13 @@ function contactMessageRows(context) {
     const select = (key, label) => '<label class="fm-ext-row"><span>' + label + '</span><select class="text_pole" data-fm-ext-field="' + key + '">' + proactiveFieldOptions[key].map(v => '<option value="' + v + '">' + (v === 0 ? '不限' : v + (key === 'limit' ? ' 轮' : ' 分钟')) + '</option>').join('') + '</select></label>';
     const status = (key, label) => '<div class="fm-ext-row"><span>' + label + '</span><span data-fm-ext-status="' + key + '">—</span></div>';
     entry.innerHTML = '<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>通讯侠 · Freesia Messenger</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><div class="fm-extension-content">' +
-      '<div class="fm-ext-row"><small>v0.3.70 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
+      '<div class="fm-ext-row"><small>v0.3.78 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
       '<div class="fm-ext-primary">' + button('toggle-enabled', state.enabled ? '关闭通讯侠' : '启用通讯侠', state.enabled ? 'fa-power-off' : 'fa-play') + '</div>' +
       '<b>快捷设置</b><div class="fm-ext-checks">' + check('time', '真实时间感知') + check('active', 'Char 主动联络') + check('sync', '通讯记录同步正文') + '</div>' +
       '<div class="fm-ext-section" data-fm-ext-active-fields>' + select('interval', '检测间隔') + select('cooldown', '发信冷却') + select('limit', '每日联络上限') + check('notify', '主动消息通知') + '</div>' +
       '<div class="fm-ext-section"><b>窗口显示</b><label class="fm-ext-row"><span>移动端窗口尺寸</span><select class="text_pole" data-fm-ext-field="mobile-size"><option value="full">全屏（100%）</option><option value="90">90%（留白）</option></select></label><p>仅影响移动端窗口，PC 端窗口保持原样。</p></div>' +
       '<div class="fm-ext-section"><b>通讯状态</b>' + status('name', '当前联络对象') + status('last', '上次检测') + status('next', '下次检测') + status('latest', '上次主动联络') + status('count', '今日联络轮数') + '<p data-fm-ext-status="result" role="status"></p></div>' +
-       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.70</span></div>' +
+       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.78</span></div>' +
       '<label class="fm-ext-row"><span>更新通道</span><select class="text_pole" data-fm-ext-field="update-channel"><option value="stable">Stable · 正式版</option><option value="test">Test · 测试版</option></select></label>' +
       '<button type="button" class="menu_button" data-fm-ext-action="update"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i><span>立即检查更新</span></button>' +
       '<p>选择 Stable 正式版或 Test 测试版；选择会保存在本设备。切换后 Loader 会重新检查，点击“立即检查更新”可安装所选通道的已校验版本。</p>' +
@@ -6178,6 +7840,7 @@ function contactMessageRows(context) {
       #${ROOT_ID} .fm-moment-avatar { display: grid; flex: 0 0 31px; place-items: center; width: 31px; height: 31px; border-radius: 11px; color: light-dark(#fff, var(--fm-on-accent)); background: linear-gradient(145deg, light-dark(#b991a3, var(--fm-accent)), light-dark(#927b98, var(--fm-accent-deep))); font-size: max(var(--fm-font-cn-min), 12px); font-weight: 750; }
       #${ROOT_ID} .fm-moment-avatar.is-npc { background: linear-gradient(145deg, light-dark(#9aafa6, var(--fm-mint-ink)), light-dark(#728f85, var(--fm-mint-ink))); }
       #${ROOT_ID} .fm-moment-avatar.is-public { background: linear-gradient(145deg, light-dark(#c3a98b, var(--fm-oat-soft)), light-dark(#a68b78, var(--fm-accent-deep))); }
+      #${ROOT_ID} .fm-moment-avatar.is-user { background: linear-gradient(145deg, light-dark(#c5a58f, var(--fm-oat-soft)), light-dark(#a98578, var(--fm-accent-deep))); }
       #${ROOT_ID} .fm-moment-author-copy { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }
       #${ROOT_ID} .fm-moment-author-copy strong { overflow: hidden; color: light-dark(#554957, var(--fm-text-strong)); font-size: max(var(--fm-font-cn-min), 13px); font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
       #${ROOT_ID} .fm-moment-author-copy small { color: light-dark(#a0929f, var(--fm-text-muted)); font-size: max(var(--fm-font-cn-min), 12px); }
@@ -6227,6 +7890,14 @@ function contactMessageRows(context) {
       #${ROOT_ID} .fm-moment-comment-form textarea:disabled { opacity: .6; }
       #${ROOT_ID} .fm-moment-comment-form button { flex: 0 0 auto; min-width: 46px; height: 34px; padding: 0 9px; border: 0; border-radius: 9px; color: light-dark(#fff, var(--fm-on-accent)); background: linear-gradient(145deg, light-dark(#b58b9c, var(--fm-accent)), light-dark(#94788f, var(--fm-accent-deep))); font-size: max(var(--fm-font-cn-min), 12px); cursor: pointer; }
       #${ROOT_ID} .fm-moment-comment-form button:disabled { opacity: .5; cursor: wait; }
+      #${ROOT_ID} .fm-moment-post-form { display: flex; flex-direction: column; gap: 7px; padding: 9px 10px; border: 1px solid light-dark(rgb(255 255 255 / 82%), var(--fm-line)); border-radius: 14px; background: light-dark(rgb(255 255 255 / 66%), var(--fm-card)); }
+      #${ROOT_ID} .fm-moment-post-form textarea { --fm-control-padding: 8px 10px; --fm-control-radius: 10px; --fm-control-font-size: max(var(--fm-font-cn-min), 13px); --fm-control-line-height: 1.5; --fm-control-bg: light-dark(rgb(255 255 255 / 88%), var(--fm-card)); --fm-control-border: light-dark(#e7dfe3, var(--fm-line)); --fm-control-focus-border: light-dark(#c5a6b3, var(--fm-accent)); --fm-control-focus-shadow: 0 0 0 2px light-dark(rgb(181 139 156 / 10%), var(--fm-shadow-color)); width: 100%; min-height: 56px; max-height: 110px; resize: none; overflow-y: auto; white-space: pre-wrap; }
+      #${ROOT_ID} .fm-moment-post-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      #${ROOT_ID} .fm-moment-post-actions small { color: light-dark(#a0929f, var(--fm-text-muted)); font-size: max(var(--fm-font-cn-min), 11px); }
+      #${ROOT_ID} .fm-moment-post-actions button { min-width: 66px; height: 32px; padding: 0 11px; border: 0; border-radius: 9px; color: light-dark(#fff, var(--fm-on-accent)); background: linear-gradient(145deg, light-dark(#b58b9c, var(--fm-accent)), light-dark(#94788f, var(--fm-accent-deep))); font-size: max(var(--fm-font-cn-min), 12px); cursor: pointer; }
+      #${ROOT_ID} .fm-moment-post-actions button:disabled { opacity: .5; cursor: wait; }
+      #${ROOT_ID} .fm-moment-post-status { display: block; margin: -2px 1px 6px; color: light-dark(#a18b9a, var(--fm-text)); font-size: max(var(--fm-font-cn-min), 12px); }
+      #${ROOT_ID} .fm-moment-post-status.is-error { color: light-dark(#ad737b, var(--fm-danger)); }
       #${ROOT_ID} .fm-moments-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 220px; gap: 9px; padding: 16px 14px; text-align: center; }
       #${ROOT_ID} .fm-moments-empty-icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 18px; color: light-dark(#a4778b, var(--fm-rose-ink)); background: light-dark(#f2e5eb, var(--fm-card-muted)); }
       #${ROOT_ID} .fm-moments-empty-icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -6242,6 +7913,18 @@ function contactMessageRows(context) {
       #${ROOT_ID} .fm-proactive-fields { display: grid; gap: 8px; margin-block: 10px; }
       #${ROOT_ID} .fm-proactive-fields label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .92em; }
       #${ROOT_ID} .fm-proactive-fields select { --fm-control-padding: 5px 8px; --fm-control-radius: 8px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.4; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: auto; min-width: 64px; }
+      #${ROOT_ID} .fm-api-profile-row { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; color: light-dark(#766b77, var(--fm-text)); font-size: max(var(--fm-font-cn-min), 12px); }
+      #${ROOT_ID} .fm-api-profile-row select { --fm-control-padding: 7px 10px; --fm-control-radius: 9px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.4; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: 100%; min-width: 0; }
+      #${ROOT_ID} .fm-api-profile-row input, #${ROOT_ID} .fm-api-custom-form input { --fm-control-padding: 7px 10px; --fm-control-radius: 9px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.45; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: 100%; min-width: 0; }
+      #${ROOT_ID} .fm-api-model-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      #${ROOT_ID} .fm-api-model-actions button, #${ROOT_ID} .fm-api-custom-actions button { min-height: 31px; padding: 5px 10px; border: 1px solid light-dark(#e6dce4, var(--fm-line)); border-radius: 9px; color: light-dark(#8d7084, var(--fm-accent)); background: light-dark(rgb(255 255 255 / 72%), var(--fm-card)); font-size: max(var(--fm-font-cn-min), 12px); cursor: pointer; }
+      #${ROOT_ID} .fm-api-model-actions button:disabled, #${ROOT_ID} .fm-api-custom-actions button:disabled { opacity: .5; cursor: wait; }
+      #${ROOT_ID} .fm-api-model-actions small { color: light-dark(#a0929f, var(--fm-text-muted)); font-size: max(var(--fm-font-cn-min), 11px); }
+      #${ROOT_ID} .fm-api-custom-form { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px dashed light-dark(#e1d3dc, var(--fm-line)); }
+      #${ROOT_ID} .fm-api-custom-form label { display: flex; flex-direction: column; gap: 5px; color: light-dark(#766b77, var(--fm-text)); font-size: max(var(--fm-font-cn-min), 12px); }
+      #${ROOT_ID} .fm-api-custom-form textarea { min-height: 56px; resize: vertical; }
+      #${ROOT_ID} .fm-api-custom-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+      #${ROOT_ID} .fm-api-custom-actions button:nth-child(2) { color: light-dark(#fff, var(--fm-on-accent)); border-color: transparent; background: light-dark(#a9879a, var(--fm-accent)); }
       #${ENTRY_ID} {
         /* Independent viewport portal: do not inherit host button layout or theme styling. */
         --fm-ball-start: #a77d91; --fm-ball-end: #806f88;
@@ -6274,7 +7957,48 @@ function contactMessageRows(context) {
       #${ENTRY_ID}:active { cursor: grabbing; }
       #${ENTRY_ID} svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
       #${ENTRY_ID}:hover, #${ENTRY_ID}[aria-expanded="true"] { filter: brightness(1.06); box-shadow: 0 4px 14px var(--fm-ball-hover-shadow); }
-      #${ROOT_ID} .fm-settings-page { display: flex; flex-direction: column; min-width: 0; gap: 17px; padding: 5px 0; }
+      #${ROOT_ID} .fm-ios-settings-page { gap: 12px; padding: 5px 0 12px; }
+      #${ROOT_ID} .fm-ios-settings-page .fm-settings-heading { padding: 0 2px 2px; }
+      #${ROOT_ID} .fm-ios-settings-page .fm-settings-heading h1 { font-size: 22px; }
+      #${ROOT_ID} .fm-ios-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+      #${ROOT_ID} .fm-ios-section-title { padding: 0 4px; color: light-dark(#9a8d99, var(--fm-text-muted)); font-size: max(var(--fm-font-cn-min), 11px); font-weight: 700; letter-spacing: .04em; }
+      #${ROOT_ID} .fm-ios-group { overflow: hidden; border: 1px solid light-dark(#eae3e5, var(--fm-line)); border-radius: 13px; background: light-dark(rgb(255 255 255 / 76%), var(--fm-card)); }
+      #${ROOT_ID} .fm-ios-row { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 53px; padding: 8px 11px; border: 0; border-bottom: 1px solid light-dark(rgb(224 214 221 / 62%), var(--fm-line)); color: light-dark(#514650, var(--fm-text-strong)); background: transparent; text-align: left; cursor: pointer; }
+      #${ROOT_ID} .fm-ios-group > :last-child { border-bottom: 0; }
+      #${ROOT_ID} .fm-ios-row:active, #${ROOT_ID} .fm-ios-choice:active { background: light-dark(rgb(236 229 236 / 58%), var(--fm-card-muted)); }
+      #${ROOT_ID} .fm-ios-row-copy { display: flex; flex: 1 1 auto; flex-direction: column; gap: 3px; min-width: 0; }
+      #${ROOT_ID} .fm-ios-row-copy strong { color: light-dark(#514650, var(--fm-text-strong)); font-size: max(var(--fm-font-cn-min), 13px); font-weight: 650; line-height: 1.3; }
+      #${ROOT_ID} .fm-ios-row-copy small { color: light-dark(#988c98, var(--fm-text-muted)); font-size: max(var(--fm-font-cn-min), 11px); line-height: 1.35; }
+      #${ROOT_ID} .fm-ios-row-value { flex: 0 1 auto; max-width: 44%; overflow: hidden; color: light-dark(#9a8e9a, var(--fm-text-muted)); font-size: max(var(--fm-font-cn-min), 11px); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+      #${ROOT_ID} .fm-ios-row > svg { flex: 0 0 14px; width: 14px; height: 14px; color: light-dark(#b4a9b4, var(--fm-text-muted)); fill: none; stroke: currentColor; stroke-width: 1.8; }
+      #${ROOT_ID} .fm-ios-toggle-row { cursor: default; }
+      #${ROOT_ID} .fm-ios-switch { display: grid; flex: 0 0 40px; place-items: center; width: 40px; height: 25px; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+      #${ROOT_ID} .fm-ios-switch:disabled { opacity: .48; cursor: wait; }
+      #${ROOT_ID} .fm-ios-switch-track { display: flex; align-items: center; width: 39px; height: 23px; padding: 3px; border-radius: 999px; background: light-dark(#d8d3da, var(--fm-line)); transition: background .16s ease; }
+      #${ROOT_ID} .fm-ios-switch-knob { width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); transition: transform .16s ease; }
+      #${ROOT_ID} .fm-ios-switch[aria-checked="true"] .fm-ios-switch-track { background: light-dark(#8f9f91, var(--fm-accent)); }
+      #${ROOT_ID} .fm-ios-switch[aria-checked="true"] .fm-ios-switch-knob { transform: translateX(16px); }
+      #${ROOT_ID} .fm-ios-choice { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 55px; padding: 9px 12px; border: 0; border-bottom: 1px solid light-dark(rgb(224 214 221 / 62%), var(--fm-line)); color: light-dark(#514650, var(--fm-text-strong)); background: transparent; text-align: left; cursor: pointer; }
+      #${ROOT_ID} .fm-ios-choice-mark { flex: 0 0 20px; color: light-dark(#8b9c8d, var(--fm-accent)); font-size: 17px; font-weight: 750; text-align: center; }
+      #${ROOT_ID} .fm-ios-action-group { display: flex; flex-direction: column; gap: 0; padding: 7px; }
+      #${ROOT_ID} .fm-ios-action { min-height: 37px; padding: 8px 12px; border: 1px solid light-dark(#e7dfe5, var(--fm-line)); border-radius: 9px; color: light-dark(#806c7e, var(--fm-accent)); background: light-dark(#fff, var(--fm-card)); font-size: max(var(--fm-font-cn-min), 12px); cursor: pointer; }
+      #${ROOT_ID} .fm-ios-action.is-primary { border-color: transparent; color: #fff; background: light-dark(#a9879a, var(--fm-accent)); }
+      #${ROOT_ID} .fm-ios-action.is-danger { color: light-dark(#a56f78, var(--fm-danger)); }
+      #${ROOT_ID} .fm-ios-action:disabled { opacity: .48; cursor: wait; }
+      #${ROOT_ID} .fm-ios-note, #${ROOT_ID} .fm-ios-footnote { margin: 0; padding: 2px 4px; color: light-dark(#988c98, var(--fm-text-muted)); font-size: max(var(--fm-font-cn-min), 11px); line-height: 1.55; overflow-wrap: anywhere; }
+      #${ROOT_ID} .fm-ios-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 14px; border: 1px dashed light-dark(#e1d5df, var(--fm-line)); border-radius: 13px; background: light-dark(rgb(255 255 255 / 60%), var(--fm-card)); text-align: center; }
+      #${ROOT_ID} .fm-ios-empty strong { color: light-dark(#675967, var(--fm-text-strong)); font-size: 13px; }
+      #${ROOT_ID} .fm-ios-empty p, #${ROOT_ID} .fm-ios-empty small { margin: 0; color: light-dark(#988c98, var(--fm-text-muted)); font-size: max(var(--fm-font-cn-min), 11px); line-height: 1.5; }
+      #${ROOT_ID} .fm-ios-fields { display: flex; flex-direction: column; gap: 0; padding: 0 11px; }
+      #${ROOT_ID} .fm-ios-field { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid light-dark(rgb(224 214 221 / 62%), var(--fm-line)); color: light-dark(#665966, var(--fm-text-strong)); font-size: max(var(--fm-font-cn-min), 12px); }
+      #${ROOT_ID} .fm-ios-fields > :last-child { border-bottom: 0; }
+      #${ROOT_ID} .fm-ios-field select, #${ROOT_ID} .fm-ios-field input:not([type="checkbox"]) { --fm-control-padding: 8px 10px; --fm-control-radius: 9px; --fm-control-font-size: max(var(--fm-font-cn-min), 12px); --fm-control-line-height: 1.4; --fm-control-bg: var(--fm-card); --fm-control-border: var(--fm-line); width: 100%; min-width: 0; }
+      #${ROOT_ID} .fm-ios-field-inline { flex-direction: row; align-items: center; justify-content: space-between; }
+      #${ROOT_ID} .fm-ios-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; }
+      #${ROOT_ID} .fm-ios-action-row { display: flex; justify-content: flex-end; padding: 7px 0; }
+      #${ROOT_ID} .fm-ios-subpage { gap: 11px; }
+      #${ROOT_ID} .fm-ios-subpage .fm-settings-heading h1 { font-size: 20px; }
+            #${ROOT_ID} .fm-settings-page { display: flex; flex-direction: column; min-width: 0; gap: 17px; padding: 5px 0; }
       #${ROOT_ID} .fm-settings-heading h1 { margin: 6px 0; color: light-dark(#514650, var(--fm-text-strong)); font-size: 24px; }
       #${ROOT_ID} .fm-settings-heading p { margin: 0; color: light-dark(#928692, var(--fm-text)); font-size: 12px; line-height: 1.6; }
       #${ROOT_ID} .fm-settings-link { display: flex; align-items: center; gap: 11px; padding: 13px 11px; width: 100%; border: 1px solid light-dark(#eae3e5, var(--fm-line)); border-radius: 15px; background: light-dark(rgb(255 255 255 / 70%), var(--fm-card)); color: light-dark(#514650, var(--fm-text-strong)); text-align: left; cursor: pointer; }
@@ -6372,9 +8096,12 @@ function contactMessageRows(context) {
           #${ROOT_ID} .fm-message-stream { padding: 10px 15px 14px; }
         }
       }
-#freesia-messenger-root .fm-contact-page {display:flex;flex-direction:column;min-height:0;height:100%;gap:13px;overflow-y:auto;padding:8px 2px 18px;}
+#freesia-messenger-root .fm-app-view:has(.fm-contact-page) {display:flex;flex-direction:column;overflow:hidden;padding:0 8px 8px;}
+      #freesia-messenger-root .fm-app-view:has(.fm-contact-page) .fm-app-topline {flex:0 0 35px;}
+      #freesia-messenger-root .fm-app-view:has(.fm-contact-page) .fm-app-detail {display:flex;flex:1 1 auto;min-width:0;min-height:0;width:100%;max-width:none;overflow:hidden;padding:8px 0 0;}
+      #freesia-messenger-root .fm-contact-page {display:flex;flex:1 1 auto;flex-direction:column;min-width:0;min-height:0;width:100%;max-width:none;height:auto;align-self:stretch;gap:10px;overflow-y:auto;padding:0 0 14px;}
       #freesia-messenger-root .fm-contact-heading {display:flex;flex-direction:column;gap:5px;}
-      #freesia-messenger-root .fm-contact-heading h1 {margin:0;font-size:25px;color:var(--fm-text-strong);}
+      #freesia-messenger-root .fm-contact-heading h1 {margin:0;font-size:18px;color:var(--fm-text-strong);}
       #freesia-messenger-root .fm-contact-heading small {color:var(--fm-text-muted);line-height:1.6;}
       #freesia-messenger-root .fm-contact-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
       #freesia-messenger-root .fm-contact-actions button,#freesia-messenger-root .fm-contact-row button {min-height:30px;padding:5px 10px;border:1px solid var(--fm-line);border-radius:9px;background:var(--fm-card);color:var(--fm-text);font-size:max(var(--fm-font-cn-min),12px);line-height:1.35;font-weight:600;cursor:pointer;}
@@ -6383,14 +8110,14 @@ function contactMessageRows(context) {
       #freesia-messenger-root .fm-contact-actions .fm-contact-danger {color:var(--fm-danger);}
       #freesia-messenger-root .fm-contact-link {align-self:flex-start;padding:4px 0;border:0;background:transparent;color:var(--fm-accent);font-weight:600;}
       #freesia-messenger-root .fm-contact-list {display:flex;flex-direction:column;gap:7px;}
-      #freesia-messenger-root .fm-contact-source-list {display:flex;flex-direction:column;gap:8px;}
+      #freesia-messenger-root .fm-contact-source-list {display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;}
       #freesia-messenger-root .fm-contact-source-option {display:flex;align-items:flex-start;gap:10px;min-width:0;padding:10px 11px;border:1px solid var(--fm-line);border-radius:12px;background:var(--fm-card);}
       #freesia-messenger-root .fm-contact-source-option input {flex:0 0 38px;width:38px;height:22px;margin:2px 0 0;}
       #freesia-messenger-root .fm-contact-source-option input:disabled {opacity:.45;}
       #freesia-messenger-root .fm-contact-source-copy {display:flex;flex:1 1 auto;flex-direction:column;gap:3px;min-width:0;}
       #freesia-messenger-root .fm-contact-source-copy strong {font-size:13px;color:var(--fm-text-strong);}
       #freesia-messenger-root .fm-contact-source-copy small {color:var(--fm-text-muted);font-size:11px;line-height:1.5;}
-      #freesia-messenger-root .fm-contact-source-range {display:flex;flex-direction:column;gap:5px;margin:-2px 0 2px 48px;}
+      #freesia-messenger-root .fm-contact-source-range {display:flex;flex-direction:column;gap:5px;margin:0;padding:0 10px;}
       #freesia-messenger-root .fm-contact-source-range label {display:flex;align-items:center;gap:8px;color:var(--fm-text);font-size:12px;}
       #freesia-messenger-root .fm-contact-source-range select {max-width:100%;min-width:0;padding:5px 8px;border:1px solid var(--fm-line);border-radius:8px;background:var(--fm-card);color:var(--fm-text);font:inherit;}
       #freesia-messenger-root .fm-contact-source-floor-fields {display:grid;grid-template-columns:1fr 1fr;gap:8px;}
@@ -6400,6 +8127,30 @@ function contactMessageRows(context) {
       #freesia-messenger-root .fm-contact-source-range small {color:var(--fm-text-muted);font-size:10px;line-height:1.45;}
       #freesia-messenger-root .fm-contact-source-manual {box-sizing:border-box;width:100%;min-height:76px;padding:9px 10px;border:1px solid var(--fm-line);border-radius:10px;background:var(--fm-card);color:var(--fm-text);font:inherit;line-height:1.5;resize:vertical;}
       #freesia-messenger-root .fm-contact-source-boundary {padding:9px 10px;border-radius:10px;background:var(--fm-card-muted);color:var(--fm-text-muted);font-size:11px;line-height:1.55;}
+      #freesia-messenger-root .fm-contact-tag-settings {display:flex;flex-direction:column;gap:7px;width:100%;min-width:0;padding:9px 10px;border:1px solid var(--fm-line);border-radius:11px;background:var(--fm-card);}
+      #freesia-messenger-root .fm-contact-tag-settings label {display:flex;flex-direction:column;gap:5px;color:var(--fm-text-strong);font-size:12px;font-weight:700;}
+      #freesia-messenger-root .fm-contact-tag-settings input {box-sizing:border-box;width:100%;min-width:0;min-height:32px;padding:6px 9px;border:1px solid var(--fm-line);border-radius:8px;background:var(--fm-card-muted);color:var(--fm-text);font:inherit;font-size:12px;}
+      #freesia-messenger-root .fm-contact-tag-settings > small {color:var(--fm-text-muted);font-size:10px;line-height:1.5;font-weight:400;}
+      #freesia-messenger-root .fm-contact-tag-actions {display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+      #freesia-messenger-root .fm-contact-tag-actions button {min-height:28px;padding:5px 9px;border:1px solid var(--fm-line);border-radius:9px;background:var(--fm-card-muted);color:var(--fm-text);font:inherit;font-size:11px;}
+      #freesia-messenger-root .fm-contact-tag-status {color:var(--fm-text-muted);font-size:10px;line-height:1.4;}
+      #freesia-messenger-root .fm-contact-preview-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+      #freesia-messenger-root .fm-contact-preview-actions button {min-height:28px;padding:5px 9px;border:1px solid var(--fm-line);border-radius:9px;background:var(--fm-card);color:var(--fm-text);font:inherit;font-size:11px;}
+      #freesia-messenger-root .fm-contact-preview-actions button:disabled {opacity:.45;}
+      #freesia-messenger-root .fm-contact-preview {display:flex;flex-direction:column;gap:8px;min-width:0;width:100%;padding:10px;border:1px solid var(--fm-line);border-radius:11px;background:var(--fm-card);}
+      #freesia-messenger-root .fm-contact-preview-heading {display:flex;flex-direction:column;gap:3px;}
+      #freesia-messenger-root .fm-contact-preview-heading strong {font-size:12px;color:var(--fm-text-strong);}
+      #freesia-messenger-root .fm-contact-preview-heading small,#freesia-messenger-root .fm-contact-preview-more {font-size:10px;line-height:1.45;color:var(--fm-text-muted);}
+      #freesia-messenger-root .fm-contact-preview-list {display:flex;flex-direction:column;gap:7px;min-width:0;max-height:none;overflow:visible;}
+      #freesia-messenger-root .fm-contact-preview-item {display:flex;flex-direction:column;gap:5px;min-width:0;padding:8px;border:1px solid var(--fm-line);border-radius:9px;background:var(--fm-card-muted);}
+      #freesia-messenger-root .fm-contact-preview-item header {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;}
+      #freesia-messenger-root .fm-contact-preview-item header strong {font-size:11px;color:var(--fm-text-strong);overflow-wrap:anywhere;}
+      #freesia-messenger-root .fm-contact-preview-item header span {flex:0 0 auto;font-size:10px;color:var(--fm-text-muted);}
+      #freesia-messenger-root .fm-contact-preview-item.is-skipped {opacity:.78;}
+      #freesia-messenger-root .fm-contact-preview-item > small {font-size:10px;color:var(--fm-text-muted);}
+      #freesia-messenger-root .fm-contact-preview-item pre {max-height:none;margin:0;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:inherit;font-size:11px;line-height:1.5;color:var(--fm-text);}
+      #freesia-messenger-root .fm-contact-preview-more {margin:0;}
+
       #freesia-messenger-root .fm-contact-extraction-progress {display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid var(--fm-line);border-radius:13px;background:var(--fm-card);}
       #freesia-messenger-root .fm-contact-extraction-progress strong {color:var(--fm-text-strong);font-size:13px;}
       #freesia-messenger-root .fm-contact-extraction-progress small {color:var(--fm-text-muted);font-size:11px;line-height:1.5;}
@@ -6410,6 +8161,18 @@ function contactMessageRows(context) {
       #freesia-messenger-root .fm-contact-summary strong,#freesia-messenger-root .fm-contact-candidate strong {font-size:13px;color:var(--fm-text-strong);}
       #freesia-messenger-root .fm-contact-summary small,#freesia-messenger-root .fm-contact-candidate small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fm-text-muted);}
       #freesia-messenger-root .fm-contact-candidate input {flex:0 0 38px;width:38px;height:22px;margin:0;}
+      #freesia-messenger-root .fm-contact-candidate-card {display:flex;flex-direction:column;min-width:0;border:1px solid var(--fm-line);border-radius:13px;background:var(--fm-card);overflow:hidden;}
+      #freesia-messenger-root .fm-contact-candidate-card .fm-contact-candidate {border:0;border-radius:0;background:transparent;}
+      #freesia-messenger-root .fm-contact-candidate-details {min-width:0;margin:0 10px 9px 57px;border-top:1px solid var(--fm-line);}
+      #freesia-messenger-root .fm-contact-candidate-details summary {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;color:var(--fm-text-muted);font-size:11px;line-height:1.4;list-style:none;cursor:pointer;user-select:none;}
+      #freesia-messenger-root .fm-contact-candidate-details summary::-webkit-details-marker {display:none;}
+      #freesia-messenger-root .fm-contact-candidate-chevron {display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;transition:transform .16s ease;}
+      #freesia-messenger-root .fm-contact-candidate-details[open] .fm-contact-candidate-chevron {transform:rotate(180deg);}
+      #freesia-messenger-root .fm-contact-candidate-fields {display:flex;flex-direction:column;gap:8px;min-width:0;padding:2px 0 8px;}
+      #freesia-messenger-root .fm-contact-candidate-field {display:flex;flex-direction:column;gap:2px;min-width:0;}
+      #freesia-messenger-root .fm-contact-candidate-field strong {font-size:11px;color:var(--fm-text-muted);}
+      #freesia-messenger-root .fm-contact-candidate-field p,#freesia-messenger-root .fm-contact-candidate-empty {margin:0;color:var(--fm-text);font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;}
+      #freesia-messenger-root .fm-contact-candidate-empty {padding:4px 0 8px;color:var(--fm-text-muted);}
       #freesia-messenger-root .fm-contact-form {display:flex;flex-direction:column;gap:11px;}
       #freesia-messenger-root .fm-contact-field {display:flex;flex-direction:column;gap:5px;}
       #freesia-messenger-root .fm-contact-field strong {font-size:12px;color:var(--fm-text-strong);}
@@ -6511,7 +8274,7 @@ function contactMessageRows(context) {
     HOST_WIN.clearInterval(state.proactiveTimer);
     HOST_DOC.removeEventListener('visibilitychange', proactiveWake);
     HOST_WIN.removeEventListener('focus', proactiveWake);
-    if (state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy) {
+    if (state.messageBusy || state.messageSending || state.momentsBusy || state.momentPostSending || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy) {
       try { getTavernContext()?.stopGeneration?.(); } catch {}
     }
     clearPhoneStoryContext();
@@ -6580,7 +8343,7 @@ function contactMessageRows(context) {
   }
 
   const api = {
-    version: '0.3.70',
+    version: '0.3.78',
     open: () => openWindow(true),
     close: closeWindow,
     destroy,
@@ -6602,6 +8365,24 @@ function contactMessageRows(context) {
     if (['auto', 'light', 'dark'].includes(storedMode)) state.appearanceMode = storedMode;
   } catch {}
   try { state.enabled = HOST_WIN.localStorage.getItem(ENABLED_KEY) !== 'false'; } catch {}
+  try {
+    state.apiProfileId = HOST_WIN.localStorage.getItem(API_PROFILE_KEY) || '';
+    const savedProfileKind = HOST_WIN.localStorage.getItem(API_PROFILE_KIND_KEY);
+    state.apiProfileKind = ['profile', 'modelTarget'].includes(savedProfileKind) ? savedProfileKind : 'profile';
+  } catch {}
+  try {
+    const savedApiMode = HOST_WIN.localStorage.getItem(API_SOURCE_KEY);
+    state.apiMode = ['current', 'profile', 'custom'].includes(savedApiMode) ? savedApiMode : (state.apiProfileId ? 'profile' : 'current');
+    state.apiCustomConfigId = HOST_WIN.localStorage.getItem(API_CUSTOM_CONFIG_KEY) || '';
+    state.apiModel = HOST_WIN.localStorage.getItem(API_MODEL_KEY) || '';
+    state.apiModelSourceKey = HOST_WIN.localStorage.getItem(API_MODEL_SOURCE_KEY) || '';
+    state.apiCustomConfigs = loadMessengerCustomApiConfigs();
+    state.apiModelCatalogs = loadMessengerApiModelCatalogs();
+    if (state.apiMode === 'custom') {
+      const selectedCustom = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
+      if (selectedCustom) state.apiCustomDraft = { ...selectedCustom, apiKey: '' };
+    }
+  } catch {}
   try {
     const mobileSize = HOST_WIN.localStorage.getItem(MOBILE_WINDOW_SIZE_KEY);
     if (['full', '90'].includes(mobileSize)) state.mobileWindowSize = mobileSize;
@@ -6664,5 +8445,5 @@ function contactMessageRows(context) {
   window.addEventListener(FRAME_EXIT_EVENT, handleFrameExit, { once: true });
   window.addEventListener('beforeunload', handleFrameExit, { once: true });
 
-  console.info('[Freesia Messenger] 通讯侠 v0.3.70 已启动。');
+  console.info('[Freesia Messenger] 通讯侠 v0.3.78 已启动。');
 })();
