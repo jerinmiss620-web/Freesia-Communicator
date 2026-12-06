@@ -298,7 +298,7 @@ assert.equal(lockedRefreshCalls, 0, 'Model refresh must not run while Secret Vau
 
 const generationCode = section(
   'const selectedProfileInfo = getSelectedMessengerApiProfile(context);',
-  "const responseContent = response && typeof response === 'object' ? response.content : response;"
+  'async function savePhoneRecord('
 );
 assert(generationCode.includes('custom_url: selectedCustomApi.baseUrl'));
 assert(generationCode.includes('secret_id: selectedCustomApi.secretId || undefined'));
