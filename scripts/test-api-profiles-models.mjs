@@ -4,14 +4,14 @@ import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
 const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-const release = JSON.parse(await readFile(new URL('../core/v0.3.76/release.json', import.meta.url), 'utf8'));
-const source = await readFile(new URL('../core/v0.3.76/Freesia-Messenger.js', import.meta.url), 'utf8');
+const release = JSON.parse(await readFile(new URL('../core/v0.3.77/release.json', import.meta.url), 'utf8'));
+const source = await readFile(new URL('../core/v0.3.77/Freesia-Messenger.js', import.meta.url), 'utf8');
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 
-assert.equal(manifest.latest_version, '0.3.76');
-assert.equal(manifest.release.version, '0.3.76');
-assert.equal(release.version, '0.3.76');
-assert.equal(release.source_path, 'core/v0.3.76/Freesia-Messenger.js');
+assert.equal(manifest.latest_version, '0.3.77');
+assert.equal(manifest.release.version, '0.3.77');
+assert.equal(release.version, '0.3.77');
+assert.equal(release.source_path, 'core/v0.3.77/Freesia-Messenger.js');
 assert.equal(manifest.release.source_commit, release.source_commit);
 assert.equal(manifest.release.sha256, release.sha256);
 assert.equal(manifest.release.size_bytes, release.size_bytes);
@@ -20,7 +20,8 @@ assert.equal(release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert.equal(stable.latest_version, '0.3.70', 'Stable pointer must remain unchanged');
 assert(manifest.adoptable_releases.length <= 10, 'Test rollback list must stay within ten releases');
 assert(manifest.adoptable_releases.some(item => item.version === '0.3.75'), 'Previous Test v0.3.75 must remain adoptable');
-assert(!manifest.adoptable_releases.some(item => item.version === '0.3.69'), 'Oldest unpinned Test snapshot should be dropped to retain the ten-release cap');
+assert(manifest.adoptable_releases.some(item => item.version === '0.3.76'), 'Previous Test v0.3.76 must remain adoptable');
+assert(!manifest.adoptable_releases.some(item => item.version === '0.3.71'), 'Oldest unpinned Test snapshot should be dropped to retain the ten-release cap');
 
 new Script(source, { filename: release.source_path });
 
@@ -654,5 +655,186 @@ assert(generationCode.includes('sendMessengerApiProfileRequest'),
   'Saved Connection Profiles must route through the compatible Chat/Text request adapter');
 assert(!generationCode.includes('selectedProfileInfo.service.sendRequest'),
   'Generation must not hard-depend on ConnectionManagerRequestService.sendRequest');
+
+
+const ttCapabilityCode = section(
+  'function messengerApiConnectionServiceSupportsProfile(',
+  'async function sendMessengerApiProfileRequest(',
+);
+const ttChatProfile = {
+  id: 'tt-chat-profile', mode: 'cc', api: 'openai:custom', name: 'TT Chat Profile',
+  model: 'tt-chat-model', 'api-url': 'https://tt-chat.example/v1', 'secret-id': 'tt-chat-secret',
+  proxy: 'TT Proxy',
+};
+const ttTextProfile = {
+  id: 'tt-text-profile', mode: 'tc', api: 'textgenerationwebui:ooba', name: 'TT Text Profile',
+  model: 'tt-text-model', 'api-url': 'https://tt-text.example/v1', 'secret-id': 'tt-text-secret',
+};
+const ttChatTarget = {
+  schemaVersion: 1, kind: 'tauritavenn.modelTarget', id: 'tt-chat-target', mode: 'cc',
+  api: 'openai:custom', name: 'TT Saved Chat Model', model: 'tt-target-chat-model',
+  'api-url': 'https://tt-target-chat.example/v1',
+  secretRef: { key: 'api_key_custom', id: 'tt-target-chat-secret' },
+  adapterHints: { claudePromptCaching: 'enabled', openaiResponsesMode: 'websocket' },
+};
+const ttTextTarget = {
+  schemaVersion: 1, kind: 'tauritavenn.modelTarget', id: 'tt-text-target', mode: 'tc',
+  api: 'textgenerationwebui:ooba', name: 'TT Saved Text Model', model: 'tt-target-text-model',
+  'api-url': 'https://tt-target-text.example/v1',
+  secretRef: { key: 'api_key_ooba', id: 'tt-target-text-secret' },
+};
+const ttSelectionState = {
+  apiMode: 'profile', apiProfileId: ttChatTarget.id, apiProfileKind: 'modelTarget', apiProfileStatus: '',
+};
+let ttServiceCalls = [];
+let ttChatProcessArgs = null;
+let ttTextProcessArgs = null;
+const ttContext = {
+  CONNECT_API_MAP: profileCatalogContext.CONNECT_API_MAP,
+  extensionSettings: {
+    disabledExtensions: [],
+    connectionManager: {
+      profiles: [ttChatProfile, ttTextProfile],
+      modelTargets: [ttChatTarget, ttTextTarget],
+    },
+    proxies: [{ name: 'TT Proxy', url: 'https://tt-proxy.example', password: 'tt-proxy-secret' }],
+  },
+  ChatCompletionService: {
+    processRequest: (...args) => {
+      ttChatProcessArgs = args;
+      return Promise.resolve({ content: 'chat-service-fallback' });
+    },
+  },
+  TextCompletionService: {
+    processRequest: (...args) => {
+      ttTextProcessArgs = args;
+      return Promise.resolve({ content: 'text-service-fallback' });
+    },
+  },
+};
+const ttService = {
+  getAllowedTypes() {
+    return { openai: 'Chat Completion' };
+  },
+  isProfileSupported(profile) {
+    if (!profile || !profile.api) return false;
+    const apiMap = ttContext.CONNECT_API_MAP[profile.api];
+    if (!apiMap || !Object.hasOwn(this.getAllowedTypes(), apiMap.selected)) return false;
+    return !!apiMap.source;
+  },
+  getSupportedProfiles() {
+    return ttContext.extensionSettings.connectionManager.profiles.filter(profile => this.isProfileSupported(profile));
+  },
+  sendRequest(profileId, prompt, maxTokens, custom, overridePayload) {
+    ttServiceCalls.push({ profileId, prompt, maxTokens, custom, overridePayload });
+    const profile = ttContext.extensionSettings.connectionManager.profiles.find(item => item.id === profileId);
+    if (!profile) throw new Error('Profile not found (ID: ' + profileId + ')');
+    if (!this.isProfileSupported(profile)) throw new Error('API type is not supported');
+    return Promise.resolve({ content: 'connection-manager-service' });
+  },
+};
+ttContext.ConnectionManagerRequestService = ttService;
+const ttProfileAdapterApi = new Script(
+  '(() => {' + profileCatalogCode + '\\n' + profileLabelCode + '\\n' + ttCapabilityCode + '\\n' +
+    profileRequestCode + '\\n' + selectedProfileCode +
+    '\\nreturn { getMessengerApiProfileCatalog, getMessengerApiProfileKind, getSelectedMessengerApiProfile, messengerApiConnectionServiceSupportsProfile, sendMessengerApiProfileRequest };})()',
+  { filename: 'tauritavern-2.4-connection-profile-transport-test.js' },
+).runInNewContext({
+  state: ttSelectionState,
+  getTavernContext: () => ttContext,
+  persistMessengerApiSettings: () => {},
+  HOST_WIN: {},
+  SCRIPT_WIN: {},
+});
+
+const ttCatalog = ttProfileAdapterApi.getMessengerApiProfileCatalog(ttContext);
+assert.equal(ttCatalog.available, true);
+assert.deepEqual(Array.from(ttCatalog.profiles, item => item.id), ['tt-chat-profile', 'tt-text-profile']);
+assert.deepEqual(Array.from(ttCatalog.modelTargets, item => item.id), ['tt-chat-target', 'tt-text-target'],
+  'TauriTavern Save Model Only entries must be read separately from Connection Profiles');
+assert.equal(ttCatalog.totalProfiles, 4);
+assert.equal(ttCatalog.sourcePath,
+  'context.extensionSettings.connectionManager.profiles + context.extensionSettings.connectionManager.modelTargets');
+assert.equal(ttProfileAdapterApi.getMessengerApiProfileKind(ttChatTarget, ttContext), 'chat');
+assert.equal(ttProfileAdapterApi.getMessengerApiProfileKind(ttTextTarget, ttContext), 'text');
+assert.deepEqual(Array.from(ttService.getSupportedProfiles(), item => item.id), ['tt-chat-profile'],
+  'TauriTavern 2.4.0 ConnectionManagerRequestService must expose only OpenAI profiles');
+assert.equal(ttProfileAdapterApi.messengerApiConnectionServiceSupportsProfile(
+  ttService, ttChatProfile, profileCatalogContext.CONNECT_API_MAP['openai:custom'], 'profile'), true);
+assert.equal(ttProfileAdapterApi.messengerApiConnectionServiceSupportsProfile(
+  ttService, ttTextProfile, profileCatalogContext.CONNECT_API_MAP['textgenerationwebui:ooba'], 'profile'), false,
+  'Text Completion must not be sent through TauriTavern 2.4.0 OpenAI-only ConnectionManagerRequestService');
+assert.equal(ttProfileAdapterApi.messengerApiConnectionServiceSupportsProfile(
+  ttService, ttChatTarget, profileCatalogContext.CONNECT_API_MAP['openai:custom'], 'modelTarget'), false,
+  'Save Model Only items must never be sent through ConnectionManagerRequestService.getProfile');
+
+const selectedTtModel = ttProfileAdapterApi.getSelectedMessengerApiProfile(ttContext);
+assert.equal(selectedTtModel.profile.id, 'tt-chat-target');
+assert.equal(selectedTtModel.itemKind, 'modelTarget');
+assert.equal(selectedTtModel.apiMap.source, 'custom');
+assert(source.includes('HOST_WIN.localStorage.getItem(API_PROFILE_KIND_KEY)'),
+  'Selected profile/model-target kind must be restored after a reload');
+assert(source.includes('HOST_WIN.localStorage.setItem(API_PROFILE_KIND_KEY'),
+  'Selected profile/model-target kind must be persisted separately from its ID');
+
+const savedSelectionId = ttSelectionState.apiProfileId;
+const savedSelectionKind = ttSelectionState.apiProfileKind;
+const unavailableSelection = ttProfileAdapterApi.getSelectedMessengerApiProfile({ extensionSettings: {} });
+assert.equal(unavailableSelection, null);
+assert.equal(ttSelectionState.apiProfileId, savedSelectionId,
+  'A temporarily unavailable Connection Manager must not clear the selected item ID');
+assert.equal(ttSelectionState.apiProfileKind, savedSelectionKind,
+  'A temporarily unavailable Connection Manager must not reset the selected item kind');
+
+ttServiceCalls = [];
+const ttChatProfileResult = await ttProfileAdapterApi.sendMessengerApiProfileRequest(
+  ttContext, ttChatProfile, profileCatalogContext.CONNECT_API_MAP['openai:custom'],
+  [{ role: 'user', content: 'hello' }], 256, { stream: false }, { model: 'tt-chat-override' },
+);
+assert.equal(ttChatProfileResult.content, 'connection-manager-service');
+assert.equal(ttServiceCalls.length, 1);
+assert.equal(ttServiceCalls[0].profileId, 'tt-chat-profile',
+  'A supported OpenAI Connection Profile may use the native request service');
+
+const ttTextProfileResult = await ttProfileAdapterApi.sendMessengerApiProfileRequest(
+  ttContext, ttTextProfile, profileCatalogContext.CONNECT_API_MAP['textgenerationwebui:ooba'],
+  'hello', 192, { stream: false }, { model: 'tt-text-override' },
+);
+assert.equal(ttTextProfileResult.content, 'text-service-fallback');
+assert.equal(ttServiceCalls.length, 1,
+  'An unsupported Text Completion profile must bypass the OpenAI-only request service');
+assert.equal(ttTextProcessArgs[0].api_type, 'ooba');
+assert.equal(ttTextProcessArgs[0].api_server, 'https://tt-text.example/v1');
+assert.equal(ttTextProcessArgs[0].model, 'tt-text-override');
+
+const ttChatTargetResult = await ttProfileAdapterApi.sendMessengerApiProfileRequest(
+  ttContext, ttChatTarget, profileCatalogContext.CONNECT_API_MAP['openai:custom'],
+  [{ role: 'user', content: 'hello' }], 256,
+  { stream: false, profileKind: 'modelTarget' },
+  { secret_id: 'resolved-tt-target-secret' },
+);
+assert.equal(ttChatTargetResult.content, 'chat-service-fallback');
+assert.equal(ttServiceCalls.length, 1,
+  'A TauriTavern model target must bypass ConnectionManagerRequestService even when its API is OpenAI');
+assert.equal(ttChatProcessArgs[0].secret_id, 'resolved-tt-target-secret');
+assert.equal(ttChatProcessArgs[0].custom_claude_prompt_caching, true);
+assert.equal(ttChatProcessArgs[0].custom_openai_responses_websocket, true);
+assert.equal(ttChatProcessArgs[0].custom_url, 'https://tt-target-chat.example/v1');
+
+const ttTextTargetResult = await ttProfileAdapterApi.sendMessengerApiProfileRequest(
+  ttContext, ttTextTarget, profileCatalogContext.CONNECT_API_MAP['textgenerationwebui:ooba'],
+  'hello', 192, { stream: false, profileKind: 'modelTarget' }, { secret_id: 'resolved-tt-text-target-secret' },
+);
+assert.equal(ttTextTargetResult.content, 'text-service-fallback');
+assert.equal(ttServiceCalls.length, 1);
+assert.equal(ttTextProcessArgs[0].api_server, 'https://tt-target-text.example/v1');
+assert.equal(ttTextProcessArgs[0].secret_id, 'resolved-tt-text-target-secret');
+
+selectedProfile = { profile: ttChatTarget, itemKind: 'modelTarget' };
+const ttTargetStatus = getStatusRequest(ttContext, { secretId: 'resolved-tt-target-secret' });
+assert.equal(ttTargetStatus.body.secret_id, 'resolved-tt-target-secret');
+assert.equal(ttTargetStatus.body.custom_claude_prompt_caching, true);
+assert.equal(ttTargetStatus.body.custom_openai_responses_websocket, true,
+  'Model target adapter hints must also be included when enumerating models');
 
 console.log('PASS: Chat/Text Connection Profile discovery and labels, model catalog routing, Secret Vault provider isolation, stale-response guards, custom API CRUD, and Messenger-only generation routing.');
