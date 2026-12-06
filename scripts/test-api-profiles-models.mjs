@@ -259,8 +259,10 @@ const profileLabelApi = new Script(
   '(() => {' + profileCatalogCode + '\n' + profileLabelCode + '\nreturn messengerApiProfileLabel;})()',
   { filename: 'api-profile-label-test.js' },
 ).runInNewContext({ getTavernContext: () => null, HOST_WIN: {}, SCRIPT_WIN: {} });
-assert.equal(profileLabelApi(chatProfile, profileCatalogContext), 'Chat Completion · Chat API · chat-model');
-assert.equal(profileLabelApi(textProfile, profileCatalogContext), 'Text Completion · Text API · text-model');
+assert.equal(profileLabelApi(chatProfile, profileCatalogContext), '连接方案 · Chat Completion · Chat API · chat-model');
+assert.equal(profileLabelApi(chatProfile, profileCatalogContext, 'modelTarget'), '保存为模型 · Chat Completion · Chat API · chat-model');
+assert.equal(profileLabelApi(textProfile, profileCatalogContext), '连接方案 · Text Completion · Text API · text-model');
+assert.equal(profileLabelApi(textProfile, profileCatalogContext, 'modelTarget'), '保存为模型 · Text Completion · Text API · text-model');
 
 const profileRequestCode = section(
   'async function sendMessengerApiProfileRequest(',
