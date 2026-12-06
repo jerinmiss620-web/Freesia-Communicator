@@ -2,22 +2,22 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.77",
+  "latest_version": "0.3.79",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.77",
-    "source_path": "core/v0.3.77/Freesia-Messenger.js",
-    "source_commit": "fa1745b33cbd474d2ac760e73fe09213eb966a9e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/fa1745b33cbd474d2ac760e73fe09213eb966a9e/core/v0.3.77/Freesia-Messenger.js",
-    "sha256": "8b5adb878c5fb5f7b99c27f090d826885b8f1d0a87b9770dc93502c0770f81fe",
-    "size_bytes": 591546,
-    "changelog_path": "core/v0.3.77/CHANGELOG.md"
+    "version": "0.3.79",
+    "source_path": "core/v0.3.79/Freesia-Messenger.js",
+    "source_commit": "f835de7390770a9bdec05b4f99151d6aecce8604",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/f835de7390770a9bdec05b4f99151d6aecce8604/core/v0.3.79/Freesia-Messenger.js",
+    "sha256": "825d43f3de0c3d562d5fccbb34c8ddc483db0205fc875a0b769bc91bfdc0b66a",
+    "size_bytes": 591442,
+    "changelog_path": "core/v0.3.79/CHANGELOG.md"
   },
-  "status": "Test v0.3.77：新增 TauriTavern 2.4.0 Connection Profiles / Save Model Only 兼容；按宿主能力选择请求传输，防止 Text Completion 或保存模型误走 OpenAI-only sendRequest；iPhone 式 API 设置保持独立详情页。Stable v0.3.70 不变。",
-  "notes": "保留 TT v0.3.52、固定旧版 v0.3.41 / v0.3.42、上一正式版 v0.3.62 / v0.3.70，以及最近测试回退快照 v0.3.72–v0.3.76；本轮新增 v0.3.77，并移除最旧未固定测试快照 v0.3.71。",
+  "status": "Test v0.3.79：与 Stable v0.3.78 保持功能一致，包含 API 与模型「读取 / 刷新模型列表」按钮去除双层框的修正。",
+  "notes": "保留 TT v0.3.52、固定旧版 v0.3.41 / v0.3.42、上一正式版 v0.3.62 / v0.3.70，以及最近回退快照 v0.3.74–v0.3.78；移除较旧的未固定 v0.3.72 / v0.3.73。",
   "adoptable_releases": [
     {
       "version": "0.3.41",
@@ -63,30 +63,6 @@
       "schema_version": 1,
       "project": "Freesia Messenger",
       "channel": "test",
-      "version": "0.3.72",
-      "source_path": "core/v0.3.72/Freesia-Messenger.js",
-      "source_commit": "1b37a90be763318469ba861b7839940f0d70c7b8",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/1b37a90be763318469ba861b7839940f0d70c7b8/core/v0.3.72/Freesia-Messenger.js",
-      "sha256": "ceca8a06714801d10be2bccc96a7234e497985bf9d6947b4abdfd6383ef68b17",
-      "size_bytes": 506700,
-      "changelog_path": "core/v0.3.72/CHANGELOG.md"
-    },
-    {
-      "schema_version": 1,
-      "project": "Freesia Messenger",
-      "channel": "test",
-      "version": "0.3.73",
-      "source_path": "core/v0.3.73/Freesia-Messenger.js",
-      "source_commit": "b67af90ca9cdcf4df35307e0b3c28f9d419afc3c",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/b67af90ca9cdcf4df35307e0b3c28f9d419afc3c/core/v0.3.73/Freesia-Messenger.js",
-      "sha256": "92736e5fcd5c992ec337861501d5032730b79e6bea5fc3a9b9a8a78a92b93c51",
-      "size_bytes": 554027,
-      "changelog_path": "core/v0.3.73/CHANGELOG.md"
-    },
-    {
-      "schema_version": 1,
-      "project": "Freesia Messenger",
-      "channel": "test",
       "version": "0.3.74",
       "source_path": "core/v0.3.74/Freesia-Messenger.js",
       "source_commit": "35cc3ada055d4922d716ef273521a08a2f1f2cd0",
@@ -118,6 +94,22 @@
       "sha256": "e9e0518867c78b6846cc257d4485b98885c51ec451a3d9ca57d8479d1fd48777",
       "size_bytes": 584149,
       "changelog_path": "core/v0.3.76/CHANGELOG.md"
+    },
+    {
+      "version": "0.3.77",
+      "source_path": "core/v0.3.77/Freesia-Messenger.js",
+      "source_commit": "fa1745b33cbd474d2ac760e73fe09213eb966a9e",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/fa1745b33cbd474d2ac760e73fe09213eb966a9e/core/v0.3.77/Freesia-Messenger.js",
+      "sha256": "8b5adb878c5fb5f7b99c27f090d826885b8f1d0a87b9770dc93502c0770f81fe",
+      "size_bytes": 591546
+    },
+    {
+      "version": "0.3.78",
+      "source_path": "core/v0.3.78/Freesia-Messenger.js",
+      "source_commit": "f835de7390770a9bdec05b4f99151d6aecce8604",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/f835de7390770a9bdec05b4f99151d6aecce8604/core/v0.3.78/Freesia-Messenger.js",
+      "sha256": "bdbfa70831bd3f8fb15ad18b0f1aaa66c1d1a52409d3b8ff1284fd5aee12560f",
+      "size_bytes": 591442
     }
   ]
 }

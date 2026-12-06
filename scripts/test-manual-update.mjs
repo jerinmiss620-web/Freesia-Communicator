@@ -22,6 +22,14 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
   const extensionStyle = source.slice(extensionStyleStart, extensionStyleEnd);
   assert(source.includes('#${ROOT_ID} input[type="checkbox"] {'), label + ' Messenger-window checkboxes must retain Toggle styling');
   assert(!extensionStyle.includes('input[type="checkbox"]'), label + ' Tavern extension foldout checkboxes must remain host-themed');
+  const refreshPositions = [...source.matchAll(/data-fm-action="api-model-refresh"/g)].map(match => match.index);
+  assert.equal(refreshPositions.length, 2, label + ' API and Model detail pages must each expose one model refresh action');
+  for (const position of refreshPositions) {
+    const sectionStart = source.lastIndexOf('<section class="fm-ios-section">', position);
+    assert(sectionStart >= 0 && !source.slice(sectionStart, position).includes('fm-ios-group fm-ios-action-group'), label + ' model refresh action must not be nested in a second frame');
+    const buttonEnd = source.indexOf('</button>', position);
+    assert(buttonEnd >= 0 && !source.slice(buttonEnd + 9, buttonEnd + 20).startsWith('</div>'), label + ' model refresh action must not retain a redundant closing wrapper');
+  }
   assert(source.includes('Stable · 正式版') && source.includes('Test · 测试版'), label + ' selector must expose both channels');
   assert(source.includes("loader.setChannel(nextChannel)"), label + ' selector must use Remote Loader setChannel');
   assert(source.includes('await loader.checkRemote()'), label + ' must check the selected channel');
@@ -38,17 +46,17 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
   assert.equal(manifest.release.sha256, actualSha256, label + ' release SHA-256 must match source');
 }
 
-assert.equal(stable.latest_version, '0.3.70', 'Stable must point to the latest formal release');
-assert.equal(test.latest_version, '0.3.77', 'Test must point to the latest Test release');
+assert.equal(stable.latest_version, '0.3.78', 'Stable must point to the latest formal release');
+assert.equal(test.latest_version, '0.3.79', 'Test must point to the latest Test release');
 assert(test.latest_version.localeCompare(stable.latest_version, undefined, { numeric: true }) > 0, 'Test must remain ahead of Stable');
 assert(test.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
-assert(test.adoptable_releases.some(x => x.version === '0.3.70'), 'New Stable v0.3.70 must remain adoptable from Test');
+assert(test.adoptable_releases.some(x => x.version === '0.3.78'), 'New Stable v0.3.78 must remain adoptable from Test');
+assert(test.adoptable_releases.some(x => x.version === '0.3.70'), 'Previous Stable v0.3.70 must remain adoptable from Test');
 assert(test.adoptable_releases.some(x => x.version === '0.3.62'), 'Previous Stable v0.3.62 must remain adoptable from Test');
+assert(test.adoptable_releases.some(x => x.version === '0.3.77'), 'Previous Test v0.3.77 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.75'), 'Previous Test v0.3.75 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.74'), 'Previous Test v0.3.74 must remain adoptable');
 assert(!test.adoptable_releases.some(x => x.version === '0.3.71'), 'Oldest unpinned Test v0.3.71 must be dropped to retain the ten-release cap');
-assert(test.adoptable_releases.some(x => x.version === '0.3.73'), 'Previous Test v0.3.73 must remain adoptable');
-assert(test.adoptable_releases.some(x => x.version === '0.3.72'), 'Previous Test v0.3.72 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.76'), 'Previous Test v0.3.76 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.52'), 'Current TT v0.3.52 installations must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.41'), 'Legacy v0.3.41 installations must remain adoptable');

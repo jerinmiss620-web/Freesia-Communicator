@@ -4,9 +4,9 @@ import { Script } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const EXPECTED_ID = '6ba49b66-ace8-4db4-acbd-292b6dde4ced';
-const EXPECTED_VERSION = '0.3.70';
-const EXPECTED_SHA256 = '6a31a3209e0c967009efa7f549b92abaecf85ba84479dd083c05d567ad160b3f';
-const EXPECTED_SIZE_BYTES = 479373;
+const EXPECTED_VERSION = '0.3.78';
+const EXPECTED_SHA256 = 'bdbfa70831bd3f8fb15ad18b0f1aaa66c1d1a52409d3b8ff1284fd5aee12560f';
+const EXPECTED_SIZE_BYTES = 591442;
 const EXPECTED_IMPORT_URL = 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/core/current/Freesia-Messenger-ESM.js';
 const EXPECTED_IMPORT = "import '" + EXPECTED_IMPORT_URL + "'";
 
@@ -17,11 +17,11 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const sourcePath = 'core/v0.3.70/Freesia-Messenger.js';
+const sourcePath = 'core/v0.3.78/Freesia-Messenger.js';
 const currentPath = 'core/current/Freesia-Messenger-ESM.js';
-const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json';
+const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.78.json';
 const previousPath = 'core/v0.3.62/Freesia-Messenger.js';
-const manifestPath = 'core/v0.3.70/release.json';
+const manifestPath = 'core/v0.3.78/release.json';
 
 const [source, current, previous, packageText, manifestText, contactsModule] = await Promise.all([
   readText(sourcePath),
@@ -44,8 +44,8 @@ assert(manifest.version === EXPECTED_VERSION, 'Release manifest version must mat
 assert(manifest.channel === 'stable-esm-import', 'Release manifest must identify the Stable ESM-import channel');
 assert(manifest.source_path === sourcePath, 'Release manifest source path must match');
 assert(manifest.current_path === currentPath, 'Release manifest current alias path must match');
-assert(manifest.source_commit === 'b7ada648671bab1e1094ca0a7dffc0586435373f', 'Release manifest must pin the immutable source commit');
-assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/b7ada648671bab1e1094ca0a7dffc0586435373f/core/v0.3.70/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
+assert(manifest.source_commit === 'f835de7390770a9bdec05b4f99151d6aecce8604', 'Release manifest must pin the immutable source commit');
+assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/f835de7390770a9bdec05b4f99151d6aecce8604/core/v0.3.78/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
 assert(manifest.sha256 === EXPECTED_SHA256, 'Release manifest SHA-256 must match');
 assert(manifest.size_bytes === EXPECTED_SIZE_BYTES, 'Release manifest byte length must match');
 assert(manifest.import_package_path === packagePath, 'Release manifest must point to the ESM import package');
@@ -77,6 +77,14 @@ assert(apiVersion === EXPECTED_VERSION, 'Core API version must be ' + EXPECTED_V
 assert(source.includes('通讯侠 v' + EXPECTED_VERSION + ' 已启动'), 'Core startup log must match release version');
 assert(source.includes('const HOST_WIN = SCRIPT_WIN.parent;'), 'Core must use the direct parent Tavern host');
 assert(source.includes('data-fm-ext-field="update-channel"'), 'Stable Core must expose the folded Stable / Test channel selector');
+const refreshPositions = [...source.matchAll(/data-fm-action="api-model-refresh"/g)].map(match => match.index);
+assert.equal(refreshPositions.length, 2, 'Stable API and Model detail pages must each expose one model refresh action');
+for (const position of refreshPositions) {
+  const sectionStart = source.lastIndexOf('<section class="fm-ios-section">', position);
+  assert(sectionStart >= 0 && !source.slice(sectionStart, position).includes('fm-ios-group fm-ios-action-group'), 'Model refresh action must not be wrapped in a second action-group frame');
+  const buttonEnd = source.indexOf('</button>', position);
+  assert(buttonEnd >= 0 && !source.slice(buttonEnd + 9, buttonEnd + 20).startsWith('</div>'), 'Model refresh action must not leave a redundant wrapper closing tag');
+}
 assert(source.includes("loader.setChannel(nextChannel)"), 'Channel selector must use the Remote Loader setChannel API');
 assert(source.includes('await loader.checkRemote()'), 'Manual update must check the selected channel');
 assert(source.includes('await loader.loadRemote()'), 'Manual update must install through Remote Loader safeguards');

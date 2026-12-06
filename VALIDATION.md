@@ -4,30 +4,30 @@
 
 | Item | Value |
 |---|---|
-| Current Stable Core | **v0.3.70** |
-| Current Test Core | **v0.3.77** |
-| Previous Stable rollback | **v0.3.62** |
+| Current Stable Core | **v0.3.78** |
+| Current Test Core | **v0.3.79** |
+| Previous Stable rollback | **v0.3.70** (legacy fallback v0.3.62) |
 | Remote Loader | **v0.1.9** |
 | Permanent Bootstrap | **1.0.8** |
-| Immutable Stable source | `core/v0.3.70/Freesia-Messenger.js` |
-| Immutable Test source | `core/v0.3.77/Freesia-Messenger.js` |
+| Immutable Stable source | `core/v0.3.78/Freesia-Messenger.js` |
+| Immutable Test source | `core/v0.3.79/Freesia-Messenger.js` |
 | Current ESM alias | `core/current/Freesia-Messenger-ESM.js` |
-| Stable importer | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json` |
+| Stable importer | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.78.json` |
 | Original ESM script ID | `6ba49b66-ace8-4db4-acbd-292b6dde4ced` |
-| Stable source commit | `b7ada648671bab1e1094ca0a7dffc0586435373f` |
-| Stable SHA-256 | `6a31a3209e0c967009efa7f549b92abaecf85ba84479dd083c05d567ad160b3f` |
-| Test source commit | `fa1745b33cbd474d2ac760e73fe09213eb966a9e` |
-| Test SHA-256 | `8b5adb878c5fb5f7b99c27f090d826885b8f1d0a87b9770dc93502c0770f81fe` |
-| UTF-8 byte length | Stable: `479373` · Test: `591546` |
+| Stable source commit | `f835de7390770a9bdec05b4f99151d6aecce8604` |
+| Stable SHA-256 | `bdbfa70831bd3f8fb15ad18b0f1aaa66c1d1a52409d3b8ff1284fd5aee12560f` |
+| Test source commit | `f835de7390770a9bdec05b4f99151d6aecce8604` |
+| Test SHA-256 | `825d43f3de0c3d562d5fccbb34c8ddc483db0205fc875a0b769bc91bfdc0b66a` |
+| UTF-8 byte length | Stable: `591442` · Test: `591442` |
 
 ## Update-channel behavior
 
-- The folded 「软件更新」 section exposes a Stable / Test selector on Stable v0.3.70 and Test v0.3.77.
+- The folded 「软件更新」 section exposes a Stable / Test selector on Stable v0.3.78 and Test v0.3.79.
 - The selector reads the active channel from Remote Loader `getInfo()` and switches through `setChannel()`; the preference is stored separately in each Tavern host's localStorage.
 - Switching channel triggers a remote manifest check. The 「立即检查更新」 action can manually check and install the selected channel through the existing Remote Loader.
 - Switching from a newer Test version to Stable uses the Loader's explicit channel-switch confirmation; source SHA-256 validation and Last Known Good / Previous rollback remain in force.
 - Manual update remains available on older Loaders that implement `checkRemote()`, `getInfo()`, and `loadRemote()`, even if they do not yet implement `setChannel()`.
-- Test v0.3.77 keeps the ten-entry adoptable-release cap: pinned legacy v0.3.41 / v0.3.42, v0.3.52, previous Stable v0.3.62, current Stable v0.3.70, and prior Test snapshots v0.3.72–v0.3.76. v0.3.71 and older unpinned snapshots are outside the current rollback list.
+- Test v0.3.79 keeps the ten-entry adoptable-release cap: pinned legacy v0.3.41 / v0.3.42, v0.3.52, previous Stable v0.3.62, current Stable v0.3.78, and prior Test snapshots v0.3.74–v0.3.77. v0.3.71 and older unpinned snapshots are outside the current rollback list.
 
 ## Contacts extraction regression
 
@@ -37,7 +37,7 @@
 - Long messages are split into consecutive segments and batched by total length; they are not silently truncated to a per-message limit.
 - Simulator and multi-character profile extraction recognizes named people in character bios, profiles, character lists, relationship sheets, and background descriptions, even without direct dialogue or current interaction.
 - The AI no longer decides whether a candidate is suitable for independent messaging; users decide which candidates to adopt. An empty first pass triggers one relaxed re-scan.
-- Stable v0.3.70 inlines the exact release-neutral module in `src/contacts-runtime.js`; the Test v0.3.77 snapshot keeps the test channel ahead of Stable.
+- Stable v0.3.78 inlines the exact release-neutral module in `src/contacts-runtime.js`; the Test v0.3.79 snapshot keeps the test channel ahead of Stable.
 
 ## API Connection Profile and model catalog compatibility
 

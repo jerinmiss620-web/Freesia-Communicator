@@ -2,11 +2,11 @@
 
 SillyTavern / Tavern Helper 的独立通讯面板。
 
-## 当前正式版本：Core v0.3.70
+## 当前正式版本：Core v0.3.78
 
-## 当前测试版本：Core v0.3.77（Test）
+## 当前测试版本：Core v0.3.79（Test）
 
-- [v0.3.77 测试快照](core/v0.3.77/Freesia-Messenger.js) · [更新记录](core/v0.3.77/CHANGELOG.md) · [发布清单](core/v0.3.77/release.json)
+- [v0.3.79 测试快照](core/v0.3.79/Freesia-Messenger.js) · [更新记录](core/v0.3.79/CHANGELOG.md) · [发布清单](core/v0.3.79/release.json)
 - API 与模型：读取酒馆当前 API 的模型列表，也可单独读取已保存 Connection Profiles 的模型；通讯侠可独立指定模型，不改变酒馆全局 API / 模型。
 - 自定义 API：可填写 OpenAI 兼容 Chat Completion 的 Base URL、API Key 和模型；支持保存配置、刷新模型列表或手动输入模型 ID。API Key 保存在酒馆 Secret Vault。
 - 连接配置：同时识别 Chat Completion 与 Text Completion 方案，按各自 API 类型读取模型和 URL，不切换酒馆全局 API。
@@ -17,7 +17,7 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 - 异步隔离：切换 API 配置后，旧请求的迟到模型列表会被丢弃；模型读取不会与自定义 API 密钥写入并发。
 - 默认行为：仍跟随酒馆当前 API 与模型。手动自定义 API 仅用于通讯侠。
 - 动态互动：User 可以发布动态；Char 可自主评论或无视。User 在任何动态下评论后，Char 也可自主回复或无视。
-- Stable Core v0.3.70、GitHub ESM 正式入口和 Bootstrap 均不变。
+- Stable Core v0.3.78 正式纳入上述功能；Remote Loader 0.1.9 与 Permanent Bootstrap 1.0.8 保持不变。
 
 
 ### 两种安装方式
@@ -27,14 +27,14 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 #### 方式 A：Permanent Bootstrap（推荐用于远程更新）
 
 - 导入 [Permanent Bootstrap 1.0.8 Stable](install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json) 并启用。
-- 单入口更新链：Bootstrap 1.0.8 → Remote Loader 0.1.9 → Core 0.3.70。
+- 单入口更新链：Bootstrap 1.0.8 → Remote Loader 0.1.9 → Core 0.3.78。
 - 用户只需管理 Bootstrap；不需要另外导入或启用 Loader。
 - Bootstrap 先检查远程 Loader；已验证缓存只作为离线回退，并保留上一版本以便恢复。
 - 自动更新可在通讯侠现有扩展设置中关闭；手动更新仍保留确认流程。
 
 #### 方式 B：GitHub 静态 ES Module 引入
 
-- 首次安装导入 [GitHub ESM Import JSON v0.3.70](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json) 一次。
+- 首次安装导入 [GitHub ESM Import JSON v0.3.78](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.78.json) 一次。
 - 酒馆助手 JSON 只保留一条静态 `import`，不内嵌通讯侠本体。
 - 已安装该入口的用户无需重复导入；后续更新 `core/current/Freesia-Messenger-ESM.js` 后刷新酒馆即可。
 
@@ -48,16 +48,16 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 |---|---|
 | [Permanent Bootstrap 1.0.8](install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json) | 单入口远程更新安装包 |
 | [当前正式本体](core/current/Freesia-Messenger-ESM.js) | GitHub ESM 入口加载的完整源码 |
-| [v0.3.70 版本快照](core/v0.3.70/Freesia-Messenger.js) | 不可变正式版本 |
-| [v0.3.70 更新记录](core/v0.3.70/CHANGELOG.md) | 联系人标签可选、完整正文提取与模拟器人物识别 |
-| [v0.3.70 发布清单](core/v0.3.70/release.json) | 固定源码 Commit、SHA-256 和字节长度 |
-| [v0.3.70 ESM 导入入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json) | GitHub 静态 import 包 |
+| [v0.3.78 版本快照](core/v0.3.78/Freesia-Messenger.js) | 不可变正式版本 |
+| [v0.3.78 更新记录](core/v0.3.78/CHANGELOG.md) | 联系人标签可选、完整正文提取与模拟器人物识别 |
+| [v0.3.78 发布清单](core/v0.3.78/release.json) | 固定源码 Commit、SHA-256 和字节长度 |
+| [v0.3.78 ESM 导入入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json) | GitHub 静态 import 包 |
 | [CSS 样式隔离契约](docs/CSS-SCOPE-CONTRACT.md) | 内部 Toggle 与酒馆扩展面板原生控件的边界规则 |
 | [Bootstrap 1.0.8 更新说明](bootstrap/CHANGELOG-1.0.8.md) | 远程更新链迁移修复 |
 
 | [v0.3.62 上一正式版快照](core/v0.3.62/Freesia-Messenger.js) | 保留用于 Stable 回滚 |
 
-## Core v0.3.70 · 联系人提取修正
+## Core v0.3.78 · API 设置布局与兼容性整合
 
 - 标签留空时提取所选消息的完整正文；填写标签时仍只提取指定标签内部内容。
 - 模拟器人物简介、人物列表和背景档案均可参与识别，不再要求人物必须有台词或已经与 User 互动。
@@ -120,7 +120,7 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - 切换安装方式时停用旧入口即可；不要为更新通讯侠清除酒馆站点数据。
 - 只使用一份 Permanent Bootstrap；不要再单独启用 Remote Loader。
 - Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.77。
-- Stable v0.3.70 与 Test v0.3.77 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
+- Stable v0.3.78 与 Test v0.3.79 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
 - 通道选择由 Remote Loader 0.1.9 保存到当前设备；切换前会二次确认，切换后立即检查所选通道。点击「立即检查更新」安装已校验版本。
 - 从 Test 切回较低版本 Stable 时，只有明确切换并确认后才允许降级；仍保留 SHA-256 校验与 Last Known Good / Previous 回滚保护。
 - 通道选择需要 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9；仅使用静态 ESM 引入且没有 Loader 时，选择器会显示为不可用，不会绕过安全更新链。
