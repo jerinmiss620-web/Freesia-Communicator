@@ -4,14 +4,14 @@ import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
 const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-const release = JSON.parse(await readFile(new URL('../core/v0.3.75/release.json', import.meta.url), 'utf8'));
-const source = await readFile(new URL('../core/v0.3.75/Freesia-Messenger.js', import.meta.url), 'utf8');
+const release = JSON.parse(await readFile(new URL('../core/v0.3.76/release.json', import.meta.url), 'utf8'));
+const source = await readFile(new URL('../core/v0.3.76/Freesia-Messenger.js', import.meta.url), 'utf8');
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 
-assert.equal(manifest.latest_version, '0.3.75');
-assert.equal(manifest.release.version, '0.3.75');
-assert.equal(release.version, '0.3.75');
-assert.equal(release.source_path, 'core/v0.3.75/Freesia-Messenger.js');
+assert.equal(manifest.latest_version, '0.3.76');
+assert.equal(manifest.release.version, '0.3.76');
+assert.equal(release.version, '0.3.76');
+assert.equal(release.source_path, 'core/v0.3.76/Freesia-Messenger.js');
 assert.equal(manifest.release.source_commit, release.source_commit);
 assert.equal(manifest.release.sha256, release.sha256);
 assert.equal(manifest.release.size_bytes, release.size_bytes);
@@ -19,8 +19,8 @@ assert.equal(release.sha256, createHash('sha256').update(source, 'utf8').digest(
 assert.equal(release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert.equal(stable.latest_version, '0.3.70', 'Stable pointer must remain unchanged');
 assert(manifest.adoptable_releases.length <= 10, 'Test rollback list must stay within ten releases');
-assert(manifest.adoptable_releases.some(item => item.version === '0.3.74'), 'Previous Test v0.3.74 must remain adoptable');
-assert(!manifest.adoptable_releases.some(item => item.version === '0.3.68'), 'Oldest Test snapshot should be dropped to retain the ten-release cap');
+assert(manifest.adoptable_releases.some(item => item.version === '0.3.75'), 'Previous Test v0.3.75 must remain adoptable');
+assert(!manifest.adoptable_releases.some(item => item.version === '0.3.69'), 'Oldest unpinned Test snapshot should be dropped to retain the ten-release cap');
 
 new Script(source, { filename: release.source_path });
 
@@ -34,7 +34,9 @@ function section(start, end) {
 for (const required of [
   'API_SOURCE_KEY', 'API_MODEL_SOURCE_KEY', 'API_CUSTOM_CONFIGS_KEY',
   'function getMessengerApiProfileKind', 'function resolveMessengerApiProfileSecretId',
-  '<optgroup label="Chat Completion · API 配置">', '<optgroup label="Text Completion · API 配置">',
+  'function renderSettingsHome()', 'function renderApiSettingsPage()', 'function renderApiSourceSettingsPage()',
+  'function renderApiProfileSettingsPage()', 'function renderApiModelSettingsPage()', 'function renderApiCustomSettingsPage()',
+  'data-fm-api-mode-option', 'data-fm-api-profile-id',
   'function getMessengerCurrentApiModelInfo', 'function getMessengerControlModelOptions',
   '#custom_model_id', '#model_openai_select', '#model_google_select', '#azure_openai_model',
   '#generic_model_textgenerationwebui', '#custom_model_textgenerationwebui',
@@ -45,6 +47,43 @@ for (const required of [
   'data-fm-api-custom-field="apiKey"', 'type="password"', '已保留现有 ',
 ]) {
   assert(source.includes(required), 'Missing API/model feature marker: ' + required);
+}
+
+const settingsHomeCode = section('function renderSettingsHome()', 'function renderSettingsSubpage(title, body)');
+assert(settingsHomeCode.includes("buildMessengerIosSettingsRow('api-settings-open'"),
+  'Main Settings must expose API and Model as one concise navigation row');
+assert(!settingsHomeCode.includes('data-fm-api-model'),
+  'Model selector must not be rendered on the main Settings page');
+assert(!settingsHomeCode.includes('data-fm-api-custom-field'),
+  'Base URL and API Key fields must not be rendered on the main Settings page');
+assert(settingsHomeCode.includes('buildMessengerIosToggleRow'),
+  'Direct on/off settings must use right-side Toggle rows');
+
+const apiOverviewCode = section('function renderApiSettingsPage()', 'function renderApiSourceSettingsPage()');
+assert(apiOverviewCode.includes("buildMessengerIosSettingsRow('api-source-open'"));
+assert(apiOverviewCode.includes("buildMessengerIosSettingsRow('api-model-open'"));
+assert(apiOverviewCode.includes("buildMessengerIosSettingsRow('api-profile-open'"));
+assert(apiOverviewCode.includes("buildMessengerIosSettingsRow('api-custom-open'"));
+const apiSourcePageCode = section('function renderApiSourceSettingsPage()', 'function renderApiProfileSettingsPage()');
+assert(apiSourcePageCode.includes('api-source-select'));
+const apiProfilePageCode = section('function renderApiProfileSettingsPage()', 'function renderApiModelSettingsPage()');
+assert(apiProfilePageCode.includes('Chat Completion') && apiProfilePageCode.includes('Text Completion'));
+assert(apiProfilePageCode.includes('data-fm-api-profile-id'));
+const apiModelPageCode = section('function renderApiModelSettingsPage()', 'function renderApiCustomSettingsPage()');
+assert(apiModelPageCode.includes('data-fm-api-model'));
+assert(apiModelPageCode.includes('data-fm-api-model-manual'));
+const apiCustomPageCode = section('function renderApiCustomSettingsPage()', 'function renderCommunitySettingsPage()');
+assert(apiCustomPageCode.includes('data-fm-api-custom-field="baseUrl"'));
+assert(apiCustomPageCode.includes('data-fm-api-custom-field="apiKey"'));
+const settingsRouterCode = section('function renderSettingsSubpageByKey()', 'function openMessengerSettingsPage(');
+for (const page of ['api', 'api-source', 'api-profile', 'api-model', 'api-custom']) {
+  assert(settingsRouterCode.includes("case '" + page + "'"), 'Missing independent settings page: ' + page);
+}
+const settingsClickCode = section('function handleRootClick(event)', 'function handleRootChange(event)');
+for (const action of ['api-settings-open', 'api-source-open', 'api-profile-open', 'api-model-open',
+  'api-custom-open', 'api-source-select', 'api-profile-select', 'api-model-refresh',
+  'api-custom-new', 'api-custom-save', 'api-custom-delete', 'settings-home']) {
+  assert(settingsClickCode.includes("action === '" + action + "'"), 'Missing settings action handler: ' + action);
 }
 
 const persistence = section('function persistMessengerApiSettings()', 'function messengerApiFingerprint(value)');
@@ -145,11 +184,11 @@ const huggingFaceModel = getModelInfo({
 assert.equal(huggingFaceModel.model, 'tgi');
 
 
-const profileCatalogCode = section('function getMessengerApiProfileKind(', 'function normalizeMessengerModelCatalog');
+const profileCatalogCode = section('function extensionSettingsForMessengerProfile(', 'async function sendMessengerApiProfileRequest(');
 const profileCatalogApi = new Script(
   '(() => {' + profileCatalogCode + '\nreturn { getMessengerApiProfileKind, getMessengerApiProfileCatalog };})()',
   { filename: 'api-profile-catalog-test.js' },
-).runInNewContext({ getTavernContext: () => null });
+).runInNewContext({ getTavernContext: () => null, HOST_WIN: {}, SCRIPT_WIN: {} });
 const chatProfile = { id: 'cc1', mode: 'cc', api: 'openai:custom', name: 'Chat API', model: 'chat-model' };
 const textProfile = { id: 'tc1', mode: 'tc', api: 'textgenerationwebui:ooba', name: 'Text API', model: 'text-model' };
 const unsupportedProfile = { id: 'legacy', mode: 'tc', api: 'kobold', name: 'Unsupported' };
@@ -177,13 +216,131 @@ assert.equal(profileCatalogApi.getMessengerApiProfileKind(chatProfile, profileCa
 assert.equal(profileCatalogApi.getMessengerApiProfileKind(textProfile, profileCatalogContext), 'text');
 assert.equal(profileCatalogApi.getMessengerApiProfileKind(unsupportedProfile, profileCatalogContext), '');
 
+const profileCatalogWithoutRequestService = profileCatalogApi.getMessengerApiProfileCatalog({
+  CONNECT_API_MAP: profileCatalogContext.CONNECT_API_MAP,
+  extensionSettings: {
+    disabledExtensions: ['connection-manager'],
+    connectionManager: { profiles: [chatProfile, textProfile, unsupportedProfile] },
+  },
+});
+assert.equal(profileCatalogWithoutRequestService.available, true,
+  'Saved profiles must remain readable when Connection Manager request transport is absent or disabled');
+assert.equal(profileCatalogWithoutRequestService.sourcePath, 'context.extensionSettings.connectionManager.profiles');
+assert.deepEqual(Array.from(profileCatalogWithoutRequestService.profiles, profile => profile.id), ['cc1', 'tc1']);
+
+const profileCatalogWithoutSendRequest = profileCatalogApi.getMessengerApiProfileCatalog({
+  CONNECT_API_MAP: profileCatalogContext.CONNECT_API_MAP,
+  extensionSettings: { connectionManager: { profiles: [chatProfile, textProfile] } },
+  ConnectionManagerRequestService: { getSupportedProfiles: () => [] },
+});
+assert.equal(profileCatalogWithoutSendRequest.available, true,
+  'The stored collection must not require ConnectionManagerRequestService.sendRequest');
+assert.deepEqual(Array.from(profileCatalogWithoutSendRequest.profiles, profile => profile.id), ['cc1', 'tc1']);
+
+const profileCatalogLegacyFallback = profileCatalogApi.getMessengerApiProfileCatalog({
+  CONNECT_API_MAP: profileCatalogContext.CONNECT_API_MAP,
+  extensionSettings: { connectionManager: {} },
+  ConnectionManagerRequestService: { getSupportedProfiles: () => [chatProfile] },
+});
+assert.equal(profileCatalogLegacyFallback.available, true,
+  'A getSupportedProfiles-only compatibility fallback must not require sendRequest');
+assert.deepEqual(Array.from(profileCatalogLegacyFallback.profiles, profile => profile.id), ['cc1']);
+
 const profileLabelCode = section('function messengerApiProfileOptionLabel(', 'function getSelectedMessengerApiProfile(');
 const profileLabelApi = new Script(
   '(() => {' + profileCatalogCode + '\n' + profileLabelCode + '\nreturn messengerApiProfileLabel;})()',
   { filename: 'api-profile-label-test.js' },
-).runInNewContext({ getTavernContext: () => null });
+).runInNewContext({ getTavernContext: () => null, HOST_WIN: {}, SCRIPT_WIN: {} });
 assert.equal(profileLabelApi(chatProfile, profileCatalogContext), 'Chat Completion · Chat API · chat-model');
 assert.equal(profileLabelApi(textProfile, profileCatalogContext), 'Text Completion · Text API · text-model');
+
+const profileRequestCode = section(
+  'async function sendMessengerApiProfileRequest(',
+  'function normalizeMessengerModelCatalog(',
+);
+const profileRequestApi = new Script(
+  '(() => {' + profileCatalogCode + '\\n' + profileRequestCode +
+    '\\nreturn sendMessengerApiProfileRequest;})()',
+  { filename: 'api-profile-request-fallback-test.js' },
+).runInNewContext({ getTavernContext: () => null, HOST_WIN: {}, SCRIPT_WIN: {} });
+
+const chatRequestProfile = {
+  ...chatProfile, model: 'chat-model', 'api-url': 'https://chat.example/v1',
+  'secret-id': 'old-chat-secret', preset: 'Chat preset', proxy: 'profile-proxy',
+};
+let chatProcessArgs = null;
+const chatRequestResult = await profileRequestApi({
+  extensionSettings: {
+    disabledExtensions: ['connection-manager'],
+    proxies: [{ name: 'profile-proxy', url: 'https://proxy.example', password: 'proxy-password' }],
+  },
+  ChatCompletionService: { processRequest: (...args) => {
+    chatProcessArgs = args;
+    return Promise.resolve({ ok: true, type: 'chat' });
+  } },
+}, chatRequestProfile, profileCatalogContext.CONNECT_API_MAP['openai:custom'],
+[{ role: 'user', content: 'hello' }], 256,
+{ stream: false, signal: null, extractData: true, includePreset: true, includeInstruct: true },
+{ secret_id: 'resolved-chat-secret', model: 'override-chat-model' });
+assert.deepEqual(chatRequestResult, { ok: true, type: 'chat' });
+assert.equal(chatProcessArgs[0].chat_completion_source, 'custom');
+assert.equal(chatProcessArgs[0].custom_url, 'https://chat.example/v1');
+assert.equal(chatProcessArgs[0].secret_id, 'resolved-chat-secret');
+assert.equal(chatProcessArgs[0].model, 'override-chat-model');
+assert.equal(chatProcessArgs[0].reverse_proxy, 'https://proxy.example');
+assert.equal(chatProcessArgs[0].proxy_password, 'proxy-password');
+assert.equal(chatProcessArgs[0].max_tokens, 256);
+assert.equal(chatProcessArgs[1].presetName, 'Chat preset');
+
+const textRequestProfile = {
+  ...textProfile, model: 'text-model', 'api-url': 'https://text.example/v1',
+  'secret-id': 'old-text-secret', preset: 'Text preset', instruct: 'Text instruct',
+};
+let textProcessArgs = null;
+const textRequestResult = await profileRequestApi({
+  extensionSettings: {},
+  TextCompletionService: { processRequest: (...args) => {
+    textProcessArgs = args;
+    return Promise.resolve({ ok: true, type: 'text' });
+  } },
+}, textRequestProfile, profileCatalogContext.CONNECT_API_MAP['textgenerationwebui:ooba'],
+'hello', 192,
+{ stream: false, signal: null, extractData: true, includePreset: true, includeInstruct: true, instructSettings: { enabled: true } },
+{ secret_id: 'resolved-text-secret', model: 'override-text-model' });
+assert.deepEqual(textRequestResult, { ok: true, type: 'text' });
+assert.equal(textProcessArgs[0].api_type, 'ooba');
+assert.equal(textProcessArgs[0].api_server, 'https://text.example/v1');
+assert.equal(textProcessArgs[0].secret_id, 'resolved-text-secret');
+assert.equal(textProcessArgs[0].model, 'override-text-model');
+assert.equal(textProcessArgs[1].instructName, 'Text instruct');
+assert.equal(textProcessArgs[1].presetName, 'Text preset');
+await assert.rejects(
+  profileRequestApi({ TextCompletionService: { processRequest: () => { throw new Error('must not run'); } } },
+    { ...textRequestProfile, 'api-url': '' }, profileCatalogContext.CONNECT_API_MAP['textgenerationwebui:ooba'], 'hello', 128),
+  /不会借用酒馆当前 Text Completion 服务器地址/,
+);
+
+const selectedProfileCode = section(
+  'function getSelectedMessengerApiProfile(',
+  'function getMessengerApiProfileSecretKey(',
+);
+const selectedProfileApi = new Script(
+  '(() => {' + profileCatalogCode + '\\n' + profileLabelCode + '\\n' + selectedProfileCode +
+    '\\nreturn getSelectedMessengerApiProfile;})()',
+  { filename: 'api-profile-selection-without-request-service-test.js' },
+).runInNewContext({
+  state: { apiMode: 'profile', apiProfileId: 'cc1', apiProfileStatus: '' },
+  getTavernContext: () => null,
+  persistMessengerApiSettings: () => {},
+  HOST_WIN: {},
+  SCRIPT_WIN: {},
+});
+const selectedProfileWithoutRequestService = selectedProfileApi({
+  CONNECT_API_MAP: profileCatalogContext.CONNECT_API_MAP,
+  extensionSettings: { connectionManager: { profiles: [chatProfile, textProfile] } },
+});
+assert.equal(selectedProfileWithoutRequestService.profile.id, 'cc1');
+assert.equal(selectedProfileWithoutRequestService.apiMap.selected, 'openai');
 
 
 const statusCode = section('function getMessengerApiStatusRequest(context, options = {})', 'async function refreshMessengerApiModels()');
@@ -197,6 +354,8 @@ const getStatusRequest = new Script(
   state: statusState,
   getSelectedMessengerCustomApiConfig: () => selectedCustom,
   getSelectedMessengerApiProfile: () => selectedProfile,
+  getMessengerApiProfileMap: (profile, context) => context?.CONNECT_API_MAP?.[profile.api],
+  extensionSettingsForMessengerProfile: context => context?.extensionSettings || {},
 });
 const customStatus = getStatusRequest({});
 assert.equal(customStatus.path, '/api/backends/chat-completions/status');
@@ -433,6 +592,46 @@ const lockedRefresh = new Script(
 await lockedRefresh();
 assert.equal(lockedRefreshCalls, 0, 'Model refresh must not run while Secret Vault writes are in progress');
 
+const profileRefreshState = {
+  apiMode: 'profile', apiProfileId: 'cc1', apiCustomConfigId: '',
+  apiCustomConfigs: [], apiModelCatalogs: {}, apiModelBusy: false, apiCustomBusy: false,
+  apiModelStatus: '', destroyed: false,
+};
+const profileRefreshContext = { extensionSettings: { connectionManager: { profiles: [chatRequestProfile] } } };
+let profileRefreshRequest = null;
+let profileRefreshPersistCount = 0;
+const profileRefresh = new Script(
+  '(() => {' + refreshCode + '\\nreturn refreshMessengerApiModels;})()',
+  { filename: 'api-profile-model-refresh-without-request-service-test.js' },
+).runInNewContext({
+  state: profileRefreshState,
+  getTavernContext: () => profileRefreshContext,
+  getMessengerApiSourceKey: () => 'profile:cc1',
+  getSelectedMessengerApiProfile: () => ({ profile: chatRequestProfile, apiMap: profileCatalogContext.CONNECT_API_MAP['openai:custom'] }),
+  resolveMessengerApiProfileSecretId: async () => ({ secretId: 'resolved-chat-secret', warning: '' }),
+  getMessengerApiStatusRequest: (context, options) => {
+    assert.equal(options.secretId, 'resolved-chat-secret');
+    return { path: '/api/backends/chat-completions/status', body: { secret_id: options.secretId } };
+  },
+  requestMessengerApiJson: async (path, body, context) => {
+    profileRefreshRequest = { path, body, context };
+    return { data: [{ id: 'gpt-4.1' }] };
+  },
+  normalizeMessengerModelCatalog: items => items.map(item => ({ id: item.id, label: item.id })),
+  mergeMessengerModelCatalogs: (...groups) => groups.flat().map(item =>
+    typeof item === 'string' ? { id: item, label: item } : item),
+  getMessengerApiCurrentApiModelInfo: () => ({ models: [] }),
+  getMessengerApiModelOptions: () => [],
+  persistMessengerApiSettings: () => { profileRefreshPersistCount++; },
+  renderSettings: () => {},
+});
+await profileRefresh();
+assert.equal(profileRefreshRequest.path, '/api/backends/chat-completions/status');
+assert.equal(profileRefreshRequest.body.secret_id, 'resolved-chat-secret');
+assert.ok(profileRefreshState.apiModelCatalogs['profile:cc1'].some(item => item.id === 'gpt-4.1'),
+  'Model catalog refresh must work without ConnectionManagerRequestService');
+assert.equal(profileRefreshPersistCount, 1);
+
 const generationCode = section(
   'const selectedProfileInfo = getSelectedMessengerApiProfile(context);',
   'async function savePhoneRecord('
@@ -450,5 +649,10 @@ assert(generationCode.includes('const profileOverrides = { secret_id: profileSec
 assert(generationCode.includes('profileOverrides.model = profileModelOverride'));
 assert(!generationCode.includes("selectedProfile['secret-id'] ="),
   'Messenger must not mutate the saved Tavern Connection Profile');
+
+assert(generationCode.includes('sendMessengerApiProfileRequest'),
+  'Saved Connection Profiles must route through the compatible Chat/Text request adapter');
+assert(!generationCode.includes('selectedProfileInfo.service.sendRequest'),
+  'Generation must not hard-depend on ConnectionManagerRequestService.sendRequest');
 
 console.log('PASS: Chat/Text Connection Profile discovery and labels, model catalog routing, Secret Vault provider isolation, stale-response guards, custom API CRUD, and Messenger-only generation routing.');
