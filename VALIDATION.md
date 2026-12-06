@@ -5,29 +5,29 @@
 | Item | Value |
 |---|---|
 | Current Stable Core | **v0.3.70** |
-| Current Test Core | **v0.3.71** |
+| Current Test Core | **v0.3.75** |
 | Previous Stable rollback | **v0.3.62** |
 | Remote Loader | **v0.1.9** |
 | Permanent Bootstrap | **1.0.8** |
 | Immutable Stable source | `core/v0.3.70/Freesia-Messenger.js` |
-| Immutable Test source | `core/v0.3.71/Freesia-Messenger.js` |
+| Immutable Test source | `core/v0.3.75/Freesia-Messenger.js` |
 | Current ESM alias | `core/current/Freesia-Messenger-ESM.js` |
 | Stable importer | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json` |
 | Original ESM script ID | `6ba49b66-ace8-4db4-acbd-292b6dde4ced` |
 | Stable source commit | `b7ada648671bab1e1094ca0a7dffc0586435373f` |
 | Stable SHA-256 | `6a31a3209e0c967009efa7f549b92abaecf85ba84479dd083c05d567ad160b3f` |
-| Test source commit | `18d53ad245e48639dfd8c50d4220f9662ac6f12b` |
-| Test SHA-256 | `41d753b1f6549972880aeda0e7560de0f6016923edecbe161f51589b479f4c50` |
-| UTF-8 byte length | Stable: `479373` · Test: `486089` |
+| Test source commit | `41b09b74b5f7bef4008878338e3b3adbd84d30be` |
+| Test SHA-256 | `bcf60e994d4226071c7d34ef45b6a111381a209cd5c4f561e7f14633d63359f9` |
+| UTF-8 byte length | Stable: `479373` · Test: `561311` |
 
 ## Update-channel behavior
 
-- The folded 「软件更新」 section exposes a Stable / Test selector on Stable v0.3.70 and Test v0.3.71.
+- The folded 「软件更新」 section exposes a Stable / Test selector on Stable v0.3.70 and Test v0.3.75.
 - The selector reads the active channel from Remote Loader `getInfo()` and switches through `setChannel()`; the preference is stored separately in each Tavern host's localStorage.
 - Switching channel triggers a remote manifest check. The 「立即检查更新」 action can manually check and install the selected channel through the existing Remote Loader.
 - Switching from a newer Test version to Stable uses the Loader's explicit channel-switch confirmation; source SHA-256 validation and Last Known Good / Previous rollback remain in force.
 - Manual update remains available on older Loaders that implement `checkRemote()`, `getInfo()`, and `loadRemote()`, even if they do not yet implement `setChannel()`.
-- Test v0.3.71 keeps the ten-entry adoptable-release cap and retains TT v0.3.52, previous Stable v0.3.62, new Stable v0.3.70, previous Test v0.3.65–v0.3.69, and pinned legacy v0.3.41 / v0.3.42 records. Older Test v0.3.63 and v0.3.64 remain immutable source snapshots but are no longer in the limited adoptable list.
+- Test v0.3.75 keeps the ten-entry adoptable-release cap and retains TT v0.3.52, previous Stable v0.3.62, new Stable v0.3.70, previous Test v0.3.69–v0.3.74, and pinned legacy v0.3.41 / v0.3.42 records. Older Test v0.3.68 and earlier remain immutable source snapshots but are no longer in the limited adoptable list.
 
 ## Contacts extraction regression
 
@@ -37,7 +37,7 @@
 - Long messages are split into consecutive segments and batched by total length; they are not silently truncated to a per-message limit.
 - Simulator and multi-character profile extraction recognizes named people in character bios, profiles, character lists, relationship sheets, and background descriptions, even without direct dialogue or current interaction.
 - The AI no longer decides whether a candidate is suitable for independent messaging; users decide which candidates to adopt. An empty first pass triggers one relaxed re-scan.
-- Stable v0.3.70 inlines the exact release-neutral module in `src/contacts-runtime.js`; the Test v0.3.71 snapshot keeps the test channel ahead of Stable.
+- Stable v0.3.70 inlines the exact release-neutral module in `src/contacts-runtime.js`; the Test v0.3.75 snapshot keeps the test channel ahead of Stable.
 
 ## Repository-side validation
 
@@ -65,7 +65,7 @@ The main-branch release workflow purges jsDelivr when needed and checks the actu
 Repository and CDN checks are not a substitute for testing in the actual Tavern environment. Confirm on ST / TT and iOS where available:
 
 - Stable / Test selector shows the saved channel on each host.
-- Switching to Test checks Test v0.3.71; switching to Stable checks Stable v0.3.70.
+- Switching to Test checks Test v0.3.75; switching to Stable checks Stable v0.3.70.
 - Manual update still works if the Loader is present but channel-switch support is absent.
 - The selected channel persists after refreshing or restarting the Tavern host.
 - Existing private conversations and saved contact data remain available.
