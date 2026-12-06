@@ -269,8 +269,8 @@ const profileRequestCode = section(
   'function normalizeMessengerModelCatalog(',
 );
 const profileRequestApi = new Script(
-  '(() => {' + profileCatalogCode + '\\n' + profileRequestCode +
-    '\\nreturn sendMessengerApiProfileRequest;})()',
+  '(() => {' + profileCatalogCode + '\n' + profileRequestCode +
+    '\nreturn sendMessengerApiProfileRequest;})()',
   { filename: 'api-profile-request-fallback-test.js' },
 ).runInNewContext({ getTavernContext: () => null, HOST_WIN: {}, SCRIPT_WIN: {} });
 
@@ -335,8 +335,8 @@ const selectedProfileCode = section(
   'function getMessengerApiProfileSecretKey(',
 );
 const selectedProfileApi = new Script(
-  '(() => {' + profileCatalogCode + '\\n' + profileLabelCode + '\\n' + selectedProfileCode +
-    '\\nreturn getSelectedMessengerApiProfile;})()',
+  '(() => {' + profileCatalogCode + '\n' + profileLabelCode + '\n' + selectedProfileCode +
+    '\nreturn getSelectedMessengerApiProfile;})()',
   { filename: 'api-profile-selection-without-request-service-test.js' },
 ).runInNewContext({
   state: { apiMode: 'profile', apiProfileId: 'cc1', apiProfileStatus: '' },
@@ -611,7 +611,7 @@ const profileRefreshContext = { extensionSettings: { connectionManager: { profil
 let profileRefreshRequest = null;
 let profileRefreshPersistCount = 0;
 const profileRefresh = new Script(
-  '(() => {' + refreshCode + '\\nreturn refreshMessengerApiModels;})()',
+  '(() => {' + refreshCode + '\nreturn refreshMessengerApiModels;})()',
   { filename: 'api-profile-model-refresh-without-request-service-test.js' },
 ).runInNewContext({
   state: profileRefreshState,
@@ -745,9 +745,9 @@ const ttService = {
 };
 ttContext.ConnectionManagerRequestService = ttService;
 const ttProfileAdapterApi = new Script(
-  '(() => {' + profileCatalogCode + '\\n' + profileLabelCode + '\\n' + ttCapabilityCode + '\\n' +
-    profileRequestCode + '\\n' + selectedProfileCode +
-    '\\nreturn { getMessengerApiProfileCatalog, getMessengerApiProfileKind, getSelectedMessengerApiProfile, messengerApiConnectionServiceSupportsProfile, sendMessengerApiProfileRequest };})()',
+  '(() => {' + profileCatalogCode + '\n' + profileLabelCode + '\n' + ttCapabilityCode + '\n' +
+    profileRequestCode + '\n' + selectedProfileCode +
+    '\nreturn { getMessengerApiProfileCatalog, getMessengerApiProfileKind, getSelectedMessengerApiProfile, messengerApiConnectionServiceSupportsProfile, sendMessengerApiProfileRequest };})()',
   { filename: 'tauritavern-2.4-connection-profile-transport-test.js' },
 ).runInNewContext({
   state: ttSelectionState,
