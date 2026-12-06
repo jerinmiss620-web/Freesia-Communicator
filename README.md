@@ -4,13 +4,14 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 
 ## 当前正式版本：Core v0.3.70
 
-## 当前测试版本：Core v0.3.76（Test）
+## 当前测试版本：Core v0.3.77（Test）
 
-- [v0.3.76 测试快照](core/v0.3.76/Freesia-Messenger.js) · [更新记录](core/v0.3.76/CHANGELOG.md) · [发布清单](core/v0.3.76/release.json)
+- [v0.3.77 测试快照](core/v0.3.77/Freesia-Messenger.js) · [更新记录](core/v0.3.77/CHANGELOG.md) · [发布清单](core/v0.3.77/release.json)
 - API 与模型：读取酒馆当前 API 的模型列表，也可单独读取已保存 Connection Profiles 的模型；通讯侠可独立指定模型，不改变酒馆全局 API / 模型。
 - 自定义 API：可填写 OpenAI 兼容 Chat Completion 的 Base URL、API Key 和模型；支持保存配置、刷新模型列表或手动输入模型 ID。API Key 保存在酒馆 Secret Vault。
 - 连接配置：同时识别 Chat Completion 与 Text Completion 方案，按各自 API 类型读取模型和 URL，不切换酒馆全局 API。
 - Profile 兼容：保存方案发现直接读取 `extensionSettings.connectionManager.profiles`，不依赖 `sendRequest`；缺少 Connection Manager 独立请求接口时，按 Chat / Text 类型回退到酒馆对应服务，仍使用所选方案自己的地址和密钥。
+- TauriTavern 2.4.0：额外识别 Save Model Only 保存的模型目标；按宿主请求服务能力路由，避免 Text Completion 或模型目标误走 OpenAI-only 请求接口。
 - 设置界面：主设置采用 iPhone 式分组列表；API 来源、连接配置、模型、自定义 API 分别进入独立详情页，直接启停项使用右侧 Toggle。
 - 密钥隔离：核对方案密钥 ID 的 Secret Vault 服务商归属；错配时只允许使用同一服务商的启用密钥，不跨服务商借用。
 - 异步隔离：切换 API 配置后，旧请求的迟到模型列表会被丢弃；模型读取不会与自定义 API 密钥写入并发。
@@ -118,8 +119,8 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - Permanent Bootstrap 与 GitHub ESM Import 是两种独立安装方式，不应同时启用。
 - 切换安装方式时停用旧入口即可；不要为更新通讯侠清除酒馆站点数据。
 - 只使用一份 Permanent Bootstrap；不要再单独启用 Remote Loader。
-- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.76。
-- Stable v0.3.70 与 Test v0.3.76 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
+- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.77。
+- Stable v0.3.70 与 Test v0.3.77 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
 - 通道选择由 Remote Loader 0.1.9 保存到当前设备；切换前会二次确认，切换后立即检查所选通道。点击「立即检查更新」安装已校验版本。
 - 从 Test 切回较低版本 Stable 时，只有明确切换并确认后才允许降级；仍保留 SHA-256 校验与 Last Known Good / Previous 回滚保护。
 - 通道选择需要 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9；仅使用静态 ESM 引入且没有 Loader 时，选择器会显示为不可用，不会绕过安全更新链。
