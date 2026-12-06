@@ -110,6 +110,7 @@ const getSourceKey = new Script(
   state: identityState,
   getTavernContext: () => identityContext,
   getMessengerApiProfileCatalog: () => ({ profiles: [identityProfile] }),
+  getSelectedMessengerApiProfile: () => ({ profile: identityProfile, itemKind: identityState.apiProfileKind || 'profile' }),
   getSelectedMessengerCustomApiConfig: () => identityCustom,
   getMessengerCurrentApiModelInfo: () => ({ kind: 'chat', source: 'custom' }),
 });
