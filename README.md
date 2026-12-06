@@ -4,11 +4,13 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 
 ## 当前正式版本：Core v0.3.70
 
-## 当前测试版本：Core v0.3.74（Test）
+## 当前测试版本：Core v0.3.75（Test）
 
-- [v0.3.74 测试快照](core/v0.3.74/Freesia-Messenger.js) · [更新记录](core/v0.3.74/CHANGELOG.md) · [发布清单](core/v0.3.74/release.json)
+- [v0.3.75 测试快照](core/v0.3.75/Freesia-Messenger.js) · [更新记录](core/v0.3.75/CHANGELOG.md) · [发布清单](core/v0.3.75/release.json)
 - API 与模型：读取酒馆当前 API 的模型列表，也可单独读取已保存 Connection Profiles 的模型；通讯侠可独立指定模型，不改变酒馆全局 API / 模型。
 - 自定义 API：可填写 OpenAI 兼容 Chat Completion 的 Base URL、API Key 和模型；支持保存配置、刷新模型列表或手动输入模型 ID。API Key 保存在酒馆 Secret Vault。
+- 连接配置：同时识别 Chat Completion 与 Text Completion 方案，按各自 API 类型读取模型和 URL，不切换酒馆全局 API。
+- 密钥隔离：核对方案密钥 ID 的 Secret Vault 服务商归属；错配时只允许使用同一服务商的启用密钥，不跨服务商借用。
 - 异步隔离：切换 API 配置后，旧请求的迟到模型列表会被丢弃；模型读取不会与自定义 API 密钥写入并发。
 - 默认行为：仍跟随酒馆当前 API 与模型。手动自定义 API 仅用于通讯侠。
 - 动态互动：User 可以发布动态；Char 可自主评论或无视。User 在任何动态下评论后，Char 也可自主回复或无视。
@@ -114,8 +116,8 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - Permanent Bootstrap 与 GitHub ESM Import 是两种独立安装方式，不应同时启用。
 - 切换安装方式时停用旧入口即可；不要为更新通讯侠清除酒馆站点数据。
 - 只使用一份 Permanent Bootstrap；不要再单独启用 Remote Loader。
-- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.74。
-- Stable v0.3.70 与 Test v0.3.74 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
+- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.75。
+- Stable v0.3.70 与 Test v0.3.75 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
 - 通道选择由 Remote Loader 0.1.9 保存到当前设备；切换前会二次确认，切换后立即检查所选通道。点击「立即检查更新」安装已校验版本。
 - 从 Test 切回较低版本 Stable 时，只有明确切换并确认后才允许降级；仍保留 SHA-256 校验与 Last Known Good / Previous 回滚保护。
 - 通道选择需要 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9；仅使用静态 ESM 引入且没有 Loader 时，选择器会显示为不可用，不会绕过安全更新链。

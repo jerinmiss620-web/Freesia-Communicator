@@ -4,14 +4,14 @@ import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
 const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-const release = JSON.parse(await readFile(new URL('../core/v0.3.74/release.json', import.meta.url), 'utf8'));
-const source = await readFile(new URL('../core/v0.3.74/Freesia-Messenger.js', import.meta.url), 'utf8');
+const release = JSON.parse(await readFile(new URL('../core/v0.3.75/release.json', import.meta.url), 'utf8'));
+const source = await readFile(new URL('../core/v0.3.75/Freesia-Messenger.js', import.meta.url), 'utf8');
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 
-assert.equal(manifest.latest_version, '0.3.74');
-assert.equal(manifest.release.version, '0.3.74');
-assert.equal(release.version, '0.3.74');
-assert.equal(release.source_path, 'core/v0.3.74/Freesia-Messenger.js');
+assert.equal(manifest.latest_version, '0.3.75');
+assert.equal(manifest.release.version, '0.3.75');
+assert.equal(release.version, '0.3.75');
+assert.equal(release.source_path, 'core/v0.3.75/Freesia-Messenger.js');
 assert.equal(manifest.release.source_commit, release.source_commit);
 assert.equal(manifest.release.sha256, release.sha256);
 assert.equal(manifest.release.size_bytes, release.size_bytes);
@@ -19,8 +19,8 @@ assert.equal(release.sha256, createHash('sha256').update(source, 'utf8').digest(
 assert.equal(release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert.equal(stable.latest_version, '0.3.70', 'Stable pointer must remain unchanged');
 assert(manifest.adoptable_releases.length <= 10, 'Test rollback list must stay within ten releases');
-assert(manifest.adoptable_releases.some(item => item.version === '0.3.73'), 'Previous Test v0.3.73 must remain adoptable');
-assert(!manifest.adoptable_releases.some(item => item.version === '0.3.67'), 'Oldest Test snapshot should be dropped to retain the ten-release cap');
+assert(manifest.adoptable_releases.some(item => item.version === '0.3.74'), 'Previous Test v0.3.74 must remain adoptable');
+assert(!manifest.adoptable_releases.some(item => item.version === '0.3.68'), 'Oldest Test snapshot should be dropped to retain the ten-release cap');
 
 new Script(source, { filename: release.source_path });
 
@@ -33,6 +33,8 @@ function section(start, end) {
 
 for (const required of [
   'API_SOURCE_KEY', 'API_MODEL_SOURCE_KEY', 'API_CUSTOM_CONFIGS_KEY',
+  'function getMessengerApiProfileKind', 'function resolveMessengerApiProfileSecretId',
+  '<optgroup label="Chat Completion · API 配置">', '<optgroup label="Text Completion · API 配置">',
   'function getMessengerCurrentApiModelInfo', 'function getMessengerControlModelOptions',
   '#custom_model_id', '#model_openai_select', '#model_google_select', '#azure_openai_model',
   '#generic_model_textgenerationwebui', '#custom_model_textgenerationwebui',
@@ -142,7 +144,49 @@ const huggingFaceModel = getModelInfo({
 });
 assert.equal(huggingFaceModel.model, 'tgi');
 
-const statusCode = section('function getMessengerApiStatusRequest(context)', 'async function refreshMessengerApiModels()');
+
+const profileCatalogCode = section('function getMessengerApiProfileKind(', 'function normalizeMessengerModelCatalog');
+const profileCatalogApi = new Script(
+  '(() => {' + profileCatalogCode + '\nreturn { getMessengerApiProfileKind, getMessengerApiProfileCatalog };})()',
+  { filename: 'api-profile-catalog-test.js' },
+).runInNewContext({ getTavernContext: () => null });
+const chatProfile = { id: 'cc1', mode: 'cc', api: 'openai:custom', name: 'Chat API', model: 'chat-model' };
+const textProfile = { id: 'tc1', mode: 'tc', api: 'textgenerationwebui:ooba', name: 'Text API', model: 'text-model' };
+const unsupportedProfile = { id: 'legacy', mode: 'tc', api: 'kobold', name: 'Unsupported' };
+const profileCatalogContext = {
+  CONNECT_API_MAP: {
+    'openai:custom': { selected: 'openai', source: 'custom' },
+    'textgenerationwebui:ooba': { selected: 'textgenerationwebui', type: 'ooba' },
+    kobold: { selected: 'kobold' },
+  },
+  extensionSettings: {
+    disabledExtensions: [],
+    connectionManager: { profiles: [chatProfile, textProfile, unsupportedProfile] },
+  },
+  ConnectionManagerRequestService: {
+    sendRequest: async () => ({}),
+    getSupportedProfiles: () => [chatProfile],
+    isProfileSupported: profile => profile.id !== 'legacy',
+  },
+};
+const profileCatalog = profileCatalogApi.getMessengerApiProfileCatalog(profileCatalogContext);
+assert.equal(profileCatalog.available, true);
+assert.deepEqual(Array.from(profileCatalog.profiles, profile => profile.id), ['cc1', 'tc1'],
+  'Both Chat Completion and Text Completion API profiles must be discoverable from the stored profile collection');
+assert.equal(profileCatalogApi.getMessengerApiProfileKind(chatProfile, profileCatalogContext), 'chat');
+assert.equal(profileCatalogApi.getMessengerApiProfileKind(textProfile, profileCatalogContext), 'text');
+assert.equal(profileCatalogApi.getMessengerApiProfileKind(unsupportedProfile, profileCatalogContext), '');
+
+const profileLabelCode = section('function messengerApiProfileOptionLabel(', 'function getSelectedMessengerApiProfile(');
+const profileLabelApi = new Script(
+  '(() => {' + profileCatalogCode + '\n' + profileLabelCode + '\nreturn messengerApiProfileLabel;})()',
+  { filename: 'api-profile-label-test.js' },
+).runInNewContext({ getTavernContext: () => null });
+assert.equal(profileLabelApi(chatProfile, profileCatalogContext), 'Chat Completion · Chat API · chat-model');
+assert.equal(profileLabelApi(textProfile, profileCatalogContext), 'Text Completion · Text API · text-model');
+
+
+const statusCode = section('function getMessengerApiStatusRequest(context, options = {})', 'async function refreshMessengerApiModels()');
 const statusState = { apiMode: 'custom', apiProfileId: '', apiCustomConfigId: 'c1' };
 let selectedCustom = { id: 'c1', baseUrl: 'https://custom.example/v1', secretId: 'custom-secret' };
 let selectedProfile = null;
@@ -161,18 +205,34 @@ assert.equal(customStatus.body.custom_url, 'https://custom.example/v1');
 assert.equal(customStatus.body.secret_id, 'custom-secret');
 statusState.apiMode = 'profile';
 selectedProfile = { profile: { id: 'p1', api: 'openai:custom', 'api-url': 'https://profile.example/v1', 'secret-id': 'profile-secret', proxy: 'Profile Proxy' } };
-const profileStatus = getStatusRequest({
+const profileStatusContext = {
   CONNECT_API_MAP: { 'openai:custom': { selected: 'openai', source: 'custom' } },
   extensionSettings: { proxies: [{ name: 'Profile Proxy', url: 'https://proxy.example', password: 'proxy-secret' }] },
-});
-assert.equal(profileStatus.body.secret_id, 'profile-secret');
+};
+const profileStatus = getStatusRequest(profileStatusContext, { secretId: 'resolved-chat-secret' });
+assert.equal(profileStatus.body.secret_id, 'resolved-chat-secret', 'Resolved profile secret must override the stored ID only for this request');
 assert.equal(profileStatus.body.reverse_proxy, 'https://proxy.example');
 assert.equal(profileStatus.body.custom_url, 'https://profile.example/v1');
-selectedProfile = { profile: { id: 'p2', api: 'textgenerationwebui:ooba', 'api-url': '' } };
+const profileStatusDefault = getStatusRequest(profileStatusContext);
+assert.equal(profileStatusDefault.body.secret_id, 'profile-secret', 'Without an override, preserve the profile secret ID');
+
+selectedProfile = { profile: {
+  id: 'p2', api: 'textgenerationwebui:ooba', 'api-url': 'https://text.example/v1', 'secret-id': 'text-secret',
+} };
+const textStatus = getStatusRequest({
+  CONNECT_API_MAP: { 'textgenerationwebui:ooba': { selected: 'textgenerationwebui', type: 'ooba' } },
+}, { secretId: 'resolved-text-secret' });
+assert.equal(textStatus.path, '/api/backends/text-completions/status');
+assert.equal(textStatus.body.api_server, 'https://text.example/v1');
+assert.equal(textStatus.body.api_type, 'ooba');
+assert.equal(textStatus.body.secret_id, 'resolved-text-secret',
+  'Text Completion profiles must use their own server URL, API type and resolved secret');
+
+selectedProfile = { profile: { id: 'p3', api: 'textgenerationwebui:ooba', 'api-url': '' } };
 assert.throws(() => getStatusRequest({
   CONNECT_API_MAP: { 'textgenerationwebui:ooba': { selected: 'textgenerationwebui', type: 'ooba' } },
   getTextGenServer: () => 'https://global.example',
-}), /不能借用酒馆当前服务器地址/);
+}), /不会借用酒馆当前服务器地址/);
 statusState.apiMode = 'current';
 const currentChatStatus = getStatusRequest({
   mainApi: 'openai',
@@ -185,7 +245,84 @@ assert.equal(currentChatStatus.body.custom_url, 'https://current.example/v1');
 assert.equal(currentChatStatus.body.custom_include_headers, 'X-Test: yes');
 assert.equal(currentChatStatus.body.workers_ai_account_id, 'account-id');
 
-const secretCode = section('async function writeMessengerCustomApiSecret(', 'function getMessengerApiStatusRequest(context)');
+const secretResolverCode = section(
+  'function getMessengerApiProfileSecretKey(',
+  'function getMessengerApiStatusRequest(context, options = {})',
+);
+let secretStateForResolver = {};
+let secretReadFailure = false;
+let secretReadCalls = 0;
+const secretResolverApi = new Script(
+  '(() => {' + secretResolverCode + '\nreturn { getMessengerApiProfileSecretKey, resolveMessengerApiProfileSecretId };})()',
+  { filename: 'api-profile-secret-resolution-test.js' },
+).runInNewContext({
+  requestMessengerApiJson: async (path, body, context, omitContentType) => {
+    secretReadCalls++;
+    assert.equal(path, '/api/secrets/read');
+    assert.equal(body, null);
+    assert.equal(omitContentType, true);
+    if (secretReadFailure) throw new Error('simulated Secret Vault read failure');
+    return secretStateForResolver;
+  },
+});
+assert.equal(secretResolverApi.getMessengerApiProfileSecretKey({ source: 'google' }), 'api_key_makersuite');
+assert.equal(secretResolverApi.getMessengerApiProfileSecretKey({ type: 'ooba' }), 'api_key_ooba');
+secretStateForResolver = {
+  api_key_openrouter: [
+    { id: 'openrouter-profile-key', active: false },
+    { id: 'openrouter-active-key', active: true },
+  ],
+  api_key_deepseek: [{ id: 'deepseek-other-key', active: true }],
+};
+const validProfileSecret = await secretResolverApi.resolveMessengerApiProfileSecretId(
+  {}, { 'secret-id': 'openrouter-profile-key' }, { source: 'openrouter' },
+);
+assert.equal(validProfileSecret.secretId, 'openrouter-profile-key');
+assert.equal(validProfileSecret.mismatch, false, 'A secret ID in the expected provider slot must be preserved');
+
+const mismatchedProfileSecret = await secretResolverApi.resolveMessengerApiProfileSecretId(
+  {}, { 'secret-id': 'deepseek-other-key' }, { source: 'openrouter' },
+);
+assert.equal(mismatchedProfileSecret.secretId, 'openrouter-active-key',
+  'A profile secret from another provider must never be sent to OpenRouter');
+assert.equal(mismatchedProfileSecret.mismatch, true);
+assert.match(mismatchedProfileSecret.warning, /api_key_deepseek/);
+
+secretStateForResolver = {
+  api_key_openrouter: [{ id: 'openrouter-inactive-key', active: false }],
+  api_key_deepseek: [{ id: 'deepseek-other-key', active: true }],
+};
+const noActiveProviderSecret = await secretResolverApi.resolveMessengerApiProfileSecretId(
+  {}, { 'secret-id': 'deepseek-other-key' }, { source: 'openrouter' },
+);
+assert.equal(noActiveProviderSecret.secretId, undefined,
+  'Do not borrow a foreign key when the expected provider has no active key');
+assert.equal(noActiveProviderSecret.mismatch, true);
+
+secretStateForResolver = { api_key_ooba: [{ id: 'ooba-active-key', active: true }] };
+const staleProfileSecret = await secretResolverApi.resolveMessengerApiProfileSecretId(
+  {}, { 'secret-id': 'deleted-secret-id' }, { type: 'ooba' },
+);
+assert.equal(staleProfileSecret.secretId, 'ooba-active-key',
+  'A stale profile secret ID may fall back only to the active key in the same provider slot');
+
+const callsBeforeEmptySecret = secretReadCalls;
+const noProfileSecret = await secretResolverApi.resolveMessengerApiProfileSecretId(
+  {}, {}, { source: 'openrouter' },
+);
+assert.equal(noProfileSecret.secretId, undefined);
+assert.equal(secretReadCalls, callsBeforeEmptySecret, 'Profiles without a secret ID must not trigger a Secret Vault lookup');
+
+secretReadFailure = true;
+const unreadableSecretState = await secretResolverApi.resolveMessengerApiProfileSecretId(
+  {}, { 'secret-id': 'keep-original-id' }, { source: 'openrouter' },
+);
+assert.equal(unreadableSecretState.secretId, 'keep-original-id',
+  'If Secret Vault validation is unavailable, preserve the saved ID instead of guessing');
+assert.match(unreadableSecretState.warning, /无法核对/);
+
+
+const secretCode = section('async function writeMessengerCustomApiSecret(', 'function getMessengerApiStatusRequest(context, options = {})');
 function createSecretHarness(initialSecrets, failRotation = false) {
   let secrets = initialSecrets.map(item => ({ ...item }));
   let nextId = 1;
@@ -306,4 +443,12 @@ assert(generationCode.includes('result = await context.generateRaw(rawOptions)')
 assert(generationCode.includes('context.ChatCompletionService.processRequest'), 'Custom API must use an independent Chat Completion request');
 assert(generationCode.includes('context.TextCompletionService.processRequest'), 'Current Text Completion model override must use an independent request');
 
-console.log('PASS: model catalog discovery, stale-response isolation, Connection Profiles, custom API CRUD, Secret Vault active-key protection/rollback, and Messenger-only generation routing.');
+assert(generationCode.includes('resolveMessengerApiProfileSecretId'),
+  'Connection Profile generation must validate the provider-specific Secret Vault key slot');
+assert(generationCode.includes('const profileOverrides = { secret_id: profileSecretResolution.secretId };'),
+  'Resolved secret IDs must be passed as per-request overrides, not written back to the profile');
+assert(generationCode.includes('profileOverrides.model = profileModelOverride'));
+assert(!generationCode.includes("selectedProfile['secret-id'] ="),
+  'Messenger must not mutate the saved Tavern Connection Profile');
+
+console.log('PASS: Chat/Text Connection Profile discovery and labels, model catalog routing, Secret Vault provider isolation, stale-response guards, custom API CRUD, and Messenger-only generation routing.');
