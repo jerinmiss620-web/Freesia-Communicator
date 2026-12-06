@@ -45,7 +45,7 @@ on:
       - 'core/v0.3.72/**'
       - 'core/v0.3.73/**'
       - 'core/v0.3.74/**'
-      - 'core/v0.3.75/**'
+      - 'core/v0.3.75/**'\n      - 'core/v0.3.76/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
@@ -110,7 +110,7 @@ on:
       - 'core/v0.3.72/**'
       - 'core/v0.3.73/**'
       - 'core/v0.3.74/**'
-      - 'core/v0.3.75/**'
+      - 'core/v0.3.75/**'\n      - 'core/v0.3.76/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
@@ -179,7 +179,7 @@ jobs:
           node --check core/v0.3.72/Freesia-Messenger.js
           node --check core/v0.3.73/Freesia-Messenger.js
           node --check core/v0.3.74/Freesia-Messenger.js
-          node --check core/v0.3.75/Freesia-Messenger.js
+          node --check core/v0.3.75/Freesia-Messenger.js\n          node --check core/v0.3.76/Freesia-Messenger.js
           node --check scripts/test-contacts.mjs
           node --check scripts/test-api-profiles-moments.mjs
           node --check scripts/test-api-profiles-models.mjs
@@ -274,13 +274,13 @@ jobs:
           assert.equal(coreRelease.size_bytes, coreManifest.release.size_bytes);
           assert.equal(current, core, 'Current ESM source must match the immutable Core snapshot');
           assert.equal(testManifest.channel, 'test');
-          assert.equal(testManifest.latest_version, '0.3.75');
+          assert.equal(testManifest.latest_version, '0.3.76');
           assert.ok(testManifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 must retain the ten-release cap');
            assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.70'), 'New Stable Core v0.3.70 must remain adoptable from Test');
            assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.62'), 'Previous Stable Core v0.3.62 must remain adoptable');
-           assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.69'), 'Previous Test Core v0.3.69 must remain adoptable');
+           assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.75'), 'Previous Test Core v0.3.75 must remain adoptable');
            assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.74'), 'Previous Test Core v0.3.74 must remain adoptable');
-           assert.ok(!testManifest.adoptable_releases.some(x => x.version === '0.3.68'), 'Oldest Test Core v0.3.68 must be dropped to retain the ten-release cap');
+           assert.ok(!testManifest.adoptable_releases.some(x => x.version === '0.3.69'), 'Oldest unpinned Test Core v0.3.69 must be dropped to retain the ten-release cap');
            assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.73'), 'Previous Test Core v0.3.73 must remain adoptable');
            assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.72'), 'Previous Test Core v0.3.72 must remain adoptable');
            assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.71'), 'Previous Test Core v0.3.71 must remain adoptable');
@@ -329,5 +329,5 @@ jobs:
           assert.ok(core.includes('updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy)'));
           assert.ok(testCore.includes('data-fm-ext-field="update-channel"'));
           assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.52'), 'TT v0.3.52 must remain adoptable');
-          console.log('Stable Bootstrap 1.0.8 / Loader 0.1.9 / Core 0.3.70 and Test v0.3.75 verified CSS-scope/channel integrity checks passed.');
+          console.log('Stable Bootstrap 1.0.8 / Loader 0.1.9 / Core 0.3.70 and Test v0.3.76 verified CSS-scope/channel integrity checks passed.');
           NODE
