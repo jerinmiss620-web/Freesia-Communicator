@@ -49,7 +49,7 @@ for (const required of [
   assert(source.includes(required), 'Missing API/model feature marker: ' + required);
 }
 
-const settingsHomeCode = section('function renderSettingsHome()', 'function renderSettingsSubpage(title, body)');
+const settingsHomeCode = section('function renderSettingsHome()', 'function renderSettingsSubpageByKey()');
 assert(settingsHomeCode.includes("buildMessengerIosSettingsRow('api-settings-open'"),
   'Main Settings must expose API and Model as one concise navigation row');
 assert(!settingsHomeCode.includes('data-fm-api-model'),
@@ -79,7 +79,7 @@ const settingsRouterCode = section('function renderSettingsSubpageByKey()', 'fun
 for (const page of ['api', 'api-source', 'api-profile', 'api-model', 'api-custom']) {
   assert(settingsRouterCode.includes("case '" + page + "'"), 'Missing independent settings page: ' + page);
 }
-const settingsClickCode = section('function handleRootClick(event)', 'function handleRootChange(event)');
+const settingsClickCode = section('function handleRootClick(event)', 'function mountChatEntry()');
 for (const action of ['api-settings-open', 'api-source-open', 'api-profile-open', 'api-model-open',
   'api-custom-open', 'api-source-select', 'api-profile-select', 'api-model-refresh',
   'api-custom-new', 'api-custom-save', 'api-custom-delete', 'settings-home']) {
