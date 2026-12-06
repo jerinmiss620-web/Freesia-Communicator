@@ -40,7 +40,7 @@ on:
       - 'core/v0.3.67/**'
       - 'core/v0.3.68/**'
       - 'core/v0.3.69/**'
-      - 'core/v0.3.70/**'
+      - 'core/v0.3.78/**'
       - 'core/v0.3.71/**'
       - 'core/v0.3.72/**'
       - 'core/v0.3.73/**'
@@ -59,7 +59,7 @@ on:
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.47.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.62.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json'
+      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.78.json'
       - 'README.md'
       - 'docs/CSS-SCOPE-CONTRACT.md'
       - 'loader/README.md'
@@ -107,7 +107,7 @@ on:
       - 'core/v0.3.67/**'
       - 'core/v0.3.68/**'
       - 'core/v0.3.69/**'
-      - 'core/v0.3.70/**'
+      - 'core/v0.3.78/**'
       - 'core/v0.3.71/**'
       - 'core/v0.3.72/**'
       - 'core/v0.3.73/**'
@@ -126,7 +126,7 @@ on:
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.47.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.62.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json'
+      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.78.json'
       - 'README.md'
       - 'docs/CSS-SCOPE-CONTRACT.md'
       - 'loader/README.md'
@@ -178,7 +178,7 @@ jobs:
           node --check core/v0.3.67/Freesia-Messenger.js
            node --check core/v0.3.68/Freesia-Messenger.js
            node --check core/v0.3.69/Freesia-Messenger.js
-           node --check core/v0.3.70/Freesia-Messenger.js
+           node --check core/v0.3.78/Freesia-Messenger.js
            node --check core/v0.3.71/Freesia-Messenger.js
           node --check core/v0.3.72/Freesia-Messenger.js
           node --check core/v0.3.73/Freesia-Messenger.js
@@ -219,17 +219,17 @@ jobs:
           const loader = fs.readFileSync(loaderPath, 'utf8');
           const loaderManifest = JSON.parse(fs.readFileSync('loader/latest.json', 'utf8'));
           const loaderRelease = JSON.parse(fs.readFileSync('loader/runtime/v0.1.9/release.json', 'utf8'));
-          const corePath = 'core/v0.3.70/Freesia-Messenger.js';
+          const corePath = 'core/v0.3.78/Freesia-Messenger.js';
           const core = fs.readFileSync(corePath, 'utf8');
           const coreManifest = JSON.parse(fs.readFileSync('latest.json', 'utf8'));
-          const coreRelease = JSON.parse(fs.readFileSync('core/v0.3.70/release.json', 'utf8'));
+          const coreRelease = JSON.parse(fs.readFileSync('core/v0.3.78/release.json', 'utf8'));
           const testManifest = JSON.parse(fs.readFileSync('channels/test.json', 'utf8'));
           assert.match(testManifest.release.source_path, /^core\/v[0-9]+\.[0-9]+\.[0-9]+\/Freesia-Messenger\.js$/);
           const testCorePath = testManifest.release.source_path;
           const testCore = fs.readFileSync(testCorePath, 'utf8');
           const testRelease = JSON.parse(fs.readFileSync(testCorePath.replace(/Freesia-Messenger\.js$/, 'release.json'), 'utf8'));
           const current = fs.readFileSync('core/current/Freesia-Messenger-ESM.js', 'utf8');
-          const esmPkg = JSON.parse(fs.readFileSync('install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json', 'utf8'));
+          const esmPkg = JSON.parse(fs.readFileSync('install/Freesia-Messenger-GitHub-ESM-Import-v0.3.78.json', 'utf8'));
           const oldEsm = JSON.parse(fs.readFileSync('install/Freesia-Messenger-GitHub-ESM-Import-v0.3.38.json', 'utf8'));
           const sha = value => crypto.createHash('sha256').update(value, 'utf8').digest('hex');
           const bytes = value => Buffer.byteLength(value, 'utf8');
@@ -264,7 +264,7 @@ jobs:
           assert.match(loader, /main\/latest\.json/);
           assert.match(loader, /main\/channels\/test\.json/);
           assert.doesNotMatch(loader, /test-bootstrap-toast-cleanup/);
-          assert.equal(coreManifest.latest_version, '0.3.70');
+          assert.equal(coreManifest.latest_version, '0.3.78');
           assert.equal(coreManifest.schema_version, 1);
           assert.equal(coreManifest.project, 'Freesia Messenger');
           assert.equal(coreManifest.channel, 'stable');
@@ -274,7 +274,7 @@ jobs:
           assert.equal(coreManifest.release.source_url, repo + coreManifest.release.source_commit + '/' + corePath);
           assert.equal(coreManifest.release.sha256, sha(core));
           assert.equal(coreManifest.release.size_bytes, bytes(core));
-          assert.equal(coreRelease.version, '0.3.70');
+          assert.equal(coreRelease.version, '0.3.78');
           assert.equal(coreRelease.source_commit, coreManifest.release.source_commit);
           assert.equal(coreRelease.sha256, coreManifest.release.sha256);
           assert.equal(coreRelease.size_bytes, coreManifest.release.size_bytes);
@@ -282,7 +282,7 @@ jobs:
           assert.equal(testManifest.channel, 'test');
           assert.equal(testManifest.latest_version, '0.3.77');
           assert.ok(testManifest.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 must retain the ten-release cap');
-           assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.70'), 'New Stable Core v0.3.70 must remain adoptable from Test');
+           assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.78'), 'New Stable Core v0.3.78 must remain adoptable from Test');
            assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.62'), 'Previous Stable Core v0.3.62 must remain adoptable');
            assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.76'), 'Previous Test Core v0.3.76 must remain adoptable');
            assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.75'), 'Previous Test Core v0.3.75 must remain adoptable');

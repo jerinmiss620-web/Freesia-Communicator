@@ -16,17 +16,9 @@
     "size_bytes": 591546,
     "changelog_path": "core/v0.3.77/CHANGELOG.md"
   },
-  "status": "Test v0.3.77：新增 TauriTavern 2.4.0 Connection Profiles / Save Model Only 兼容；按宿主能力选择请求传输，防止 Text Completion 或保存模型误走 OpenAI-only sendRequest；iPhone 式 API 设置保持独立详情页。Stable v0.3.70 不变。",
-  "notes": "保留 TT v0.3.52、固定旧版 v0.3.41 / v0.3.42、上一正式版 v0.3.62 / v0.3.70，以及最近测试回退快照 v0.3.72–v0.3.76；本轮新增 v0.3.77，并移除最旧未固定测试快照 v0.3.71。",
+  "status": "Stable v0.3.78 已正式发布；Test v0.3.77 保留用于回退。",
+  "notes": "保留 TT v0.3.52、固定旧版 v0.3.42、上一正式版 v0.3.70，以及 Test v0.3.72–v0.3.77；新增 Stable v0.3.78 作为可回退快照。",
   "adoptable_releases": [
-    {
-      "version": "0.3.41",
-      "source_path": "core/v0.3.41/Freesia-Messenger.js",
-      "source_commit": "ebabdbddad473957f82f2ce9cbe45ceac1d83488",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/ebabdbddad473957f82f2ce9cbe45ceac1d83488/core/v0.3.41/Freesia-Messenger.js",
-      "sha256": "e1aade3ad8c2380c91d0b82da01c687ef1a9fa8c0c2ab5f92a266551873aec7a",
-      "size_bytes": 394757
-    },
     {
       "version": "0.3.42",
       "source_path": "core/v0.3.42/Freesia-Messenger.js",
@@ -118,6 +110,14 @@
       "sha256": "e9e0518867c78b6846cc257d4485b98885c51ec451a3d9ca57d8479d1fd48777",
       "size_bytes": 584149,
       "changelog_path": "core/v0.3.76/CHANGELOG.md"
+    },
+    {
+      "version": "0.3.78",
+      "source_path": "core/v0.3.78/Freesia-Messenger.js",
+      "source_commit": "598a467a9e0442faea39d02ce584b41302f253a5",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/598a467a9e0442faea39d02ce584b41302f253a5/core/v0.3.78/Freesia-Messenger.js",
+      "sha256": "74cffba81c5ab01da103359dc4c4dff3d89f7f2935f78693f33869954dd50462",
+      "size_bytes": 591448
     }
   ]
 }
