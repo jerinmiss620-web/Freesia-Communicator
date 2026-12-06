@@ -78,7 +78,7 @@ assert(source.includes('通讯侠 v' + EXPECTED_VERSION + ' 已启动'), 'Core s
 assert(source.includes('const HOST_WIN = SCRIPT_WIN.parent;'), 'Core must use the direct parent Tavern host');
 assert(source.includes('data-fm-ext-field="update-channel"'), 'Stable Core must expose the folded Stable / Test channel selector');
 const refreshPositions = [...source.matchAll(/data-fm-action="api-model-refresh"/g)].map(match => match.index);
-assert.equal(refreshPositions.length, 2, 'Stable API and Model detail pages must each expose one model refresh action');
+assert(refreshPositions.length === 2, 'Stable API and Model detail pages must each expose one model refresh action');
 for (const position of refreshPositions) {
   const sectionStart = source.lastIndexOf('<section class="fm-ios-section">', position);
   assert(sectionStart >= 0 && !source.slice(sectionStart, position).includes('fm-ios-group fm-ios-action-group'), 'Model refresh action must not be wrapped in a second action-group frame');
