@@ -5,29 +5,29 @@
 | Item | Value |
 |---|---|
 | Current Stable Core | **v0.3.70** |
-| Current Test Core | **v0.3.75** |
+| Current Test Core | **v0.3.77** |
 | Previous Stable rollback | **v0.3.62** |
 | Remote Loader | **v0.1.9** |
 | Permanent Bootstrap | **1.0.8** |
 | Immutable Stable source | `core/v0.3.70/Freesia-Messenger.js` |
-| Immutable Test source | `core/v0.3.75/Freesia-Messenger.js` |
+| Immutable Test source | `core/v0.3.77/Freesia-Messenger.js` |
 | Current ESM alias | `core/current/Freesia-Messenger-ESM.js` |
 | Stable importer | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json` |
 | Original ESM script ID | `6ba49b66-ace8-4db4-acbd-292b6dde4ced` |
 | Stable source commit | `b7ada648671bab1e1094ca0a7dffc0586435373f` |
 | Stable SHA-256 | `6a31a3209e0c967009efa7f549b92abaecf85ba84479dd083c05d567ad160b3f` |
-| Test source commit | `41b09b74b5f7bef4008878338e3b3adbd84d30be` |
-| Test SHA-256 | `bcf60e994d4226071c7d34ef45b6a111381a209cd5c4f561e7f14633d63359f9` |
-| UTF-8 byte length | Stable: `479373` · Test: `561311` |
+| Test source commit | `fa1745b33cbd474d2ac760e73fe09213eb966a9e` |
+| Test SHA-256 | `8b5adb878c5fb5f7b99c27f090d826885b8f1d0a87b9770dc93502c0770f81fe` |
+| UTF-8 byte length | Stable: `479373` · Test: `591546` |
 
 ## Update-channel behavior
 
-- The folded 「软件更新」 section exposes a Stable / Test selector on Stable v0.3.70 and Test v0.3.75.
+- The folded 「软件更新」 section exposes a Stable / Test selector on Stable v0.3.70 and Test v0.3.77.
 - The selector reads the active channel from Remote Loader `getInfo()` and switches through `setChannel()`; the preference is stored separately in each Tavern host's localStorage.
 - Switching channel triggers a remote manifest check. The 「立即检查更新」 action can manually check and install the selected channel through the existing Remote Loader.
 - Switching from a newer Test version to Stable uses the Loader's explicit channel-switch confirmation; source SHA-256 validation and Last Known Good / Previous rollback remain in force.
 - Manual update remains available on older Loaders that implement `checkRemote()`, `getInfo()`, and `loadRemote()`, even if they do not yet implement `setChannel()`.
-- Test v0.3.75 keeps the ten-entry adoptable-release cap and retains TT v0.3.52, previous Stable v0.3.62, new Stable v0.3.70, previous Test v0.3.69–v0.3.74, and pinned legacy v0.3.41 / v0.3.42 records. Older Test v0.3.68 and earlier remain immutable source snapshots but are no longer in the limited adoptable list.
+- Test v0.3.77 keeps the ten-entry adoptable-release cap: pinned legacy v0.3.41 / v0.3.42, v0.3.52, previous Stable v0.3.62, current Stable v0.3.70, and prior Test snapshots v0.3.72–v0.3.76. v0.3.71 and older unpinned snapshots are outside the current rollback list.
 
 ## Contacts extraction regression
 
@@ -37,7 +37,27 @@
 - Long messages are split into consecutive segments and batched by total length; they are not silently truncated to a per-message limit.
 - Simulator and multi-character profile extraction recognizes named people in character bios, profiles, character lists, relationship sheets, and background descriptions, even without direct dialogue or current interaction.
 - The AI no longer decides whether a candidate is suitable for independent messaging; users decide which candidates to adopt. An empty first pass triggers one relaxed re-scan.
-- Stable v0.3.70 inlines the exact release-neutral module in `src/contacts-runtime.js`; the Test v0.3.75 snapshot keeps the test channel ahead of Stable.
+- Stable v0.3.70 inlines the exact release-neutral module in `src/contacts-runtime.js`; the Test v0.3.77 snapshot keeps the test channel ahead of Stable.
+
+## API Connection Profile and model catalog compatibility
+
+- Saved-profile discovery reads `extensionSettings.connectionManager.profiles` directly, with the legacy `extension_settings.connection_manager.profiles` alias retained.
+- TauriTavern 2.4.0 also stores Save Model Only entries in `extensionSettings.connectionManager.modelTargets`; these are catalogued separately from Connection Profiles and retain a distinct `modelTarget` selection kind.
+- TauriTavern 2.4.0 `ConnectionManagerRequestService` supports OpenAI Chat Completion only. Use `sendRequest` only when the host confirms the selected Connection Profile is supported; Text Completion profiles and all model targets bypass it.
+- Model-target requests preserve the saved API identifier, model, endpoint, provider-specific `secretRef`, custom API format and adapter hints. Text targets use `TextCompletionService`; Chat targets use `ChatCompletionService`.
+- Regression fixtures use TauriTavern's actual API-map identifiers, including `custom_openai_responses` and `ooba`, rather than synthetic profile API names.
+- Discovery does not require `ConnectionManagerRequestService.sendRequest`; the `getSupportedProfiles()` compatibility fallback also works without `sendRequest`.
+- Model-list requests use the selected profile's API type, endpoint and resolved Secret Vault provider slot. They do not require the generation request service.
+- Generation prefers Connection Manager `sendRequest` when available. Otherwise Chat Completion uses `ChatCompletionService.processRequest` and Text Completion uses `TextCompletionService.processRequest`.
+- The selected profile is never silently replaced by the Tavern's current API. Text Completion requires its own saved API URL and never borrows the global Text Completion server.
+- Regression tests cover direct saved-profile and TT model-target discovery without request transport, actual TT API identifiers, both native service fallbacks, model refresh without Connection Manager, provider-specific Secret Vault overrides, adapter hints, and request-source isolation.
+
+## iPhone-style Settings UI
+
+- The main Settings page exposes a concise API 与模型 row; it does not render model selectors, API Base URL or API Key fields.
+- API source, saved profiles, model selection and custom API configuration each have their own routed detail page.
+- Direct enable/disable options use right-side Toggle controls; mutually exclusive API source choices use selected-state rows.
+- UI regression checks verify the page router, row actions, model controls, custom API fields and home-page separation.
 
 ## Repository-side validation
 
@@ -65,9 +85,13 @@ The main-branch release workflow purges jsDelivr when needed and checks the actu
 Repository and CDN checks are not a substitute for testing in the actual Tavern environment. Confirm on ST / TT and iOS where available:
 
 - Stable / Test selector shows the saved channel on each host.
-- Switching to Test checks Test v0.3.75; switching to Stable checks Stable v0.3.70.
+- Switching to Test checks Test v0.3.77; switching to Stable checks Stable v0.3.70.
 - Manual update still works if the Loader is present but channel-switch support is absent.
 - The selected channel persists after refreshing or restarting the Tavern host.
 - Existing private conversations and saved contact data remain available.
+- On each ST / TT host, the saved Chat Completion and Text Completion profiles appear even when `ConnectionManagerRequestService.sendRequest` is unavailable.
+- On TT 2.4.0, Save Model Only Chat / Text targets appear separately, remain selected after reopening settings, and use their own endpoint, model and Secret Vault reference.
+- Refresh model catalogs from each saved profile and verify the displayed models match that profile's endpoint; test generation separately through the Chat / Text fallback service.
+- Navigate API source → profile → model → custom API and back; verify the main Settings page remains concise and direct toggles stay aligned on the right.
 
 Do not describe device checks as passed until they have been performed.
