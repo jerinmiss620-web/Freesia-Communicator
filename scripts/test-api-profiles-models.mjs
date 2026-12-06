@@ -147,7 +147,7 @@ assert.equal(huggingFaceModel.model, 'tgi');
 
 const profileCatalogCode = section('function getMessengerApiProfileKind(', 'function normalizeMessengerModelCatalog');
 const profileCatalogApi = new Script(
-  '(() => {' + profileCatalogCode + '\\nreturn { getMessengerApiProfileKind, getMessengerApiProfileCatalog };})()',
+  '(() => {' + profileCatalogCode + '\nreturn { getMessengerApiProfileKind, getMessengerApiProfileCatalog };})()',
   { filename: 'api-profile-catalog-test.js' },
 ).runInNewContext({ getTavernContext: () => null });
 const chatProfile = { id: 'cc1', mode: 'cc', api: 'openai:custom', name: 'Chat API', model: 'chat-model' };
@@ -244,7 +244,7 @@ let secretStateForResolver = {};
 let secretReadFailure = false;
 let secretReadCalls = 0;
 const secretResolverApi = new Script(
-  '(() => {' + secretResolverCode + '\\nreturn { getMessengerApiProfileSecretKey, resolveMessengerApiProfileSecretId };})()',
+  '(() => {' + secretResolverCode + '\nreturn { getMessengerApiProfileSecretKey, resolveMessengerApiProfileSecretId };})()',
   { filename: 'api-profile-secret-resolution-test.js' },
 ).runInNewContext({
   requestMessengerApiJson: async (path, body, context, omitContentType) => {
