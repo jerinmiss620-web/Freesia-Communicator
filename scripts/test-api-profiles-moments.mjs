@@ -3,13 +3,13 @@ import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
 const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-const release = JSON.parse(await readFile(new URL('../core/v0.3.75/release.json', import.meta.url), 'utf8'));
+const release = JSON.parse(await readFile(new URL('../core/v0.3.77/release.json', import.meta.url), 'utf8'));
 const source = await readFile(new URL('../' + manifest.release.source_path, import.meta.url), 'utf8');
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 
-assert.equal(manifest.latest_version, '0.3.75');
-assert.equal(manifest.release.version, '0.3.75');
-assert.equal(release.version, '0.3.75');
+assert.equal(manifest.latest_version, '0.3.77');
+assert.equal(manifest.release.version, '0.3.77');
+assert.equal(release.version, '0.3.77');
 assert.equal(stable.latest_version, '0.3.70', 'Stable pointer must remain unchanged');
 new Script(source, { filename: manifest.release.source_path });
 
@@ -24,8 +24,25 @@ const generation = section('async function generateMessengerContent(', 'async fu
 assert.match(source, /API_PROFILE_KEY = 'freesia_messenger_api_profile_v1'/);
 assert.match(source, /ConnectionManagerRequestService/);
 assert.match(source, /getSupportedProfiles\(\)/);
+
+assert.match(source, /function extensionSettingsForMessengerProfile\(context\)/,
+  'Connection Manager data must be read through the shared host compatibility accessor');
+assert.match(source, /const manager = extensionSettings\?\.connectionManager \|\| extensionSettings\?\.connection_manager/);
+assert.match(source, /Array\.isArray\(manager\?\.profiles\)/,
+  'Saved Connection Profiles must be read directly from the persisted manager collection');
+assert.match(source, /Array\.isArray\(manager\?\.modelTargets\)/,
+  'TauriTavern Save Model Only entries must be read directly from the persisted model-target collection');
+assert(source.includes('async function sendMessengerApiProfileRequest'));
+assert(source.includes('ChatCompletionService'));
+assert(source.includes('TextCompletionService'));
+assert(source.includes('function renderSettingsHome()'));
+assert(source.includes('function renderApiSourceSettingsPage()'));
+assert(source.includes('function renderApiProfileSettingsPage()'));
+assert(source.includes('function renderApiModelSettingsPage()'));
+assert(source.includes('function renderApiCustomSettingsPage()'));
 assert.match(source, /data-fm-api-profile/);
-assert.match(generation, /selectedProfileInfo\.service\.sendRequest/);
+assert.match(generation, /sendMessengerApiProfileRequest/);
+assert.ok(!generation.includes('selectedProfileInfo.service.sendRequest'));
 assert.match(generation, /includePreset: true, includeInstruct: true/);
 assert.match(generation, /result = await context\.generateRaw\(rawOptions\)/, 'Default path must continue to use Tavern active API');
 assert.doesNotMatch(generation, /context\.mainApi\s*=(?!=)/, 'Selecting a profile must not switch Tavern global API');
@@ -51,4 +68,4 @@ assert.doesNotMatch(commentRetry, /post\.authorType !== 'char'/, 'User comments 
 
 assert.match(source, /const COMMUNITY_DATA_KEY = 'freesia_messenger_community_v1'/, 'Community storage remains present and independent');
 assert.match(source, /state\.momentPostSending/);
-console.log('PASS: API Connection Profiles, Tavern API fallback, User Moments, Char comment/ignore decisions, and Stable pointer isolation.');
+console.log('PASS: v0.3.77 Connection Profile discovery, Chat/Text request fallback, iPhone-style API settings, User Moments and Stable pointer isolation.');
