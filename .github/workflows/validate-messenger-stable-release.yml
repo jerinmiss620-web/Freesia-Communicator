@@ -45,6 +45,7 @@ on:
       - 'core/v0.3.72/**'
       - 'core/v0.3.73/**'
       - 'core/v0.3.74/**'
+      - 'core/v0.3.75/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
@@ -109,6 +110,7 @@ on:
       - 'core/v0.3.72/**'
       - 'core/v0.3.73/**'
       - 'core/v0.3.74/**'
+      - 'core/v0.3.75/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
@@ -177,6 +179,7 @@ jobs:
           node --check core/v0.3.72/Freesia-Messenger.js
           node --check core/v0.3.73/Freesia-Messenger.js
           node --check core/v0.3.74/Freesia-Messenger.js
+          node --check core/v0.3.75/Freesia-Messenger.js
           node --check scripts/test-contacts.mjs
           node --check scripts/test-api-profiles-moments.mjs
           node --check scripts/test-api-profiles-models.mjs
