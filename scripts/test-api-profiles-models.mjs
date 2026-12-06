@@ -4,14 +4,14 @@ import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
 const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-const release = JSON.parse(await readFile(new URL('../core/v0.3.73/release.json', import.meta.url), 'utf8'));
-const source = await readFile(new URL('../core/v0.3.73/Freesia-Messenger.js', import.meta.url), 'utf8');
+const release = JSON.parse(await readFile(new URL('../core/v0.3.74/release.json', import.meta.url), 'utf8'));
+const source = await readFile(new URL('../core/v0.3.74/Freesia-Messenger.js', import.meta.url), 'utf8');
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 
-assert.equal(manifest.latest_version, '0.3.73');
-assert.equal(manifest.release.version, '0.3.73');
-assert.equal(release.version, '0.3.73');
-assert.equal(release.source_path, 'core/v0.3.73/Freesia-Messenger.js');
+assert.equal(manifest.latest_version, '0.3.74');
+assert.equal(manifest.release.version, '0.3.74');
+assert.equal(release.version, '0.3.74');
+assert.equal(release.source_path, 'core/v0.3.74/Freesia-Messenger.js');
 assert.equal(manifest.release.source_commit, release.source_commit);
 assert.equal(manifest.release.sha256, release.sha256);
 assert.equal(manifest.release.size_bytes, release.size_bytes);
@@ -19,8 +19,8 @@ assert.equal(release.sha256, createHash('sha256').update(source, 'utf8').digest(
 assert.equal(release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert.equal(stable.latest_version, '0.3.70', 'Stable pointer must remain unchanged');
 assert(manifest.adoptable_releases.length <= 10, 'Test rollback list must stay within ten releases');
-assert(manifest.adoptable_releases.some(item => item.version === '0.3.72'), 'Previous Test v0.3.72 must remain adoptable');
-assert(!manifest.adoptable_releases.some(item => item.version === '0.3.66'), 'Oldest Test snapshot should be dropped to retain the ten-release cap');
+assert(manifest.adoptable_releases.some(item => item.version === '0.3.73'), 'Previous Test v0.3.73 must remain adoptable');
+assert(!manifest.adoptable_releases.some(item => item.version === '0.3.67'), 'Oldest Test snapshot should be dropped to retain the ten-release cap');
 
 new Script(source, { filename: release.source_path });
 
@@ -231,4 +231,79 @@ const failedWrite = createSecretHarness([], true);
 await assert.rejects(failedWrite.api.writeMessengerCustomApiSecret({}, 'Rollback profile', 'custom-key'));
 assert.equal(failedWrite.secrets.length, 0, 'Failed key rotation must remove the temporary placeholder and new secret');
 
-console.log('PASS: model catalog discovery, source isolation, Connection Profiles, custom API CRUD, Secret Vault rollback, and Messenger-only generation routing.');
+const protectedGlobalKey = createSecretHarness([{ id: 'tavern-active', active: true, label: 'Tavern key' }, { id: 'messenger-key', active: false, label: 'Messenger key' }]);
+assert.equal(await protectedGlobalKey.api.deleteMessengerCustomApiSecret({}, 'messenger-key'), true);
+assert.equal(protectedGlobalKey.secrets.some(item => item.id === 'messenger-key'), false);
+assert.equal(protectedGlobalKey.secrets.find(item => item.id === 'tavern-active').active, true);
+const activeKeyDelete = createSecretHarness([{ id: 'tavern-active', active: true, label: 'Tavern key' }]);
+assert.equal(await activeKeyDelete.api.deleteMessengerCustomApiSecret({}, 'tavern-active'), false);
+assert.equal(activeKeyDelete.secrets.find(item => item.id === 'tavern-active').active, true, 'Deleting a config must not delete the Tavern active key');
+
+const saveCode = section('async function saveMessengerCustomApiConfig()', 'async function deleteMessengerCustomApiConfig()');
+const deleteCode = section('async function deleteMessengerCustomApiConfig()', 'function startMessengerCustomApiDraft()');
+assert(saveCode.includes('sameApiIdentity') && saveCode.includes('retainedModels'), 'Editing a custom endpoint/key must invalidate its old model catalog');
+assert(saveCode.includes('if (state.apiModelBusy)'), 'Saving a custom API must not overlap model discovery');
+assert(deleteCode.includes('if (state.apiModelBusy)'), 'Deleting a custom API must not overlap model discovery');
+
+const refreshCode = section('async function refreshMessengerApiModels()', 'async function saveMessengerCustomApiConfig()');
+const refreshState = {
+  apiMode: 'custom', apiProfileId: '', apiCustomConfigId: 'custom-a',
+  apiCustomConfigs: [{ id: 'custom-a', models: [] }, { id: 'custom-b', models: [] }],
+  apiModelCatalogs: {}, apiModelBusy: false, apiCustomBusy: false,
+  apiModelStatus: '', destroyed: false,
+};
+let resolveRefresh;
+let refreshPersistCount = 0;
+const refreshModels = new Script(
+  '(() => {' + refreshCode + '\nreturn refreshMessengerApiModels;})()',
+  { filename: 'api-model-refresh-stale-result-test.js' },
+).runInNewContext({
+  state: refreshState,
+  getTavernContext: () => ({}),
+  getMessengerApiSourceKey: () => refreshState.apiMode + ':' + refreshState.apiCustomConfigId,
+  getMessengerApiStatusRequest: () => ({ path: '/status', body: {} }),
+  requestMessengerApiJson: () => new Promise(resolve => { resolveRefresh = resolve; }),
+  normalizeMessengerModelCatalog: items => Array.isArray(items) ? items : [],
+  mergeMessengerModelCatalogs: (...catalogs) => catalogs.flat(),
+  getMessengerCurrentApiModelInfo: () => ({ models: [] }),
+  getSelectedMessengerApiProfile: () => null,
+  getMessengerApiModelOptions: () => [],
+  persistMessengerApiSettings: () => { refreshPersistCount++; },
+  renderSettings: () => {},
+});
+const pendingRefresh = refreshModels();
+assert.equal(refreshState.apiModelBusy, true);
+refreshState.apiCustomConfigId = 'custom-b';
+refreshState.apiModelStatus = '用户已切换到另一份 API 配置';
+resolveRefresh({ data: [{ id: 'model-from-custom-a' }] });
+await pendingRefresh;
+assert.deepEqual(refreshState.apiCustomConfigs.map(item => item.models), [[], []], 'A late response from API A must not populate API B');
+assert.equal(refreshState.apiModelCatalogs['custom:custom-a'], undefined);
+assert.equal(refreshPersistCount, 0, 'A stale model response must not be persisted');
+assert.equal(refreshState.apiModelStatus, '用户已切换到另一份 API 配置', 'A stale response must not overwrite the new selection status');
+assert.equal(refreshState.apiModelBusy, false);
+
+const lockedRefreshState = { ...refreshState, apiModelBusy: false, apiCustomBusy: true };
+let lockedRefreshCalls = 0;
+const lockedRefresh = new Script(
+  '(() => {' + refreshCode + '\nreturn refreshMessengerApiModels;})()',
+  { filename: 'api-model-refresh-lock-test.js' },
+).runInNewContext({
+  state: lockedRefreshState,
+  getTavernContext: () => { lockedRefreshCalls++; return {}; },
+  renderSettings: () => {},
+});
+await lockedRefresh();
+assert.equal(lockedRefreshCalls, 0, 'Model refresh must not run while Secret Vault writes are in progress');
+
+const generationCode = section(
+  'const selectedProfileInfo = getSelectedMessengerApiProfile(context);',
+  'async function savePhoneRecord('
+);
+assert(generationCode.includes('custom_url: selectedCustomApi.baseUrl'));
+assert(generationCode.includes('secret_id: selectedCustomApi.secretId || undefined'));
+assert(generationCode.includes('result = await context.generateRaw(rawOptions)'), 'Default current API path must remain intact');
+assert(generationCode.includes('context.ChatCompletionService.processRequest'), 'Custom API must use an independent Chat Completion request');
+assert(generationCode.includes('context.TextCompletionService.processRequest'), 'Current Text Completion model override must use an independent request');
+
+console.log('PASS: model catalog discovery, stale-response isolation, Connection Profiles, custom API CRUD, Secret Vault active-key protection/rollback, and Messenger-only generation routing.');
