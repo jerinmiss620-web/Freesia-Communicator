@@ -179,7 +179,7 @@ assert.equal(profileCatalogApi.getMessengerApiProfileKind(unsupportedProfile, pr
 
 const profileLabelCode = section('function messengerApiProfileOptionLabel(', 'function getSelectedMessengerApiProfile(');
 const profileLabelApi = new Script(
-  '(() => {' + profileCatalogCode + '\\n' + profileLabelCode + '\nreturn messengerApiProfileLabel;})()',
+  '(() => {' + profileCatalogCode + '\n' + profileLabelCode + '\nreturn messengerApiProfileLabel;})()',
   { filename: 'api-profile-label-test.js' },
 ).runInNewContext({ getTavernContext: () => null });
 assert.equal(profileLabelApi(chatProfile, profileCatalogContext), 'Chat Completion · Chat API · chat-model');
