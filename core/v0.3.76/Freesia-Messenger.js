@@ -27,7 +27,6 @@
   const ENABLED_KEY = 'freesia_messenger_enabled_v1';
   const PROACTIVE_KEY = 'freesia_messenger_proactive_v1';
   const API_PROFILE_KEY = 'freesia_messenger_api_profile_v1';
-  const API_PROFILE_KIND_KEY = 'freesia_messenger_api_profile_kind_v1';
   const API_SOURCE_KEY = 'freesia_messenger_api_source_v1';
   const API_CUSTOM_CONFIGS_KEY = 'freesia_messenger_api_custom_configs_v1';
   const API_CUSTOM_CONFIG_KEY = 'freesia_messenger_api_custom_config_v1';
@@ -83,7 +82,7 @@
     proactive: { enabled: false, interval: 15, cooldown: 30, limit: 0, notify: true },
     proactiveTimer: null, proactiveRunning: false, proactiveStatus: '', proactiveDue: new Map(),
     proactiveResults: new Map(), proactiveConfigEpoch: 0, extensionStatus: '', apiTesting: false, backupBusy: false,
-    apiProfileId: '', apiProfileKind: 'profile', apiProfileStatus: '',
+    apiProfileId: '', apiProfileStatus: '',
     apiMode: 'current', apiCustomConfigId: '', apiCustomConfigs: [],
     apiCustomDraft: { id: '', name: '', baseUrl: '', model: '', secretId: '', apiKey: '' },
     apiModel: '', apiModelSourceKey: '', apiModelCatalogs: {}, apiModelStatus: '', apiModelBusy: false, apiCustomBusy: false,
@@ -689,7 +688,7 @@
     return null;
   }
 
-    function extensionSettingsForMessengerProfile(context) {
+  function extensionSettingsForMessengerProfile(context) {
     return context?.extensionSettings || context?.extension_settings ||
       HOST_WIN?.extension_settings || HOST_WIN?.extensionSettings || {};
   }
@@ -729,98 +728,55 @@
     const connectionManagerDisabled = Array.isArray(disabledExtensions) && disabledExtensions.includes('connection-manager');
     try {
       let rawProfiles = Array.isArray(manager?.profiles) ? manager.profiles : null;
-      let rawModelTargets = Array.isArray(manager?.modelTargets) ? manager.modelTargets : null;
-      const sourceRoot = extensionSettings?.connectionManager || extensionSettings?.connection_manager
-        ? (extensionSettings?.connectionManager ? 'context.extensionSettings.connectionManager' : 'context.extension_settings.connection_manager')
-        : '';
-      if (rawProfiles === null && rawModelTargets === null &&
-          typeof service?.getSupportedProfiles === 'function' && !connectionManagerDisabled) {
+      let sourcePath = Array.isArray(extensionSettings?.connectionManager?.profiles)
+        ? 'context.extensionSettings.connectionManager.profiles'
+        : Array.isArray(extensionSettings?.connection_manager?.profiles)
+          ? 'context.extension_settings.connection_manager.profiles'
+          : '';
+      if (!Array.isArray(rawProfiles) && typeof service?.getSupportedProfiles === 'function' && !connectionManagerDisabled) {
         try {
           rawProfiles = service.getSupportedProfiles();
-          rawModelTargets = [];
+          sourcePath = 'ConnectionManagerRequestService.getSupportedProfiles()';
         } catch {}
       }
-      if (rawProfiles === null && rawModelTargets === null) {
+      if (!Array.isArray(rawProfiles)) {
         return {
-          available: false, service, profiles: [], modelTargets: [],
-          unsupportedProfiles: [], unsupportedModelTargets: [],
-          unmappedProfiles: [], unmappedModelTargets: [],
+          available: false, service, profiles: [], unsupportedProfiles: [], unmappedProfiles: [],
           totalProfiles: 0, sourcePath: '', connectionManagerDisabled,
-          reason: '当前酒馆上下文没有暴露 Connection Manager 保存列表；已检查 connectionManager.profiles 和 connectionManager.modelTargets。',
+          reason: '当前酒馆上下文没有暴露 Connection Manager 保存方案列表；已检查 extensionSettings.connectionManager.profiles 和兼容别名。',
         };
       }
-      if (rawProfiles === null) rawProfiles = [];
-      if (rawModelTargets === null) rawModelTargets = [];
-
       const profiles = [];
-      const modelTargets = [];
       const unsupportedProfiles = [];
-      const unsupportedModelTargets = [];
       const unmappedProfiles = [];
-      const unmappedModelTargets = [];
-      const collect = (items, supported, unsupported, unmapped) => {
-        for (const item of items) {
-          if (!item || item.id == null || !String(item.id).trim()) continue;
-          const kind = getMessengerApiProfileKind(item, context);
-          if (kind) {
-            supported.push(item);
-            if (!getMessengerApiProfileMap(item, context)) unmapped.push(item);
-          } else {
-            unsupported.push(item);
-          }
+      for (const profile of rawProfiles) {
+        if (!profile || profile.id == null || !String(profile.id).trim()) continue;
+        const kind = getMessengerApiProfileKind(profile, context);
+        if (kind) {
+          profiles.push(profile);
+          if (!getMessengerApiProfileMap(profile, context)) unmappedProfiles.push(profile);
+        } else {
+          unsupportedProfiles.push(profile);
         }
-      };
-      collect(rawProfiles, profiles, unsupportedProfiles, unmappedProfiles);
-      collect(rawModelTargets, modelTargets, unsupportedModelTargets, unmappedModelTargets);
-
-      const totalProfiles = rawProfiles.length + rawModelTargets.length;
-      const recognizedCount = profiles.length + modelTargets.length;
-      const unmappedCount = unmappedProfiles.length + unmappedModelTargets.length;
-      const sourceParts = [];
-      if (Array.isArray(manager?.profiles)) sourceParts.push(sourceRoot + '.profiles');
-      if (Array.isArray(manager?.modelTargets)) sourceParts.push(sourceRoot + '.modelTargets');
-      const sourcePath = sourceParts.join(' + ') || (rawProfiles.length ? 'ConnectionManagerRequestService.getSupportedProfiles()' : '');
-      const reason = recognizedCount
-        ? (unmappedCount
-          ? '已读取 ' + totalProfiles + ' 份连接项目并识别 ' + recognizedCount + ' 份；其中 ' + unmappedCount + ' 份暂缺 API 映射。'
+      }
+      const reason = profiles.length
+        ? (unmappedProfiles.length
+          ? '已读取 ' + rawProfiles.length + ' 份方案并识别 ' + profiles.length + ' 份；其中 ' + unmappedProfiles.length + ' 份暂缺 API 映射，需检查当前宿主的 CONNECT_API_MAP。'
           : '')
-        : totalProfiles
-          ? '已读取 ' + totalProfiles + ' 份连接项目，但没有识别到可用的 Chat Completion / Text Completion 项目。'
-          : '已连接到 Connection Manager；当前连接方案和保存模型列表均为空。';
+        : rawProfiles.length
+          ? '已读取 ' + rawProfiles.length + ' 份保存方案，但没有识别到可用的 Chat Completion / Text Completion API 方案。'
+          : '已连接到 Connection Manager；当前保存方案列表为空。';
       return {
-        available: true, service, profiles, modelTargets,
-        unsupportedProfiles, unsupportedModelTargets,
-        unmappedProfiles, unmappedModelTargets,
-        totalProfiles, sourcePath, connectionManagerDisabled, reason,
+        available: true, service, profiles, unsupportedProfiles, unmappedProfiles,
+        totalProfiles: rawProfiles.length, sourcePath, connectionManagerDisabled, reason,
       };
     } catch (error) {
       return {
-        available: false, service, profiles: [], modelTargets: [],
-        unsupportedProfiles: [], unsupportedModelTargets: [],
-        unmappedProfiles: [], unmappedModelTargets: [],
+        available: false, service, profiles: [], unsupportedProfiles: [], unmappedProfiles: [],
         totalProfiles: 0, sourcePath: '', connectionManagerDisabled,
         reason: '读取酒馆连接配置文件失败：' + String(error?.message || error || '未知错误'),
       };
     }
-  }
-
-  function messengerApiConnectionServiceSupportsProfile(service, profile, apiMap, itemKind) {
-    if (itemKind !== 'profile' || !service) return false;
-    if (typeof service.isProfileSupported === 'function') {
-      try { return service.isProfileSupported(profile) === true; } catch { return false; }
-    }
-    if (typeof service.getSupportedProfiles === 'function') {
-      try {
-        return service.getSupportedProfiles().some(item => String(item?.id || '') === String(profile?.id || ''));
-      } catch { return false; }
-    }
-    if (typeof service.getAllowedTypes === 'function') {
-      try {
-        const allowed = service.getAllowedTypes();
-        return !!allowed && Object.prototype.hasOwnProperty.call(allowed, String(apiMap?.selected || ''));
-      } catch { return false; }
-    }
-    return false;
   }
 
   async function sendMessengerApiProfileRequest(context, profile, apiMap, prompt, maxTokens, custom = {}, overridePayload = {}) {
@@ -828,64 +784,48 @@
     const disabledExtensions = extensionSettings?.disabledExtensions || extensionSettings?.disabled_extensions || [];
     const connectionManagerDisabled = Array.isArray(disabledExtensions) && disabledExtensions.includes('connection-manager');
     const service = context?.ConnectionManagerRequestService || HOST_WIN?.ConnectionManagerRequestService || null;
-    const itemKind = custom.profileKind === 'modelTarget' || profile?.kind === 'tauritavern.modelTarget'
-      ? 'modelTarget' : 'profile';
-    const selectedApiMap = apiMap || getMessengerApiProfileMap(profile, context);
-    if (!selectedApiMap) {
-      throw new Error('已读取连接项目「' + String(profile?.name || profile?.id || '未命名项目') +
-        '」，但当前宿主没有提供该项目对应的 CONNECT_API_MAP；不会重置配置或改用酒馆当前 API。');
-    }
-    if (!connectionManagerDisabled && typeof service?.sendRequest === 'function' &&
-        messengerApiConnectionServiceSupportsProfile(service, profile, selectedApiMap, itemKind)) {
+    if (!connectionManagerDisabled && typeof service?.sendRequest === 'function') {
       return service.sendRequest(profile.id, prompt, maxTokens, custom, overridePayload);
     }
 
+    const selectedApiMap = apiMap || getMessengerApiProfileMap(profile, context);
+    if (!selectedApiMap) {
+      throw new Error('已读取连接方案「' + String(profile?.name || profile?.id || '未命名方案') +
+        '」，但当前宿主没有提供该方案对应的 CONNECT_API_MAP；方案未被重置，也不会改用酒馆当前 API。');
+    }
     const stream = custom.stream === true;
     const signal = custom.signal || null;
     const extractData = custom.extractData !== false;
     const includePreset = custom.includePreset !== false;
     const includeInstruct = custom.includeInstruct !== false;
     const instructSettings = custom.instructSettings || {};
-    const profileSecretId = profile?.secretRef?.id || profile?.['secret-id'] || undefined;
 
     if (selectedApiMap.selected === 'openai') {
       const chatService = context?.ChatCompletionService || HOST_WIN?.ChatCompletionService;
       if (typeof chatService?.processRequest !== 'function') {
-        throw new Error('当前宿主未提供 ChatCompletionService.processRequest，无法独立调用所选 Chat Completion 连接项目。');
+        throw new Error('当前宿主未提供 ChatCompletionService.processRequest，无法独立调用所选 Chat Completion 方案。');
       }
-      if (!selectedApiMap.source) throw new Error('所选 Chat Completion 项目没有有效的 API source 映射。');
+      if (!selectedApiMap.source) throw new Error('所选 Chat Completion 方案没有有效的 API source 映射。');
       const proxies = Array.isArray(extensionSettings?.proxies) ? extensionSettings.proxies : [];
       const proxy = proxies.find(item => item?.name === profile.proxy);
       const apiUrl = String(profile['api-url'] || '').trim();
-      const customApiFormat = String(profile['custom-api-format'] || '').trim();
-      if (selectedApiMap.source === 'custom' && !apiUrl) {
-        throw new Error('所选自定义 Chat Completion 项目没有保存 API URL；不会借用酒馆当前 API 地址。');
-      }
       return chatService.processRequest({
         stream,
         messages: Array.isArray(prompt) ? prompt : [{ role: 'user', content: prompt }],
         max_tokens: maxTokens,
         model: profile.model,
         chat_completion_source: selectedApiMap.source,
-        custom_api_format: customApiFormat || undefined,
-        opencode_api_format: customApiFormat || undefined,
-        opencode_endpoint: apiUrl || undefined,
-        secret_id: profileSecretId,
+        secret_id: profile['secret-id'],
         custom_url: apiUrl || undefined,
         vertexai_region: apiUrl || undefined,
         zai_endpoint: apiUrl || undefined,
         siliconflow_endpoint: apiUrl || undefined,
         minimax_endpoint: apiUrl || undefined,
-        moonshot_endpoint: apiUrl || undefined,
         pollinations_endpoint: apiUrl || undefined,
         reverse_proxy: proxy?.url,
         proxy_password: proxy?.password,
         workers_ai_account_id: profile['workers-ai-account-id'] || profile['workers_ai_account_id'] || undefined,
         custom_prompt_post_processing: profile['prompt-post-processing'],
-        custom_claude_prompt_caching: itemKind === 'modelTarget'
-          ? profile.adapterHints?.claudePromptCaching === 'enabled' : undefined,
-        custom_openai_responses_websocket: itemKind === 'modelTarget'
-          ? profile.adapterHints?.openaiResponsesMode === 'websocket' : undefined,
         ...overridePayload,
       }, {
         presetName: includePreset ? profile.preset : undefined,
@@ -895,12 +835,12 @@
     if (selectedApiMap.selected === 'textgenerationwebui') {
       const textService = context?.TextCompletionService || HOST_WIN?.TextCompletionService;
       if (typeof textService?.processRequest !== 'function') {
-        throw new Error('当前宿主未提供 TextCompletionService.processRequest，无法独立调用所选 Text Completion 连接项目。');
+        throw new Error('当前宿主未提供 TextCompletionService.processRequest，无法独立调用所选 Text Completion 方案。');
       }
-      if (!selectedApiMap.type) throw new Error('所选 Text Completion 项目没有有效的 API type 映射。');
+      if (!selectedApiMap.type) throw new Error('所选 Text Completion 方案没有有效的 API type 映射。');
       const apiServer = String(profile['api-url'] || '').trim();
       if (!apiServer) {
-        throw new Error('所选 Text Completion 连接项目没有保存 API URL；不会借用酒馆当前 Text Completion 服务器地址。');
+        throw new Error('所选 Text Completion 连接方案没有保存 API URL；不会借用酒馆当前 Text Completion 服务器地址。');
       }
       return textService.processRequest({
         stream,
@@ -909,7 +849,7 @@
         model: profile.model,
         api_type: selectedApiMap.type,
         api_server: apiServer,
-        secret_id: profileSecretId,
+        secret_id: profile['secret-id'],
         ...overridePayload,
       }, {
         instructName: includeInstruct ? profile.instruct : undefined,
@@ -918,10 +858,10 @@
       }, extractData, signal);
     }
 
-    throw new Error('当前连接项目的 API 类型不属于受支持的 Chat Completion / Text Completion。');
+    throw new Error('当前连接配置文件的 API 类型不属于受支持的 Chat Completion / Text Completion。');
   }
 
-function normalizeMessengerModelCatalog(items) {
+  function normalizeMessengerModelCatalog(items) {
     if (!Array.isArray(items)) return [];
     const output = [];
     const seen = new Set();
@@ -982,7 +922,6 @@ function normalizeMessengerModelCatalog(items) {
   function persistMessengerApiSettings() {
     try {
       HOST_WIN.localStorage.setItem(API_PROFILE_KEY, String(state.apiProfileId || ''));
-      HOST_WIN.localStorage.setItem(API_PROFILE_KIND_KEY, String(state.apiProfileKind || 'profile'));
       HOST_WIN.localStorage.setItem(API_SOURCE_KEY, String(state.apiMode || 'current'));
       HOST_WIN.localStorage.setItem(API_CUSTOM_CONFIG_KEY, String(state.apiCustomConfigId || ''));
       HOST_WIN.localStorage.setItem(API_MODEL_KEY, String(state.apiModel || ''));
@@ -1007,20 +946,12 @@ function normalizeMessengerModelCatalog(items) {
     return (hash >>> 0).toString(36);
   }
 
-    function getMessengerApiSourceKey(context = getTavernContext()) {
+  function getMessengerApiSourceKey(context = getTavernContext()) {
     if (state.apiMode === 'profile') {
-      const selected = getSelectedMessengerApiProfile(context);
-      const item = selected?.profile || null;
-      const itemKind = selected?.itemKind || (state.apiProfileKind === 'modelTarget' ? 'modelTarget' : 'profile');
-      return 'profile:' + itemKind + ':' + String(state.apiProfileId || '') + ':' + messengerApiFingerprint(item ? {
-        api: item.api,
-        mode: item.mode,
-        apiUrl: item['api-url'],
-        secretId: item.secretRef?.id || item['secret-id'],
-        secretKey: item.secretRef?.key || '',
-        customApiFormat: item['custom-api-format'],
-        proxy: item.proxy,
-        adapterHints: item.adapterHints || null,
+      const catalog = getMessengerApiProfileCatalog(context);
+      const profile = catalog.profiles.find(item => String(item.id) === String(state.apiProfileId));
+      return 'profile:' + String(state.apiProfileId || '') + ':' + messengerApiFingerprint(profile ? {
+        api: profile.api, apiUrl: profile['api-url'], secretId: profile['secret-id'], proxy: profile.proxy,
       } : null);
     }
     if (state.apiMode === 'custom') {
@@ -1053,7 +984,7 @@ function normalizeMessengerModelCatalog(items) {
     return 'current:unknown:' + String(context?.mainApi || 'unknown');
   }
 
-function getMessengerControlModelOptions(element) {
+  function getMessengerControlModelOptions(element) {
     if (!element) return [];
     const options = [];
     const isSelect = String(element.tagName || '').toUpperCase() === 'SELECT';
@@ -1128,12 +1059,13 @@ function getMessengerControlModelOptions(element) {
     return { kind: 'unsupported', source: mainApi, model: '', models: [] };
   }
 
-    function getMessengerApiModelOptions(context = getTavernContext()) {
+  function getMessengerApiModelOptions(context = getTavernContext()) {
     const sourceKey = getMessengerApiSourceKey(context);
     const cached = state.apiModelCatalogs?.[sourceKey] || [];
     if (state.apiMode === 'profile') {
-      const selected = getSelectedMessengerApiProfile(context);
-      return mergeMessengerModelCatalogs(cached, selected?.profile?.model ? [selected.profile.model] : []);
+      const catalog = getMessengerApiProfileCatalog(context);
+      const profile = catalog.profiles.find(item => String(item.id) === String(state.apiProfileId));
+      return mergeMessengerModelCatalogs(cached, profile?.model ? [profile.model] : []);
     }
     if (state.apiMode === 'custom') {
       const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
@@ -1145,8 +1077,9 @@ function getMessengerControlModelOptions(element) {
 
   function getMessengerApiDefaultModel(context = getTavernContext()) {
     if (state.apiMode === 'profile') {
-      const selected = getSelectedMessengerApiProfile(context);
-      return String(selected?.profile?.model || '');
+      const catalog = getMessengerApiProfileCatalog(context);
+      const profile = catalog.profiles.find(item => String(item.id) === String(state.apiProfileId));
+      return String(profile?.model || '');
     }
     if (state.apiMode === 'custom') {
       const config = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
@@ -1155,7 +1088,7 @@ function getMessengerControlModelOptions(element) {
     return String(getMessengerCurrentApiModelInfo(context).model || '');
   }
 
-function getMessengerApiModelOverride(context = getTavernContext()) {
+  function getMessengerApiModelOverride(context = getTavernContext()) {
     if (state.apiMode === 'custom') return '';
     return state.apiModelSourceKey === getMessengerApiSourceKey(context) ? String(state.apiModel || '').trim() : '';
   }
@@ -1169,43 +1102,40 @@ function getMessengerApiModelOverride(context = getTavernContext()) {
     return override || getMessengerApiDefaultModel(context);
   }
 
-    function messengerApiProfileOptionLabel(profile) {
+  function messengerApiProfileOptionLabel(profile) {
     const name = String(profile?.name || profile?.id || '未命名方案').trim();
     const model = String(profile?.model || '').trim();
     return model ? name + ' · ' + model : name;
   }
 
-  function messengerApiProfileLabel(profile, context = getTavernContext(), itemKind = 'profile') {
+  function messengerApiProfileLabel(profile, context = getTavernContext()) {
     const kind = getMessengerApiProfileKind(profile, context);
     const typeLabel = kind === 'chat' ? 'Chat Completion' : kind === 'text' ? 'Text Completion' : 'API';
-    const itemLabel = itemKind === 'modelTarget' ? '保存为模型' : '连接方案';
-    return itemLabel + ' · ' + typeLabel + ' · ' + messengerApiProfileOptionLabel(profile);
+    return typeLabel + ' · ' + messengerApiProfileOptionLabel(profile);
   }
 
   function getSelectedMessengerApiProfile(context = getTavernContext()) {
     if (state.apiMode !== 'profile') return null;
     const catalog = getMessengerApiProfileCatalog(context);
     if (!catalog.available) {
-      state.apiProfileStatus = catalog.reason || '当前酒馆无法读取 Connection Manager 保存项目；原有选择已保留。';
+      state.apiProfileStatus = catalog.reason || '当前酒馆无法读取 Connection Manager 保存的方案；原有选择已保留。';
       return null;
     }
     if (!state.apiProfileId) {
-      state.apiProfileStatus = '请先选择一个酒馆连接方案或保存为模型的项目。';
+      state.apiProfileStatus = '请先选择一个酒馆连接配置文件。';
       return null;
     }
-    const itemKind = state.apiProfileKind === 'modelTarget' ? 'modelTarget' : 'profile';
-    const collection = itemKind === 'modelTarget' ? catalog.modelTargets : catalog.profiles;
-    const profile = collection.find(item => String(item.id) === String(state.apiProfileId));
+    const profile = catalog.profiles.find(item => String(item.id) === String(state.apiProfileId));
     if (!profile) {
-      state.apiProfileStatus = '未在当前 ' + (itemKind === 'modelTarget' ? '保存为模型' : '连接方案') +
-        '列表中找到所选项目；原有选择已保留。' + (catalog.reason ? ' ' + catalog.reason : '');
+      state.apiProfileStatus = '未在当前保存方案目录中找到所选配置；原有选择已保留。' +
+        (catalog.reason ? ' ' + catalog.reason : '');
       return null;
     }
     const apiMap = getMessengerApiProfileMap(profile, context);
     state.apiProfileStatus = !apiMap
-      ? '已读取「' + messengerApiProfileOptionLabel(profile) + '」，但当前宿主未提供该项目的 API 映射；不会重置配置或借用酒馆当前 API。'
-      : '通讯侠独立使用「' + messengerApiProfileLabel(profile, context, itemKind) + '」；酒馆全局 API 不变。';
-    return { service: catalog.service, profile, apiMap, itemKind };
+      ? '已读取「' + messengerApiProfileOptionLabel(profile) + '」，但当前宿主未提供该方案的 API 映射；不会重置方案或借用酒馆当前 API。'
+      : '通讯侠独立使用「' + messengerApiProfileLabel(profile, context) + '」；酒馆全局 API 不变。';
+    return { service: catalog.service, profile, apiMap };
   }
 
   function getSelectedMessengerCustomApiConfig() {
@@ -1222,9 +1152,8 @@ function getMessengerApiModelOverride(context = getTavernContext()) {
     renderSettings();
   }
 
-  function setMessengerApiProfile(profileId, itemKind = 'profile') {
+  function setMessengerApiProfile(profileId) {
     state.apiProfileId = String(profileId || '');
-    state.apiProfileKind = itemKind === 'modelTarget' ? 'modelTarget' : 'profile';
     state.apiModel = ''; state.apiProfileStatus = ''; state.apiModelStatus = '';
     state.apiModelSourceKey = getMessengerApiSourceKey();
     persistMessengerApiSettings();
@@ -1333,7 +1262,7 @@ function getMessengerApiModelOverride(context = getTavernContext()) {
     return true;
   }
 
-    function getMessengerApiProfileSecretKey(apiMap) {
+  function getMessengerApiProfileSecretKey(apiMap) {
     const provider = String(apiMap?.source || apiMap?.type || '').trim().toLowerCase();
     if (!provider) return '';
     const aliases = { google: 'makersuite' };
@@ -1341,10 +1270,10 @@ function getMessengerApiModelOverride(context = getTavernContext()) {
   }
 
   async function resolveMessengerApiProfileSecretId(context, profile, apiMap) {
-    const profileSecretId = String(profile?.secretRef?.id || profile?.['secret-id'] || '').trim();
+    const profileSecretId = String(profile?.['secret-id'] || '').trim();
     if (!profileSecretId) return { secretId: undefined, mismatch: false, warning: '' };
 
-    const expectedKey = String(profile?.secretRef?.key || getMessengerApiProfileSecretKey(apiMap)).trim();
+    const expectedKey = getMessengerApiProfileSecretKey(apiMap);
     if (!expectedKey) return { secretId: profileSecretId, mismatch: false, warning: '' };
 
     try {
@@ -1353,7 +1282,7 @@ function getMessengerApiModelOverride(context = getTavernContext()) {
       const entries = secretState && typeof secretState === 'object' ? Object.entries(secretState) : [];
       const expectedSecrets = Array.isArray(secretState?.[expectedKey]) ? secretState[expectedKey] : [];
       if (expectedSecrets.some(item => String(item?.id || '') === profileSecretId)) {
-        return { secretId: profileSecretId, mismatch: false, warning: '', expectedKey };
+        return { secretId: profileSecretId, mismatch: false, warning: '' };
       }
 
       const owner = entries.find(([key, items]) =>
@@ -1363,22 +1292,22 @@ function getMessengerApiModelOverride(context = getTavernContext()) {
       const fallbackId = String(active?.id || '') || undefined;
       const ownerKey = owner?.[0] || 'Secret Vault 中不存在的密钥记录';
       const warning = fallbackId
-        ? '检测到连接项目保存的密钥 ID 属于 ' + ownerKey + '，而当前项目需要 ' + expectedKey +
-          '。本次请求已改用 ' + expectedKey + ' 的当前启用密钥；没有修改酒馆原配置。'
-        : '检测到连接项目保存的密钥 ID 属于 ' + ownerKey + '，而当前项目需要 ' + expectedKey +
-          '，且该 API 没有当前启用的密钥。本次不会借用其他 API 的密钥；请检查该项目的密钥设置。';
+        ? '检测到连接方案保存的密钥 ID 属于 ' + ownerKey + '，而当前方案需要 ' + expectedKey +
+          '。本次请求已改用 ' + expectedKey + ' 的当前启用密钥；没有修改酒馆原方案。'
+        : '检测到连接方案保存的密钥 ID 属于 ' + ownerKey + '，而当前方案需要 ' + expectedKey +
+          '，且该 API 没有当前启用的密钥。本次不会借用其他 API 的密钥；请检查该方案的密钥设置。';
       return { secretId: fallbackId, mismatch: true, warning, expectedKey, actualKey: owner?.[0] || '' };
     } catch (error) {
       return {
         secretId: profileSecretId,
         mismatch: false,
-        warning: '暂时无法核对这份连接项目的密钥归属，本次保留项目原有密钥 ID。',
+        warning: '暂时无法核对这份连接方案的密钥归属，本次保留方案原有密钥 ID。',
         checkError: String(error?.message || error || '未知错误'),
       };
     }
   }
 
-    function getMessengerApiStatusRequest(context, options = {}) {
+  function getMessengerApiStatusRequest(context, options = {}) {
     if (state.apiMode === 'custom') {
       const config = getSelectedMessengerCustomApiConfig();
       if (!config) throw new Error('请先新建并保存一份自定义 API 配置。');
@@ -1389,51 +1318,39 @@ function getMessengerApiModelOverride(context = getTavernContext()) {
     }
     if (state.apiMode === 'profile') {
       const selected = getSelectedMessengerApiProfile(context);
-      if (!selected) throw new Error(state.apiProfileStatus || '请先选择酒馆连接方案或保存模型。');
+      if (!selected) throw new Error(state.apiProfileStatus || '请先选择酒馆连接配置文件。');
       const profile = selected.profile;
       const apiMap = selected.apiMap || getMessengerApiProfileMap(profile, context);
-      if (!apiMap) throw new Error('无法识别所选连接项目的 API 类型。');
+      if (!apiMap) throw new Error('无法识别所选连接配置文件的 API 类型。');
       const profileSecretId = Object.prototype.hasOwnProperty.call(options, 'secretId')
         ? options.secretId
-        : (profile.secretRef?.id || profile['secret-id']);
+        : profile['secret-id'];
       if (apiMap.selected === 'openai') {
         const extensionSettings = extensionSettingsForMessengerProfile(context);
         const proxy = extensionSettings?.proxies?.find(item => item?.name === profile.proxy);
-        const apiUrl = String(profile['api-url'] || '').trim();
-        const customApiFormat = String(profile['custom-api-format'] || '').trim();
-        if (apiMap.source === 'custom' && !apiUrl) {
-          throw new Error('所选自定义 Chat Completion 项目没有保存 API URL；不会借用酒馆当前 API 地址。');
-        }
+        const apiUrl = String(profile['api-url'] || '');
         return { path: '/api/backends/chat-completions/status', body: {
           chat_completion_source: apiMap.source,
           secret_id: profileSecretId || undefined,
           custom_url: apiUrl || undefined,
-          custom_api_format: customApiFormat || undefined,
-          opencode_api_format: customApiFormat || undefined,
-          opencode_endpoint: apiUrl || undefined,
           vertexai_region: apiUrl || undefined,
           zai_endpoint: apiUrl || undefined,
           siliconflow_endpoint: apiUrl || undefined,
           minimax_endpoint: apiUrl || undefined,
-          moonshot_endpoint: apiUrl || undefined,
           pollinations_endpoint: apiUrl || undefined,
           reverse_proxy: proxy?.url,
           proxy_password: proxy?.password,
           workers_ai_account_id: profile['workers-ai-account-id'] || profile['workers_ai_account_id'] || undefined,
-          custom_claude_prompt_caching: selected.itemKind === 'modelTarget'
-            ? profile.adapterHints?.claudePromptCaching === 'enabled' : undefined,
-          custom_openai_responses_websocket: selected.itemKind === 'modelTarget'
-            ? profile.adapterHints?.openaiResponsesMode === 'websocket' : undefined,
         } };
       }
       if (apiMap.selected === 'textgenerationwebui') {
         const apiServer = String(profile['api-url'] || '').trim();
-        if (!apiServer) throw new Error('所选 Text Completion 连接项目没有保存 API URL；不会借用酒馆当前服务器地址。');
+        if (!apiServer) throw new Error('所选 Text Completion 连接配置文件没有填写 API URL；不会借用酒馆当前服务器地址。');
         return { path: '/api/backends/text-completions/status', body: {
           api_server: apiServer, api_type: apiMap.type, secret_id: profileSecretId || undefined,
         } };
       }
-      throw new Error('当前连接项目不支持读取模型列表。');
+      throw new Error('当前连接配置文件不支持读取模型列表。');
     }
     if (context.mainApi === 'openai') {
       const settings = context.chatCompletionSettings || {};
@@ -1457,22 +1374,20 @@ function getMessengerApiModelOverride(context = getTavernContext()) {
         api_server: context.getTextGenServer?.(type) || '', api_type: type,
       } };
     }
-    throw new Error('当前 API 类型没有可读取的模型列表；可以手动填写模型 ID，或改用连接方案 / 保存为模型 / 自定义 API。');
+    throw new Error('当前 API 类型没有可读取的模型列表；可以手动填写模型 ID，或改用连接配置文件/自定义 API。');
   }
 
-async function refreshMessengerApiModels() {
+  async function refreshMessengerApiModels() {
     if (state.apiModelBusy || state.apiCustomBusy || state.destroyed) return;
     const context = getTavernContext();
     if (!context) { state.apiModelStatus = '无法读取酒馆上下文。'; renderSettings(); return; }
     const requestMode = state.apiMode;
     const requestProfileId = String(state.apiProfileId || '');
-    const requestProfileKind = state.apiProfileKind === 'modelTarget' ? 'modelTarget' : 'profile';
     const requestCustomConfigId = String(state.apiCustomConfigId || '');
     const sourceKey = getMessengerApiSourceKey(context);
     const isRequestCurrent = () => {
       if (state.destroyed || state.apiMode !== requestMode ||
         String(state.apiProfileId || '') !== requestProfileId ||
-        (state.apiProfileKind === 'modelTarget' ? 'modelTarget' : 'profile') !== requestProfileKind ||
         String(state.apiCustomConfigId || '') !== requestCustomConfigId) return false;
       const currentContext = getTavernContext();
       return !!currentContext && getMessengerApiSourceKey(currentContext) === sourceKey;
@@ -1586,7 +1501,7 @@ async function refreshMessengerApiModels() {
       if (index >= 0) state.apiCustomConfigs[index] = config;
       else state.apiCustomConfigs.unshift(config);
       state.apiCustomConfigs = state.apiCustomConfigs.slice(0, 30);
-      state.apiMode = 'custom'; state.apiCustomConfigId = id; state.apiProfileId = ''; state.apiProfileKind = 'profile'; state.apiModel = '';
+      state.apiMode = 'custom'; state.apiCustomConfigId = id; state.apiProfileId = ''; state.apiModel = '';
       state.apiCustomDraft = { ...config, apiKey: '' };
       state.apiModelStatus = '自定义 API 配置已保存。密钥只保存在酒馆 Secret Vault 中。';
       persistMessengerApiSettings();
@@ -1631,7 +1546,7 @@ async function refreshMessengerApiModels() {
   }
 
   function startMessengerCustomApiDraft() {
-    state.apiMode = 'custom'; state.apiCustomConfigId = ''; state.apiProfileId = ''; state.apiProfileKind = 'profile'; state.apiModel = '';
+    state.apiMode = 'custom'; state.apiCustomConfigId = ''; state.apiProfileId = ''; state.apiModel = '';
     state.apiModelSourceKey = getMessengerApiSourceKey();
     state.apiCustomDraft = { id: '', name: '', baseUrl: '', model: '', secretId: '', apiKey: '' };
     state.apiModelStatus = '填写 OpenAI 兼容 API 信息后保存。';
@@ -2938,8 +2853,7 @@ function contactMessageRows(context) {
             selectedProfileInfo?.apiMap || selectedProfileApiMap,
             profilePrompt,
             responseLength,
-            { stream: false, signal: abortController.signal, extractData: true, includePreset: true, includeInstruct: true,
-              profileKind: selectedProfileInfo?.itemKind || 'profile' },
+            { stream: false, signal: abortController.signal, extractData: true, includePreset: true, includeInstruct: true },
             profileOverrides,
           );
         } else if (selectedCustomApi) {
@@ -5798,24 +5712,18 @@ function contactMessageRows(context) {
       '</h1></div>' + body + '</div>';
   }
 
-    function getMessengerApiSettingsSummary(context = getTavernContext()) {
+  function getMessengerApiSettingsSummary(context = getTavernContext()) {
     const catalog = getMessengerApiProfileCatalog(context);
-    const selected = getSelectedMessengerApiProfile(context);
-    const item = selected?.profile || null;
-    const custom = state.apiCustomConfigs.find(entry => String(entry.id) === String(state.apiCustomConfigId));
+    const profile = catalog.profiles.find(item => String(item.id) === String(state.apiProfileId));
+    const custom = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
     const source = state.apiMode === 'profile'
-      ? (item?.name || (state.apiProfileId ? '保存项目暂不可见' : '尚未选择连接方案 / 保存模型'))
+      ? (profile?.name || (state.apiProfileId ? '保存方案暂不可见' : '尚未选择连接方案'))
       : state.apiMode === 'custom' ? (custom?.name || '尚未选择自定义 API') : '跟随酒馆当前 API';
     const model = getMessengerApiSelectedModel(context) || getMessengerApiDefaultModel(context) || '跟随默认模型';
-    return {
-      source, model,
-      profileCount: catalog.profiles.length,
-      modelTargetCount: catalog.modelTargets.length,
-      totalProfiles: catalog.totalProfiles || 0,
-    };
+    return { source, model, profileCount: catalog.profiles.length, totalProfiles: catalog.totalProfiles || 0 };
   }
 
-function renderSettings() {
+  function renderSettings() {
     if (state.settingsPage && state.settingsPage !== 'home') return renderSettingsSubpageByKey();
     return renderSettingsHome();
   }
@@ -5870,23 +5778,22 @@ function renderSettings() {
     renderSettings();
   }
 
-    function renderApiSettingsPage() {
+  function renderApiSettingsPage() {
     const context = getTavernContext();
     const catalog = getMessengerApiProfileCatalog(context);
-    const selected = getSelectedMessengerApiProfile(context);
-    const item = selected?.profile || null;
-    const custom = state.apiCustomConfigs.find(entry => String(entry.id) === String(state.apiCustomConfigId));
-    const sourceLabel = state.apiMode === 'profile' ? '酒馆连接方案 / 保存为模型'
+    const profile = catalog.profiles.find(item => String(item.id) === String(state.apiProfileId));
+    const custom = state.apiCustomConfigs.find(item => String(item.id) === String(state.apiCustomConfigId));
+    const sourceLabel = state.apiMode === 'profile' ? '酒馆保存的连接方案'
       : state.apiMode === 'custom' ? '通讯侠自定义 API' : '跟随酒馆当前 API';
-    const profileLabel = item ? messengerApiProfileOptionLabel(item)
-      : state.apiProfileId ? '原保存项目暂不可见' : '请选择一个项目';
+    const profileLabel = profile ? messengerApiProfileOptionLabel(profile)
+      : state.apiProfileId ? '原方案暂不可见' : '请选择一个方案';
     const modelLabel = getMessengerApiSelectedModel(context) || getMessengerApiDefaultModel(context) || '跟随默认模型';
     const rows = [
       buildMessengerIosSettingsRow('api-source-open', 'API 来源', '选择当前通讯侠使用的连接方式', sourceLabel),
     ];
     if (state.apiMode === 'profile') {
-      rows.push(buildMessengerIosSettingsRow('api-profile-open', '连接方案 / 保存为模型',
-        '连接方案 ' + catalog.profiles.length + ' 份 · 保存为模型 ' + catalog.modelTargets.length + ' 份', profileLabel));
+      rows.push(buildMessengerIosSettingsRow('api-profile-open', '连接方案',
+        '已识别 ' + catalog.profiles.length + ' 份可用方案', profileLabel));
     }
     rows.push(buildMessengerIosSettingsRow('api-model-open', '模型', '选择模型或手动填写模型 ID', modelLabel));
     if (state.apiMode === 'custom') {
@@ -5904,99 +5811,83 @@ function renderSettings() {
           (state.apiMode === 'custom' && !state.apiCustomConfigId)) ? 'disabled' : '') + '>' +
         (state.apiModelBusy ? '正在读取模型…' : '读取 / 刷新模型列表') + '</button></div>' +
         '<p class="fm-ios-note" data-fm-api-model-status>' + escapeHtml(status) + '</p></section>' +
-      '<p class="fm-ios-footnote">默认行为保持跟随酒馆当前 API。连接方案、保存为模型和自定义 API 仅用于通讯侠独立请求，不覆盖酒馆全局 API、预设或模型。</p>');
+      '<p class="fm-ios-footnote">默认行为保持跟随酒馆当前 API。保存的连接方案和自定义 API 仅用于通讯侠独立请求，不覆盖酒馆全局 API、预设或模型。</p>');
   }
 
-function renderApiSourceSettingsPage() {
+  function renderApiSourceSettingsPage() {
     const catalog = getMessengerApiProfileCatalog();
     const options = [
       buildMessengerIosChoice('api-source-select', 'fm-api-mode-option', 'current',
         '跟随酒馆当前 API', '默认选项；沿用酒馆当前连接和模型。', state.apiMode === 'current'),
       buildMessengerIosChoice('api-source-select', 'fm-api-mode-option', 'profile',
-        '酒馆连接方案 / 保存为模型', '读取 Connection Manager 中的 Connection Profiles 和 Save Model Only 项目；当前扫描 ' +
-          (catalog.profiles.length + catalog.modelTargets.length) + ' 份。', state.apiMode === 'profile'),
+        '酒馆保存的连接方案', '读取 Connection Manager 中的 Chat Completion / Text Completion 方案；当前扫描 ' +
+          catalog.profiles.length + ' 份。', state.apiMode === 'profile'),
       buildMessengerIosChoice('api-source-select', 'fm-api-mode-option', 'custom',
         '通讯侠自定义 API', '独立填写兼容接口地址、模型和密钥。', state.apiMode === 'custom'),
     ];
     renderSettingsSubpage('API 来源',
       '<section class="fm-ios-section"><div class="fm-ios-group">' + options.join('') +
-      '</div></section><p class="fm-ios-footnote">切换来源不会删除其他来源的配置。连接方案和保存为模型直接读取酒馆扩展设置，不依赖请求服务是否导出。</p>');
+      '</div></section><p class="fm-ios-footnote">切换来源不会删除其他来源的配置。保存方案列表直接读取酒馆扩展设置，不依赖请求服务是否导出。</p>');
   }
 
-    function renderApiProfileSettingsPage() {
+  function renderApiProfileSettingsPage() {
     const context = getTavernContext();
     const catalog = getMessengerApiProfileCatalog(context);
-    const chatProfiles = catalog.profiles.filter(item => getMessengerApiProfileKind(item, context) === 'chat');
-    const textProfiles = catalog.profiles.filter(item => getMessengerApiProfileKind(item, context) === 'text');
-    const chatTargets = catalog.modelTargets.filter(item => getMessengerApiProfileKind(item, context) === 'chat');
-    const textTargets = catalog.modelTargets.filter(item => getMessengerApiProfileKind(item, context) === 'text');
-    const selectedKind = state.apiProfileKind === 'modelTarget' ? 'modelTarget' : 'profile';
-    const renderRows = (items, itemKind) => items.map(item => {
-      const kind = getMessengerApiProfileKind(item, context) === 'chat' ? 'Chat Completion' : 'Text Completion';
-      const model = String(item.model || '').trim();
-      const apiMap = getMessengerApiProfileMap(item, context);
-      const selected = selectedKind === itemKind && String(item.id) === String(state.apiProfileId);
-      const itemLabel = itemKind === 'modelTarget' ? '保存为模型' : '连接方案';
-      const detail = itemLabel + ' · ' + kind + (model ? ' · ' + model : ' · 未设置默认模型') +
+    const chatProfiles = catalog.profiles.filter(profile => getMessengerApiProfileKind(profile, context) === 'chat');
+    const textProfiles = catalog.profiles.filter(profile => getMessengerApiProfileKind(profile, context) === 'text');
+    const renderRows = profiles => profiles.map(profile => {
+      const kind = getMessengerApiProfileKind(profile, context) === 'chat' ? 'Chat Completion' : 'Text Completion';
+      const model = String(profile.model || '').trim();
+      const apiMap = getMessengerApiProfileMap(profile, context);
+      const selected = String(profile.id) === String(state.apiProfileId);
+      const detail = kind + (model ? ' · ' + model : ' · 未设置默认模型') +
         (apiMap ? '' : ' · 当前宿主未暴露 API 映射');
       return '<button type="button" class="fm-ios-choice" data-fm-action="api-profile-select" data-fm-api-profile-id="' +
-        escapeHtml(item.id) + '" data-fm-api-profile-kind="' + itemKind + '"><span class="fm-ios-row-copy"><strong>' +
-        escapeHtml(item.name || item.id || '未命名项目') + '</strong><small>' + escapeHtml(detail) +
+        escapeHtml(profile.id) + '"><span class="fm-ios-row-copy"><strong>' +
+        escapeHtml(profile.name || profile.id || '未命名方案') + '</strong><small>' + escapeHtml(detail) +
         '</small></span><span class="fm-ios-choice-mark">' + (selected ? '✓' : '') + '</span></button>';
     }).join('');
     let content = '';
     if (!catalog.available) {
-      content += '<div class="fm-ios-empty"><strong>无法读取连接项目列表</strong><p>' +
+      content += '<div class="fm-ios-empty"><strong>无法读取保存方案列表</strong><p>' +
         escapeHtml(catalog.reason || '当前酒馆没有暴露 Connection Manager 配置。') +
         '</p><button type="button" class="fm-ios-action" data-fm-action="api-profiles-rescan">重新扫描</button></div>';
-    } else if (!catalog.profiles.length && !catalog.modelTargets.length) {
-      content += '<div class="fm-ios-empty"><strong>未检测到保存的连接方案或模型</strong><p>' +
-        escapeHtml(catalog.reason || '请确认 Connection Manager 中已经保存连接方案或使用「Save Model Only」保存模型。') +
-        '</p><small>原始项目 ' + Number(catalog.totalProfiles || 0) + ' 份。</small>' +
+    } else if (!catalog.profiles.length) {
+      content += '<div class="fm-ios-empty"><strong>未检测到可用的保存方案</strong><p>' +
+        escapeHtml(catalog.reason || '请确认 Connection Manager 中已经保存 API 连接方案。') +
+        '</p><small>原始方案 ' + Number(catalog.totalProfiles || 0) + ' 份；未识别方案 ' +
+        Number(catalog.unsupportedProfiles?.length || 0) + ' 份。</small>' +
         '<button type="button" class="fm-ios-action" data-fm-action="api-profiles-rescan">重新扫描</button></div>';
     }
     if (chatProfiles.length) {
-      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">连接方案 · Chat Completion</div><div class="fm-ios-group">' +
-        renderRows(chatProfiles, 'profile') + '</div></section>';
+      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">Chat Completion</div><div class="fm-ios-group">' +
+        renderRows(chatProfiles) + '</div></section>';
     }
     if (textProfiles.length) {
-      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">连接方案 · Text Completion</div><div class="fm-ios-group">' +
-        renderRows(textProfiles, 'profile') + '</div></section>';
+      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">Text Completion</div><div class="fm-ios-group">' +
+        renderRows(textProfiles) + '</div></section>';
     }
-    if (chatTargets.length) {
-      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">保存为模型 · Chat Completion</div><div class="fm-ios-group">' +
-        renderRows(chatTargets, 'modelTarget') + '</div></section>';
-    }
-    if (textTargets.length) {
-      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">保存为模型 · Text Completion</div><div class="fm-ios-group">' +
-        renderRows(textTargets, 'modelTarget') + '</div></section>';
-    }
-    if (catalog.unsupportedProfiles?.length || catalog.unsupportedModelTargets?.length) {
-      const unsupported = [
-        ...catalog.unsupportedProfiles.map(item => ({ item, label: '连接方案' })),
-        ...catalog.unsupportedModelTargets.map(item => ({ item, label: '保存为模型' })),
-      ];
-      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">暂不支持的连接项目</div><div class="fm-ios-group">' +
-        unsupported.map(({ item, label }) => '<div class="fm-ios-row fm-ios-row-disabled"><span class="fm-ios-row-copy"><strong>' +
-          escapeHtml(item.name || item.id || '未命名项目') + '</strong><small>' +
-          escapeHtml(label + ' · mode=' + String(item.mode || '未知') + ' · api=' + String(item.api || '未设置')) +
+    if (catalog.unsupportedProfiles?.length) {
+      content += '<section class="fm-ios-section"><div class="fm-ios-section-title">暂不支持的其他方案</div><div class="fm-ios-group">' +
+        catalog.unsupportedProfiles.map(profile => '<div class="fm-ios-row fm-ios-row-disabled"><span class="fm-ios-row-copy"><strong>' +
+          escapeHtml(profile.name || profile.id || '未命名方案') + '</strong><small>' +
+          escapeHtml('mode=' + String(profile.mode || '未知') + ' · api=' + String(profile.api || '未设置')) +
           '</small></span></div>').join('') + '</div></section>';
     }
     if (catalog.available) {
       content += '<p class="fm-ios-note">扫描来源：' + escapeHtml(catalog.sourcePath || 'Connection Manager') +
-        '；连接方案 ' + catalog.profiles.length + ' 份，保存为模型 ' + catalog.modelTargets.length +
-        ' 份；共识别 ' + (catalog.profiles.length + catalog.modelTargets.length) + ' 份（Chat ' +
-        (chatProfiles.length + chatTargets.length) + ' / Text ' + (textProfiles.length + textTargets.length) +
-        '），未识别 ' + (catalog.unsupportedProfiles.length + catalog.unsupportedModelTargets.length) + ' 份。</p>';
+        '；原始 ' + Number(catalog.totalProfiles || 0) + ' 份，识别 ' + catalog.profiles.length +
+        ' 份（Chat ' + chatProfiles.length + ' / Text ' + textProfiles.length + '），未识别 ' +
+        Number(catalog.unsupportedProfiles?.length || 0) + ' 份。</p>';
     }
-    if (catalog.unmappedProfiles?.length || catalog.unmappedModelTargets?.length) {
-      content += '<p class="fm-ios-note">其中 ' + (catalog.unmappedProfiles.length + catalog.unmappedModelTargets.length) +
-        ' 份已按 cc / tc 结构识别，但当前宿主未提供对应 API 映射；列表不会丢弃这些项目，实际请求前会明确报告映射缺失。</p>';
+    if (catalog.unmappedProfiles?.length) {
+      content += '<p class="fm-ios-note">其中 ' + catalog.unmappedProfiles.length +
+        ' 份已按 cc / tc 结构识别，但当前宿主未提供对应 API 映射；列表不会丢弃这些方案，实际请求前会明确报告映射缺失。</p>';
     }
-    renderSettingsSubpage('连接方案 / 保存为模型', content);
+    renderSettingsSubpage('连接方案', content);
   }
 
-function renderApiModelSettingsPage() {
+  function renderApiModelSettingsPage() {
     const context = getTavernContext();
     const currentApiModelInfo = getMessengerCurrentApiModelInfo(context);
     const apiModelOptions = getMessengerApiModelOptions(context);
@@ -6777,10 +6668,7 @@ function renderApiModelSettingsPage() {
     }
     else if (action === 'api-profile-select') {
       state.settingsPage = 'api';
-      setMessengerApiProfile(
-        actionButton.getAttribute('data-fm-api-profile-id'),
-        actionButton.getAttribute('data-fm-api-profile-kind') || 'profile',
-      );
+      setMessengerApiProfile(actionButton.getAttribute('data-fm-api-profile-id'));
     }
     else if (action === 'api-profiles-rescan') renderSettings();
     else if (action === 'community-settings-open') openMessengerSettingsPage('community');
@@ -8365,11 +8253,7 @@ function renderApiModelSettingsPage() {
     if (['auto', 'light', 'dark'].includes(storedMode)) state.appearanceMode = storedMode;
   } catch {}
   try { state.enabled = HOST_WIN.localStorage.getItem(ENABLED_KEY) !== 'false'; } catch {}
-  try {
-    state.apiProfileId = HOST_WIN.localStorage.getItem(API_PROFILE_KEY) || '';
-    const savedProfileKind = HOST_WIN.localStorage.getItem(API_PROFILE_KIND_KEY);
-    state.apiProfileKind = ['profile', 'modelTarget'].includes(savedProfileKind) ? savedProfileKind : 'profile';
-  } catch {}
+  try { state.apiProfileId = HOST_WIN.localStorage.getItem(API_PROFILE_KEY) || ''; } catch {}
   try {
     const savedApiMode = HOST_WIN.localStorage.getItem(API_SOURCE_KEY);
     state.apiMode = ['current', 'profile', 'custom'].includes(savedApiMode) ? savedApiMode : (state.apiProfileId ? 'profile' : 'current');
