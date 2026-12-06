@@ -115,7 +115,6 @@ on:
       - 'core/v0.3.75/**'
       - 'core/v0.3.76/**'
       - 'core/v0.3.77/**'
-      - 'core/v0.3.78/**'
       - 'core/current/Freesia-Messenger-ESM.js'
       - 'latest.json'
       - 'channels/test.json'
