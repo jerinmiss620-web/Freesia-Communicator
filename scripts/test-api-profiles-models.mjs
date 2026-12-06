@@ -177,6 +177,15 @@ assert.equal(profileCatalogApi.getMessengerApiProfileKind(chatProfile, profileCa
 assert.equal(profileCatalogApi.getMessengerApiProfileKind(textProfile, profileCatalogContext), 'text');
 assert.equal(profileCatalogApi.getMessengerApiProfileKind(unsupportedProfile, profileCatalogContext), '');
 
+const profileLabelCode = section('function messengerApiProfileOptionLabel(', 'function getSelectedMessengerApiProfile(');
+const profileLabelApi = new Script(
+  '(() => {' + profileCatalogCode + '\\n' + profileLabelCode + '\\nreturn messengerApiProfileLabel;})()',
+  { filename: 'api-profile-label-test.js' },
+).runInNewContext({ getTavernContext: () => null });
+assert.equal(profileLabelApi(chatProfile, profileCatalogContext), 'Chat Completion · Chat API · chat-model');
+assert.equal(profileLabelApi(textProfile, profileCatalogContext), 'Text Completion · Text API · text-model');
+
+
 const statusCode = section('function getMessengerApiStatusRequest(context, options = {})', 'async function refreshMessengerApiModels()');
 const statusState = { apiMode: 'custom', apiProfileId: '', apiCustomConfigId: 'c1' };
 let selectedCustom = { id: 'c1', baseUrl: 'https://custom.example/v1', secretId: 'custom-secret' };
@@ -442,4 +451,4 @@ assert(generationCode.includes('profileOverrides.model = profileModelOverride'))
 assert(!generationCode.includes("selectedProfile['secret-id'] ="),
   'Messenger must not mutate the saved Tavern Connection Profile');
 
-console.log('PASS: model catalog discovery, stale-response isolation, Connection Profiles, custom API CRUD, Secret Vault active-key protection/rollback, and Messenger-only generation routing.');
+console.log('PASS: Chat/Text Connection Profile discovery and labels, model catalog routing, Secret Vault provider isolation, stale-response guards, custom API CRUD, and Messenger-only generation routing.');
