@@ -55,8 +55,8 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 |---|---|
 | [Permanent Bootstrap 1.0.9](install/Freesia-Messenger-Permanent-Bootstrap-1.0.9.json) | 单入口远程更新安装包 |
 | [当前正式本体](core/current/Freesia-Messenger-ESM.js) | GitHub ESM 入口加载的完整源码 |
-| [v0.3.80 版本快照](core/v0.3.78/Freesia-Messenger.js) | 不可变正式版本 |
-| [v0.3.80 更新记录](core/v0.3.80/CHANGELOG.md) | 联系人标签可选、完整正文提取与模拟器人物识别 |
+| [v0.3.80 版本快照](core/v0.3.80/Freesia-Messenger.js) | 不可变正式版本 |
+| [v0.3.80 更新记录](core/v0.3.80/CHANGELOG.md) | 静默更新提示、无更新静默与 Bootstrap 启动横幅移除 |
 | [v0.3.80 发布清单](core/v0.3.80/release.json) | 固定源码 Commit、SHA-256 和字节长度 |
 | [v0.3.80 ESM 导入入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.80.json) | GitHub 静态 import 包 |
 | [CSS 样式隔离契约](docs/CSS-SCOPE-CONTRACT.md) | 内部 Toggle 与酒馆扩展面板原生控件的边界规则 |
