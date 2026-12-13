@@ -74,7 +74,7 @@
 - Core API versions, visible labels, and startup logs must match their respective release manifests.
 - The Stable importer preserves the original script ID and contains exactly one static ES Module import to the existing ESM alias.
 - Existing business storage keys, chat metadata, contacts, and private-chat data remain compatible with Stable v0.3.62.
-- Permanent Bootstrap 1.0.9, Remote Loader 0.1.9 source files, install package contents, IDs, and update contracts are unchanged.
+- Bootstrap 1.0.9 preserves the original permanent script ID and existing storage/data contracts; Remote Loader 0.1.9 remains byte-for-byte unchanged.
 - CI checks JavaScript syntax, contacts and chat regressions, Stable ESM alias integrity, channel selection, old-Loader manual-update fallback, both manifest hashes, adoptable-release limits, and the actual Stable CDN response.
 
 ## CSS ownership boundary
