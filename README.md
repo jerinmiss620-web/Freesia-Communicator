@@ -126,7 +126,7 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 - Permanent Bootstrap 与 GitHub ESM Import 是两种独立安装方式，不应同时启用。
 - 切换安装方式时停用旧入口即可；不要为更新通讯侠清除酒馆站点数据。
 - 只使用一份 Permanent Bootstrap；不要再单独启用 Remote Loader。
-- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.77。
+- Stable 更新链使用 `main/latest.json`；Test 通道通过 `main/channels/test.json` 管理，目前 Test Core v0.3.81。
 - Stable v0.3.80 与 Test v0.3.81 都在通讯侠折叠控制中心提供「更新通道」选择器，可在 Stable 正式版与 Test 测试版之间切换。
 - 通道选择由 Remote Loader 0.1.9 保存到当前设备；切换前会二次确认，切换后立即检查所选通道。点击「立即检查更新」安装已校验版本。
 - 从 Test 切回较低版本 Stable 时，只有明确切换并确认后才允许降级；仍保留 SHA-256 校验与 Last Known Good / Previous 回滚保护。
@@ -135,6 +135,6 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 ## 验证边界
 
 - Stable Core v0.3.60 保留原 GitHub ESM Import 脚本 ID、静态导入 URL、业务存储键与通讯记录数据结构。
-- Permanent Bootstrap 1.0.9、Remote Loader 0.1.9 的安装契约与已安装字节不变。
+- Permanent Bootstrap 1.0.9 保留原脚本 ID 和既有数据；Remote Loader 0.1.9 的源码与完整性校验契约不变。
 - 代码完整性、SHA-256、UTF-8 字节长度、JavaScript 语法、联系人隔离和聊天界面回归由发布工作流检查。
 - 自动化检查不替代 ST / TT 与 iOS 实机验证；不同宿主版本及设备仍建议按实际环境回归。
