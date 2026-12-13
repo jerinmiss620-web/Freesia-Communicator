@@ -45,7 +45,7 @@ assert(manifest.channel === 'stable-esm-import', 'Release manifest must identify
 assert(manifest.source_path === sourcePath, 'Release manifest source path must match');
 assert(manifest.current_path === currentPath, 'Release manifest current alias path must match');
 assert(manifest.source_commit === '8af4355e01a0626ac8b221c651e97c7cb1603c67', 'Release manifest must pin the immutable source commit');
-assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/86d8f931ac9d301bbc1caa64c61a830d32206df7/core/v0.3.80/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
+assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/8af4355e01a0626ac8b221c651e97c7cb1603c67/core/v0.3.80/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
 assert(manifest.sha256 === EXPECTED_SHA256, 'Release manifest SHA-256 must match');
 assert(manifest.size_bytes === EXPECTED_SIZE_BYTES, 'Release manifest byte length must match');
 assert(manifest.import_package_path === packagePath, 'Release manifest must point to the ESM import package');
