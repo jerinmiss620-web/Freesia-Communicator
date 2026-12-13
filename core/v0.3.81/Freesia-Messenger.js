@@ -6927,10 +6927,19 @@ function renderApiModelSettingsPage() {
       return 0;
     };
     let storedVersion = '';
-    try { storedVersion = HOST_WIN.localStorage.getItem(SUCCESSFUL_CORE_VERSION_KEY) || ''; }
-    catch { return; }
-    const baseline = compare(previousInstanceVersion, storedVersion) > 0 ? previousInstanceVersion : storedVersion;
-    const isUpgrade = !!baseline && compare(currentVersion, baseline) > 0;
+    let hasLegacyInstall = false;
+    try {
+      storedVersion = HOST_WIN.localStorage.getItem(SUCCESSFUL_CORE_VERSION_KEY) || '';
+      const legacyDataKeys = [
+        CHAT_DATA_KEY, CONTACTS_DATA_KEY, MOMENTS_DATA_KEY, SUBSCRIPTIONS_DATA_KEY,
+        COMMUNITY_DATA_KEY, API_PROFILE_KEY, API_SOURCE_KEY, PHONE_SYNC_ENABLED_KEY,
+        SCROLL_BOTTOM_KEY, PHONE_MEMORY_KEY, APPEARANCE_KEY, ENABLED_KEY, PRIVACY_MASK_KEY,
+      ];
+      hasLegacyInstall = legacyDataKeys.some(key => HOST_WIN.localStorage.getItem(key) !== null);
+    } catch { return; }
+    const knownVersions = [storedVersion, previousInstanceVersion].filter(value => parse(value));
+    const baseline = knownVersions.reduce((best, value) => !best || compare(value, best) > 0 ? value : best, '');
+    const isUpgrade = baseline ? compare(currentVersion, baseline) > 0 : hasLegacyInstall;
     const nextStoredVersion = isUpgrade ? currentVersion : (baseline || currentVersion);
     try {
       if (nextStoredVersion && nextStoredVersion !== storedVersion) {
@@ -6938,11 +6947,13 @@ function renderApiModelSettingsPage() {
       }
     } catch { return; }
     if (!isUpgrade) return;
-    // The Remote Loader already emits the single success notice for Bootstrap-managed updates.
-    if (HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__?.bootstrapManaged) return;
+    // Loader-managed installs own their success notice; do not emit a duplicate from Core.
+    const remoteLoader = HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__;
+    let loaderInstalling = Boolean(remoteLoader?.bootstrapManaged);
+    try { loaderInstalling = loaderInstalling || Boolean(remoteLoader?.getInfo?.()?.busy); } catch {}
+    if (loaderInstalling) return;
     try { HOST_WIN.toastr?.success?.('通讯侠已更新至 v' + currentVersion, '通讯侠'); } catch {}
   }
-
   const proactiveFieldOptions = { interval: [5,10,15,30,60,120], cooldown: [0,5,15,30,60], limit: [0,3,5,10,20] };
   function setProactiveField(key, value) {
     if (key !== 'notify' && !proactiveFieldOptions[key]?.includes(value)) return;
