@@ -35,7 +35,25 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
   assert(source.includes('await loader.checkRemote()'), label + ' must check the selected channel');
   assert(source.includes('await loader.loadRemote()'), label + ' must install through the verified Loader');
   assert(source.includes('data-fm-ext-action="update"'), label + ' must expose manual update');
-  assert(source.includes('已校验版本'), label + ' must describe verified-version installation');
+  const updateStart = source.indexOf("} else if (action === 'update')");
+  const updateEnd = source.indexOf("} else if (action === 'api')", updateStart);
+  const updateBlock = source.slice(updateStart, updateEnd);
+  assert(updateStart >= 0 && updateEnd > updateStart, label + ' manual update handler must be identifiable');
+  assert(!updateBlock.includes('extensionNotice('), label + ' manual update must not toast progress, no-update or cancellation');
+  assert(updateBlock.includes('No update, cancellation, and intermediate checks are intentionally silent.'), label + ' manual update must document silent no-update behavior');
+  const channelStart = source.indexOf("else if (key === 'update-channel') {");
+  const channelEnd = source.indexOf("else if (key === 'notify')", channelStart);
+  const channelBlock = source.slice(channelStart, channelEnd);
+  assert(channelStart >= 0 && channelEnd > channelStart, label + ' channel handler must be identifiable');
+  assert(!channelBlock.includes('extensionNotice('), label + ' channel checks must not toast when no update is available');
+  assert(channelBlock.includes('extensionErrorNotice('), label + ' channel errors must remain visible');
+  assert(source.includes('function notifySuccessfulVersionUpdate()'), label + ' must track successful Core version transitions');
+  assert(source.includes('notifySuccessfulVersionUpdate();'), label + ' must notify only after Core startup');
+  assert(source.includes('SUCCESSFUL_CORE_VERSION_KEY'), label + ' must persist the last successfully started version');
+  assert(source.includes('hasLegacyInstall'), label + ' must detect existing installations before first silent-update migration');
+  assert(source.includes('通讯侠已更新至 v'), label + ' must show a success notice on actual ESM upgrades');
+  assert(source.includes('if (loaderInstalling) return;'), label + ' must avoid duplicate Loader success notices');
+  assert(source.includes('checkRemote is diagnostic-only; loadRemote retains the existing confirmation and rollback gates.'), label + ' must retain confirmation and rollback gates');
   assert(source.includes('state.loaderStateHandler = syncExtensionControls'), label + ' must refresh channel status on Loader events');
   assert(source.includes("HOST_WIN.removeEventListener('freesia-messenger-loader-state-change', state.loaderStateHandler)"), label + ' must clean up the Loader event listener');
   assert(source.includes("const manualUpdateSupported = typeof updateLoader?.checkRemote === 'function'"), label + ' must separate manual update support from channel switching');
@@ -46,16 +64,18 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
   assert.equal(manifest.release.sha256, actualSha256, label + ' release SHA-256 must match source');
 }
 
-assert.equal(stable.latest_version, '0.3.78', 'Stable must point to the latest formal release');
-assert.equal(test.latest_version, '0.3.79', 'Test must point to the latest Test release');
+assert.equal(stable.latest_version, '0.3.80', 'Stable must point to the latest formal release');
+assert.equal(test.latest_version, '0.3.81', 'Test must point to the latest Test release');
 assert(test.latest_version.localeCompare(stable.latest_version, undefined, { numeric: true }) > 0, 'Test must remain ahead of Stable');
-assert(test.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
-assert(test.adoptable_releases.some(x => x.version === '0.3.78'), 'New Stable v0.3.78 must remain adoptable from Test');
+assert.equal(test.adoptable_releases.length, 10, 'Remote Loader v0.1.9 must retain exactly 10 selected adoptable releases');
+assert(test.adoptable_releases.some(x => x.version === '0.3.78'), 'Previous Stable v0.3.78 must remain adoptable from Test');
+assert(test.adoptable_releases.some(x => x.version === '0.3.79'), 'Previous Test v0.3.79 must remain adoptable');
+assert(test.adoptable_releases.some(x => x.version === '0.3.80'), 'Previous Stable v0.3.80 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.70'), 'Previous Stable v0.3.70 must remain adoptable from Test');
 assert(test.adoptable_releases.some(x => x.version === '0.3.62'), 'Previous Stable v0.3.62 must remain adoptable from Test');
 assert(test.adoptable_releases.some(x => x.version === '0.3.77'), 'Previous Test v0.3.77 must remain adoptable');
-assert(test.adoptable_releases.some(x => x.version === '0.3.75'), 'Previous Test v0.3.75 must remain adoptable');
-assert(test.adoptable_releases.some(x => x.version === '0.3.74'), 'Previous Test v0.3.74 must remain adoptable');
+assert(!test.adoptable_releases.some(x => x.version === '0.3.75'), 'Old unpinned Test v0.3.75 must be dropped to retain the ten-release cap');
+assert(!test.adoptable_releases.some(x => x.version === '0.3.74'), 'Old unpinned Test v0.3.74 must remain outside the ten-release cap');
 assert(!test.adoptable_releases.some(x => x.version === '0.3.71'), 'Oldest unpinned Test v0.3.71 must be dropped to retain the ten-release cap');
 assert(test.adoptable_releases.some(x => x.version === '0.3.76'), 'Previous Test v0.3.76 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.52'), 'Current TT v0.3.52 installations must remain adoptable');
@@ -71,4 +91,16 @@ const compareVersions = (a, b) => {
 };
 assert(test.adoptable_releases.every(item => compareVersions(item.version, test.latest_version) < 0), 'Every adoptable release must be older than Test latest');
 
-console.log('PASS: Stable / Test channel selector, manual updates, old-Loader fallback, release integrity and TT v0.3.52 adoption');
+const bootstrapSource = await readSource('../bootstrap/Freesia-Communicator-Permanent-Bootstrap-1.0.9.js');
+const bootstrapPackage = await readJson('../install/Freesia-Messenger-Permanent-Bootstrap-1.0.9.json');
+const previousBootstrapPackage = await readJson('../install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json');
+new Script(bootstrapSource, { filename: 'bootstrap/Freesia-Communicator-Permanent-Bootstrap-1.0.9.js' });
+assert(bootstrapSource.includes("const VERSION = '1.0.9'"), 'Bootstrap must report version 1.0.9');
+assert(!bootstrapSource.includes('showRetryProgress('), 'Bootstrap startup and retry progress must not create a popup');
+assert(bootstrapSource.includes('showStartupFailure('), 'Terminal startup failures must retain their diagnostic dialog');
+assert(bootstrapSource.includes('suppressLegacyStartupToasts()'), 'Legacy internal startup toasts must remain suppressed');
+assert.equal(bootstrapPackage.id, previousBootstrapPackage.id, 'Bootstrap 1.0.9 must preserve the permanent script ID');
+assert.equal(bootstrapPackage.content, bootstrapSource, 'Bootstrap install package must exactly match its source');
+assert(bootstrapPackage.info.includes('无更新时不弹窗'), 'Bootstrap install information must document silent no-update behavior');
+
+console.log('PASS: Stable / Test silent updates, success-only notifications, Bootstrap startup silence, channel integrity and rollback compatibility');
