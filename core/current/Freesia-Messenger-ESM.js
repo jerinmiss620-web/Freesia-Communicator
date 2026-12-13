@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // Freesia Messenger · 通讯侠 · v0.3.78
+  // Freesia Messenger · 通讯侠 · v0.3.80
   // Independent floating phone shell for JS-Slash-Runner.
 
   const SCRIPT_WIN = window;
@@ -22,6 +22,7 @@
   const POSITION_KEY = 'freesia_messenger_window_position_v1';
   const ENTRY_POSITION_KEY = 'freesia_messenger_entry_position_v1';
   const MOBILE_WINDOW_SIZE_KEY = 'freesia_messenger_mobile_window_size_v1';
+  const SUCCESSFUL_CORE_VERSION_KEY = 'freesia_messenger_last_successful_core_version_v1';
   const PRESET_KEY = 'freesia_messenger_prompt_preset_v1';
   const APPEARANCE_KEY = 'freesia_messenger_appearance_v1';
   const ENABLED_KEY = 'freesia_messenger_enabled_v1';
@@ -52,6 +53,7 @@
     if (legacyParent && legacyParent !== HOST_WIN) legacyParent[INSTANCE_KEY]?.destroy?.();
   } catch {}
   const previousInstance = HOST_WIN[INSTANCE_KEY];
+  const previousInstanceVersion = String(previousInstance?.version || '');
   previousInstance?.destroy?.();
 
   const state = {
@@ -460,7 +462,7 @@
               <div class="fm-home-note">
                 <span class="fm-note-icon">${ICONS.sparkle}</span>
                 <span class="fm-note-copy"><strong>让故事在消息之外继续发生</strong><small>YOUR STORY, BEYOND THE CHAT</small></span>
-                <span class="fm-note-version">MESSENGER 0.3.78</span>
+                <span class="fm-note-version">MESSENGER 0.3.80</span>
               </div>
             </section>
             <section class="fm-app-view" data-fm-view="app" hidden>
@@ -6905,6 +6907,42 @@ function renderApiModelSettingsPage() {
     else { try { HOST_WIN.toastr?.info?.(escapeHtml(String(message)), '通讯侠'); } catch {} }
   }
 
+  function extensionErrorNotice(message) {
+    state.extensionStatus = String(message);
+    syncExtensionControls();
+    if (state.root?.classList.contains('fm-visible')) showPhoneToast(message);
+    else { try { HOST_WIN.toastr?.error?.(escapeHtml(String(message)), '通讯侠 更新失败'); } catch {} }
+  }
+
+  function notifySuccessfulVersionUpdate() {
+    const currentVersion = String(api.version || '');
+    const parse = value => {
+      const match = String(value || '').match(/^(\d+)\.(\d+)\.(\d+)$/);
+      return match ? match.slice(1).map(Number) : null;
+    };
+    const compare = (left, right) => {
+      const a = parse(left), b = parse(right);
+      if (!a || !b) return 0;
+      for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1;
+      return 0;
+    };
+    let storedVersion = '';
+    try { storedVersion = HOST_WIN.localStorage.getItem(SUCCESSFUL_CORE_VERSION_KEY) || ''; }
+    catch { return; }
+    const baseline = compare(previousInstanceVersion, storedVersion) > 0 ? previousInstanceVersion : storedVersion;
+    const isUpgrade = !!baseline && compare(currentVersion, baseline) > 0;
+    const nextStoredVersion = isUpgrade ? currentVersion : (baseline || currentVersion);
+    try {
+      if (nextStoredVersion && nextStoredVersion !== storedVersion) {
+        HOST_WIN.localStorage.setItem(SUCCESSFUL_CORE_VERSION_KEY, nextStoredVersion);
+      }
+    } catch { return; }
+    if (!isUpgrade) return;
+    // The Remote Loader already emits the single success notice for Bootstrap-managed updates.
+    if (HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__?.bootstrapManaged) return;
+    try { HOST_WIN.toastr?.success?.('通讯侠已更新至 v' + currentVersion, '通讯侠'); } catch {}
+  }
+
   const proactiveFieldOptions = { interval: [5,10,15,30,60,120], cooldown: [0,5,15,30,60], limit: [0,3,5,10,20] };
   function setProactiveField(key, value) {
     if (key !== 'notify' && !proactiveFieldOptions[key]?.includes(value)) return;
@@ -7015,12 +7053,14 @@ function renderApiModelSettingsPage() {
     const candidateLabel = updateInfo?.availableVersion && updateInfo.availableVersion !== updateInfo.currentVersion
       ? '已发现 v' + updateInfo.availableVersion + '，点击立即检查更新安装。'
       : updateInfo?.checkedAt ? '已检查当前通道，暂无可安装的新版本。' : '等待首次检查。';
-    setText('update-channel-note', !manualUpdateSupported
-      ? 'Remote Loader 未就绪；请确认 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9 已启动。'
-      : !channelSupported
-        ? '当前 Loader 支持手动更新，但不支持通道切换；请刷新页面以更新 Remote Loader 至 0.1.9。'
-        : updateInfo?.busy ? 'Remote Loader 正在检查或安装更新…'
-          : '当前：' + channelLabel + ' 通道。' + candidateLabel);
+    setText('update-channel-note', !updateLoader
+      ? '当前通过 GitHub ESM 入口加载；刷新酒馆即可获取已发布的更新。'
+      : !manualUpdateSupported
+        ? 'Remote Loader 未就绪；请检查 Bootstrap / Loader 是否正常启动。'
+        : !channelSupported
+          ? '当前 Loader 支持手动更新，但不支持通道切换；请刷新页面以更新 Remote Loader。'
+          : updateInfo?.busy ? 'Remote Loader 正在检查或安装更新…'
+            : '当前：' + channelLabel + ' 通道。' + candidateLabel);
     const fields = entry.querySelector('[data-fm-ext-active-fields]');
     if (fields) fields.hidden = !state.proactive.enabled;
     const snap = extensionSnapshot();
@@ -7058,7 +7098,7 @@ function renderApiModelSettingsPage() {
     let loaderInfo = null;
     try { loaderInfo = loader?.getInfo?.() || null; } catch {}
     return [
-      '通讯侠 v0.3.78 运行诊断',
+      '通讯侠 v0.3.80 运行诊断',
       '时间：' + new Date().toLocaleString(),
       '环境：' + HOST_WIN.navigator.userAgent,
       '窗口控制器：' + (win ? '已创建' : '未创建'),
@@ -7141,13 +7181,13 @@ function renderApiModelSettingsPage() {
     const select = (key, label) => '<label class="fm-ext-row"><span>' + label + '</span><select class="text_pole" data-fm-ext-field="' + key + '">' + proactiveFieldOptions[key].map(v => '<option value="' + v + '">' + (v === 0 ? '不限' : v + (key === 'limit' ? ' 轮' : ' 分钟')) + '</option>').join('') + '</select></label>';
     const status = (key, label) => '<div class="fm-ext-row"><span>' + label + '</span><span data-fm-ext-status="' + key + '">—</span></div>';
     entry.innerHTML = '<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>通讯侠 · Freesia Messenger</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><div class="fm-extension-content">' +
-      '<div class="fm-ext-row"><small>v0.3.78 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
+      '<div class="fm-ext-row"><small>v0.3.80 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
       '<div class="fm-ext-primary">' + button('toggle-enabled', state.enabled ? '关闭通讯侠' : '启用通讯侠', state.enabled ? 'fa-power-off' : 'fa-play') + '</div>' +
       '<b>快捷设置</b><div class="fm-ext-checks">' + check('time', '真实时间感知') + check('active', 'Char 主动联络') + check('sync', '通讯记录同步正文') + '</div>' +
       '<div class="fm-ext-section" data-fm-ext-active-fields>' + select('interval', '检测间隔') + select('cooldown', '发信冷却') + select('limit', '每日联络上限') + check('notify', '主动消息通知') + '</div>' +
       '<div class="fm-ext-section"><b>窗口显示</b><label class="fm-ext-row"><span>移动端窗口尺寸</span><select class="text_pole" data-fm-ext-field="mobile-size"><option value="full">全屏（100%）</option><option value="90">90%（留白）</option></select></label><p>仅影响移动端窗口，PC 端窗口保持原样。</p></div>' +
       '<div class="fm-ext-section"><b>通讯状态</b>' + status('name', '当前联络对象') + status('last', '上次检测') + status('next', '下次检测') + status('latest', '上次主动联络') + status('count', '今日联络轮数') + '<p data-fm-ext-status="result" role="status"></p></div>' +
-       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.78</span></div>' +
+       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.80</span></div>' +
       '<label class="fm-ext-row"><span>更新通道</span><select class="text_pole" data-fm-ext-field="update-channel"><option value="stable">Stable · 正式版</option><option value="test">Test · 测试版</option></select></label>' +
       '<button type="button" class="menu_button" data-fm-ext-action="update"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i><span>立即检查更新</span></button>' +
       '<p>选择 Stable 正式版或 Test 测试版；选择会保存在本设备。切换后 Loader 会重新检查，点击“立即检查更新”可安装所选通道的已校验版本。</p>' +
@@ -7174,35 +7214,23 @@ function renderApiModelSettingsPage() {
         let currentChannel = 'stable';
         try { if (loader?.getInfo?.()?.channel === 'test') currentChannel = 'test'; } catch {}
         if (!loader || typeof loader.setChannel !== 'function' || typeof loader.getInfo !== 'function') {
-          extensionNotice('当前 Remote Loader 不支持通道切换。请确认 Permanent Bootstrap 1.0.8 / Remote Loader 0.1.9 已正常运行。');
           target.value = currentChannel;
+          state.extensionStatus = '当前通过 GitHub ESM 入口加载；刷新酒馆即可获取已发布的更新。';
         } else if (nextChannel === currentChannel) {
-          extensionNotice('当前已经使用 ' + (nextChannel === 'test' ? 'Test 测试版' : 'Stable 正式版') + ' 通道。');
+          target.value = currentChannel;
         } else {
           try {
             const changed = loader.setChannel(nextChannel);
             const actualChannel = loader.getInfo()?.channel === 'test' ? 'test' : 'stable';
             target.value = actualChannel;
             if (changed && actualChannel === nextChannel) {
-              extensionNotice('已切换到 ' + (nextChannel === 'test' ? 'Test 测试版' : 'Stable 正式版') + ' 通道，正在重新检查版本。');
-              void loader.checkRemote().then(() => {
-                const checked = loader.getInfo();
-                if (checked?.availableVersion && checked.availableVersion !== checked.currentVersion) {
-                  extensionNotice('已校验 ' + (nextChannel === 'test' ? 'Test' : 'Stable') + ' 通道 v' + checked.availableVersion + '；点击“立即检查更新”安装。');
-                } else {
-                  extensionNotice(checked?.lastStatus?.message || '通道检查完成，没有需要安装的新版本。');
-                }
-                syncExtensionControls();
-              }).catch(error => {
-                extensionNotice('通道已切换，但检查失败：' + String(error?.message || error));
-                syncExtensionControls();
+              void loader.checkRemote().then(() => syncExtensionControls()).catch(error => {
+                extensionErrorNotice('通道检查失败：' + String(error?.message || error));
               });
-            } else {
-              extensionNotice('通道未切换：可能已取消确认，或 Remote Loader 正忙。');
             }
           } catch (error) {
             target.value = currentChannel;
-            extensionNotice('切换更新通道失败：' + String(error?.message || error));
+            extensionErrorNotice('切换更新通道失败：' + String(error?.message || error));
           }
         }
       }
@@ -7231,32 +7259,32 @@ function renderApiModelSettingsPage() {
          void (async () => {
            const loader = HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__;
            if (!loader || typeof loader.checkRemote !== 'function' || typeof loader.getInfo !== 'function' || typeof loader.loadRemote !== 'function') {
-             extensionNotice('远程更新组件未就绪。请确认使用 Permanent Bootstrap 安装方式，并检查 Loader 是否正常启动。');
+             extensionErrorNotice('当前安装方式没有可用的 Remote Loader；GitHub ESM 入口会在刷新酒馆时加载已发布版本。');
              return;
            }
            actionButton.disabled = true;
-           actionButton.querySelector('span')?.replaceChildren(HOST_DOC.createTextNode('正在检查版本…'));
-           const selectedChannel = loader.getInfo()?.channel === 'test' ? 'Test 测试' : 'Stable 正式';
-           extensionNotice('正在检查 ' + selectedChannel + ' 通道，并验证远程源码…');
+           actionButton.querySelector('span')?.replaceChildren(HOST_DOC.createTextNode('后台检查中…'));
            try {
+             // checkRemote is diagnostic-only; loadRemote retains the existing confirmation and rollback gates.
              await loader.checkRemote();
              const info = loader.getInfo();
-             const detail = info?.lastStatus?.message || '';
              if (info?.availableVersion && info.availableVersion !== info.currentVersion) {
-               extensionNotice('已找到并验证 ' + (info.channel === 'test' ? 'Test' : 'Stable') + ' 通道版本 v' + info.availableVersion + '，等待确认安装。');
                await loader.loadRemote();
-               const after = loader.getInfo();
-               extensionNotice(after?.lastStatus?.message || ('更新操作已结束，当前版本：v' + (after?.currentVersion || '未知')));
-             } else {
-               extensionNotice(detail || ('检查完成，当前版本 v' + (info?.currentVersion || '未知')) + '，没有可安装的新版本。');
              }
+             // No update, cancellation, and intermediate checks are intentionally silent.
+             // The Loader emits one success toast only after the new Core is healthy and its LKG is verified.
            } catch (error) {
-             extensionNotice('手动更新失败：' + String(error?.message || error));
+             const lastStatus = loader.getInfo?.()?.lastStatus;
+             if (!['error', 'warning'].includes(lastStatus?.kind)) {
+               extensionErrorNotice('手动更新失败：' + String(error?.message || error));
+             }
+             console.error('[Freesia Messenger] 手动更新失败。', error);
            } finally {
              if (actionButton.isConnected) {
                actionButton.disabled = false;
                actionButton.querySelector('span')?.replaceChildren(HOST_DOC.createTextNode('立即检查更新'));
              }
+             syncExtensionControls();
            }
          })();
       } else if (action === 'api') void testExtensionApi();
@@ -8343,7 +8371,7 @@ function renderApiModelSettingsPage() {
   }
 
   const api = {
-    version: '0.3.78',
+    version: '0.3.80',
     open: () => openWindow(true),
     close: closeWindow,
     destroy,
@@ -8438,6 +8466,7 @@ function renderApiModelSettingsPage() {
   proactiveWake();
   refreshAppearance();
   state.themeTimer = HOST_WIN.setInterval(refreshAppearance, 1800);
+  notifySuccessfulVersionUpdate();
 
   // Listen to the script iframe's own exit lifecycle without embedding the protector trigger token.
   const FRAME_EXIT_EVENT = ['page', 'hide'].join('');
@@ -8445,5 +8474,5 @@ function renderApiModelSettingsPage() {
   window.addEventListener(FRAME_EXIT_EVENT, handleFrameExit, { once: true });
   window.addEventListener('beforeunload', handleFrameExit, { once: true });
 
-  console.info('[Freesia Messenger] 通讯侠 v0.3.78 已启动。');
+  console.info('[Freesia Messenger] 通讯侠 v0.3.80 已启动。');
 })();
