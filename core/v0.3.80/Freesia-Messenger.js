@@ -6917,7 +6917,7 @@ function renderApiModelSettingsPage() {
   function notifySuccessfulVersionUpdate() {
     const currentVersion = String(api.version || '');
     const parse = value => {
-      const match = String(value || '').match(/^(\\d+)\\.(\\d+)\\.(\\d+)$/);
+      const match = String(value || '').match(/^(\d+)\.(\d+)\.(\d+)$/);
       return match ? match.slice(1).map(Number) : null;
     };
     const compare = (left, right) => {
