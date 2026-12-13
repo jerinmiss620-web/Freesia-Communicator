@@ -4,30 +4,38 @@
 
 | Item | Value |
 |---|---|
-| Current Stable Core | **v0.3.78** |
-| Current Test Core | **v0.3.79** |
-| Previous Stable rollback | **v0.3.70** (legacy fallback v0.3.62) |
+| Current Stable Core | **v0.3.80** |
+| Current Test Core | **v0.3.81** |
+| Previous Stable rollback | **v0.3.78** (legacy fallback v0.3.62) |
 | Remote Loader | **v0.1.9** |
-| Permanent Bootstrap | **1.0.8** |
-| Immutable Stable source | `core/v0.3.78/Freesia-Messenger.js` |
-| Immutable Test source | `core/v0.3.79/Freesia-Messenger.js` |
+| Permanent Bootstrap | **1.0.9** |
+| Immutable Stable source | `core/v0.3.80/Freesia-Messenger.js` |
+| Immutable Test source | `core/v0.3.81/Freesia-Messenger.js` |
 | Current ESM alias | `core/current/Freesia-Messenger-ESM.js` |
-| Stable importer | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.78.json` |
+| Stable importer | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.80.json` |
 | Original ESM script ID | `6ba49b66-ace8-4db4-acbd-292b6dde4ced` |
-| Stable source commit | `f835de7390770a9bdec05b4f99151d6aecce8604` |
-| Stable SHA-256 | `bdbfa70831bd3f8fb15ad18b0f1aaa66c1d1a52409d3b8ff1284fd5aee12560f` |
-| Test source commit | `f835de7390770a9bdec05b4f99151d6aecce8604` |
-| Test SHA-256 | `825d43f3de0c3d562d5fccbb34c8ddc483db0205fc875a0b769bc91bfdc0b66a` |
-| UTF-8 byte length | Stable: `591442` · Test: `591442` |
+| Stable source commit | `86d8f931ac9d301bbc1caa64c61a830d32206df7` |
+| Stable SHA-256 | `1e57e6db5e46b7e8e9710b861528677a634491a40de6c2cdff5994e03e944d9f` |
+| Test source commit | `b4dda1cb0db2c0c39b74589e03bdc0a10987b3a7` |
+| Test SHA-256 | `87fe32c11589acd3e1f9072f61574d90b53b2dfd6b4fbc4de20c35f07c8be479` |
+| UTF-8 byte length | Stable: `592257` · Test: `592257` |
 
 ## Update-channel behavior
 
-- The folded 「软件更新」 section exposes a Stable / Test selector on Stable v0.3.78 and Test v0.3.79.
+- The folded 「软件更新」 section exposes a Stable / Test selector on Stable v0.3.80 and Test v0.3.81.
 - The selector reads the active channel from Remote Loader `getInfo()` and switches through `setChannel()`; the preference is stored separately in each Tavern host's localStorage.
 - Switching channel triggers a remote manifest check. The 「立即检查更新」 action can manually check and install the selected channel through the existing Remote Loader.
 - Switching from a newer Test version to Stable uses the Loader's explicit channel-switch confirmation; source SHA-256 validation and Last Known Good / Previous rollback remain in force.
 - Manual update remains available on older Loaders that implement `checkRemote()`, `getInfo()`, and `loadRemote()`, even if they do not yet implement `setChannel()`.
-- Test v0.3.79 keeps the ten-entry adoptable-release cap: pinned legacy v0.3.41 / v0.3.42, v0.3.52, previous Stable v0.3.62, current Stable v0.3.78, and prior Test snapshots v0.3.74–v0.3.77. v0.3.71 and older unpinned snapshots are outside the current rollback list.
+- Test v0.3.81 keeps the ten-entry adoptable-release cap: pinned legacy v0.3.41 / v0.3.42, v0.3.52, previous Stable v0.3.62, current Stable v0.3.80, and prior Test snapshots v0.3.76–v0.3.80. v0.3.71 and older unpinned snapshots are outside the current rollback list.
+
+## Silent update regression
+
+- ESM startup records the last successfully started Core version and only displays a success notice after a strictly newer version has initialized.
+- First install, same-version refresh, downgrade/rollback and a missing update do not display an update popup.
+- Bootstrap startup, CDN fallback, retry and verification progress remain silent; terminal startup failure diagnostics remain available.
+- Loader-managed Core updates keep exactly one success toast after health checks and Last Known Good read-back verification.
+- The foldout manual update action is silent during checking, no-update and user cancellation; its existing confirmation and rollback gates remain unchanged.
 
 ## Contacts extraction regression
 
@@ -61,12 +69,12 @@
 
 ## Repository-side validation
 
-- The current ESM alias must be byte-for-byte identical to the immutable Stable v0.3.70 source.
+- The current ESM alias must be byte-for-byte identical to the immutable Stable v0.3.80 source.
 - Both release manifests pin immutable source URLs, Commit IDs, SHA-256 values, and UTF-8 byte lengths.
 - Core API versions, visible labels, and startup logs must match their respective release manifests.
 - The Stable importer preserves the original script ID and contains exactly one static ES Module import to the existing ESM alias.
 - Existing business storage keys, chat metadata, contacts, and private-chat data remain compatible with Stable v0.3.62.
-- Permanent Bootstrap 1.0.8, Remote Loader 0.1.9 source files, install package contents, IDs, and update contracts are unchanged.
+- Permanent Bootstrap 1.0.9, Remote Loader 0.1.9 source files, install package contents, IDs, and update contracts are unchanged.
 - CI checks JavaScript syntax, contacts and chat regressions, Stable ESM alias integrity, channel selection, old-Loader manual-update fallback, both manifest hashes, adoptable-release limits, and the actual Stable CDN response.
 
 ## CSS ownership boundary
@@ -85,7 +93,7 @@ The main-branch release workflow purges jsDelivr when needed and checks the actu
 Repository and CDN checks are not a substitute for testing in the actual Tavern environment. Confirm on ST / TT and iOS where available:
 
 - Stable / Test selector shows the saved channel on each host.
-- Switching to Test checks Test v0.3.77; switching to Stable checks Stable v0.3.70.
+- Switching to Test checks Test v0.3.81; switching to Stable checks Stable v0.3.80.
 - Manual update still works if the Loader is present but channel-switch support is absent.
 - The selected channel persists after refreshing or restarting the Tavern host.
 - Existing private conversations and saved contact data remain available.
