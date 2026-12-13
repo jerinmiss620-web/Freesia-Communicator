@@ -19,7 +19,7 @@ assert.equal(release.sha256, createHash('sha256').update(source, 'utf8').digest(
 assert.equal(release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert.equal(stable.latest_version, '0.3.80', 'Stable pointer must remain unchanged');
 assert(manifest.adoptable_releases.length <= 10, 'Test rollback list must stay within ten releases');
-assert(manifest.adoptable_releases.some(item => item.version === '0.3.75'), 'Previous Test v0.3.75 must remain adoptable');
+assert(manifest.adoptable_releases.some(item => item.version === '0.3.77'), 'Previous Test v0.3.77 must remain adoptable');
 assert(manifest.adoptable_releases.some(item => item.version === '0.3.76'), 'Previous Test v0.3.76 must remain adoptable');
 assert(!manifest.adoptable_releases.some(item => item.version === '0.3.71'), 'Oldest unpinned Test snapshot should be dropped to retain the ten-release cap');
 
