@@ -14,11 +14,11 @@
 | Current ESM alias | `core/current/Freesia-Messenger-ESM.js` |
 | Stable importer | `install/Freesia-Messenger-GitHub-ESM-Import-v0.3.80.json` |
 | Original ESM script ID | `6ba49b66-ace8-4db4-acbd-292b6dde4ced` |
-| Stable source commit | `86d8f931ac9d301bbc1caa64c61a830d32206df7` |
-| Stable SHA-256 | `1e57e6db5e46b7e8e9710b861528677a634491a40de6c2cdff5994e03e944d9f` |
-| Test source commit | `b4dda1cb0db2c0c39b74589e03bdc0a10987b3a7` |
-| Test SHA-256 | `87fe32c11589acd3e1f9072f61574d90b53b2dfd6b4fbc4de20c35f07c8be479` |
-| UTF-8 byte length | Stable: `592257` · Test: `592257` |
+| Stable source commit | `8af4355e01a0626ac8b221c651e97c7cb1603c67` |
+| Stable SHA-256 | `92069c1b0a24a00fefcf245b491f69716a3e472696a2eab7993169e841eec3a6` |
+| Test source commit | `355324c593c0a5ccb4ad3b5a983a7ad34013ddfc` |
+| Test SHA-256 | `9bd6694b8707f786748f9b989ea067856776860bb0a4f2f745ea3aeee169c23c` |
+| UTF-8 byte length | Stable: `592998` · Test: `592998` |
 
 ## Update-channel behavior
 
@@ -27,7 +27,7 @@
 - Switching channel triggers a remote manifest check. The 「立即检查更新」 action can manually check and install the selected channel through the existing Remote Loader.
 - Switching from a newer Test version to Stable uses the Loader's explicit channel-switch confirmation; source SHA-256 validation and Last Known Good / Previous rollback remain in force.
 - Manual update remains available on older Loaders that implement `checkRemote()`, `getInfo()`, and `loadRemote()`, even if they do not yet implement `setChannel()`.
-- Test v0.3.81 keeps the ten-entry adoptable-release cap: pinned legacy v0.3.41 / v0.3.42, v0.3.52, previous Stable v0.3.62, current Stable v0.3.80, and prior Test snapshots v0.3.76–v0.3.80. v0.3.71 and older unpinned snapshots are outside the current rollback list.
+- Test v0.3.81 keeps the ten-entry adoptable-release cap: pinned legacy v0.3.41 / v0.3.42, v0.3.52, previous Stable v0.3.62 / v0.3.70 / v0.3.78, current Stable v0.3.80, and prior Test snapshots v0.3.76 / v0.3.77 / v0.3.79. v0.3.71 / v0.3.74 / v0.3.75 and older unpinned snapshots are outside the current rollback list.
 
 ## Silent update regression
 
@@ -45,7 +45,7 @@
 - Long messages are split into consecutive segments and batched by total length; they are not silently truncated to a per-message limit.
 - Simulator and multi-character profile extraction recognizes named people in character bios, profiles, character lists, relationship sheets, and background descriptions, even without direct dialogue or current interaction.
 - The AI no longer decides whether a candidate is suitable for independent messaging; users decide which candidates to adopt. An empty first pass triggers one relaxed re-scan.
-- Stable v0.3.78 inlines the exact release-neutral module in `src/contacts-runtime.js`; the Test v0.3.79 snapshot keeps the test channel ahead of Stable.
+- Stable v0.3.80 inlines the exact release-neutral module in `src/contacts-runtime.js`; the Test v0.3.81 snapshot keeps the test channel ahead of Stable.
 
 ## API Connection Profile and model catalog compatibility
 
