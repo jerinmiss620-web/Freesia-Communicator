@@ -50,7 +50,9 @@ assert.equal(stable.latest_version, '0.3.78', 'Stable must point to the latest f
 assert.equal(test.latest_version, '0.3.79', 'Test must point to the latest Test release');
 assert(test.latest_version.localeCompare(stable.latest_version, undefined, { numeric: true }) > 0, 'Test must remain ahead of Stable');
 assert(test.adoptable_releases.length <= 10, 'Remote Loader v0.1.9 accepts at most 10 adoptable releases');
-assert(test.adoptable_releases.some(x => x.version === '0.3.78'), 'New Stable v0.3.78 must remain adoptable from Test');
+assert(test.adoptable_releases.some(x => x.version === '0.3.78'), 'Previous Stable v0.3.78 must remain adoptable from Test');
+assert(test.adoptable_releases.some(x => x.version === '0.3.79'), 'Previous Test v0.3.79 must remain adoptable');
+assert(test.adoptable_releases.some(x => x.version === '0.3.80'), 'Previous Stable v0.3.80 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.70'), 'Previous Stable v0.3.70 must remain adoptable from Test');
 assert(test.adoptable_releases.some(x => x.version === '0.3.62'), 'Previous Stable v0.3.62 must remain adoptable from Test');
 assert(test.adoptable_releases.some(x => x.version === '0.3.77'), 'Previous Test v0.3.77 must remain adoptable');
