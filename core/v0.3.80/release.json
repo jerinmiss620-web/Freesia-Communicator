@@ -10,6 +10,6 @@
   "import_package_path": "install/Freesia-Messenger-GitHub-ESM-Import-v0.3.80.json",
   "import_statement": "import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/core/current/Freesia-Messenger-ESM.js'",
   "changelog_path": "core/v0.3.80/CHANGELOG.md",
-  "sha256": "535365a28fa9e19c264a57de5af20d52de853aa57d409833247ef3f7b4ba944e",
+  "sha256": "1e57e6db5e46b7e8e9710b861528677a634491a40de6c2cdff5994e03e944d9f",
   "size_bytes": 592257
 }
