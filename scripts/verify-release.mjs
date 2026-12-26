@@ -4,9 +4,9 @@ import { Script } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const EXPECTED_ID = '6ba49b66-ace8-4db4-acbd-292b6dde4ced';
-const EXPECTED_VERSION = '0.3.80';
-const EXPECTED_SHA256 = '92069c1b0a24a00fefcf245b491f69716a3e472696a2eab7993169e841eec3a6';
-const EXPECTED_SIZE_BYTES = 592998;
+const EXPECTED_VERSION = '0.3.82';
+const EXPECTED_SHA256 = 'a730d0309b72b5248ae4acc714e337180cf6156d1bd077ab6fe44341041abb58';
+const EXPECTED_SIZE_BYTES = 596702;
 const EXPECTED_IMPORT_URL = 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/core/current/Freesia-Messenger-ESM.js';
 const EXPECTED_IMPORT = "import '" + EXPECTED_IMPORT_URL + "'";
 
@@ -17,11 +17,11 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const sourcePath = 'core/v0.3.80/Freesia-Messenger.js';
+const sourcePath = 'core/v0.3.82/Freesia-Messenger.js';
 const currentPath = 'core/current/Freesia-Messenger-ESM.js';
-const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.80.json';
-const previousPath = 'core/v0.3.78/Freesia-Messenger.js';
-const manifestPath = 'core/v0.3.80/release.json';
+const packagePath = 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.82.json';
+const previousPath = 'core/v0.3.80/Freesia-Messenger.js';
+const manifestPath = 'core/v0.3.82/release.json';
 
 const [source, current, previous, packageText, manifestText, contactsModule] = await Promise.all([
   readText(sourcePath),
@@ -44,8 +44,8 @@ assert(manifest.version === EXPECTED_VERSION, 'Release manifest version must mat
 assert(manifest.channel === 'stable-esm-import', 'Release manifest must identify the Stable ESM-import channel');
 assert(manifest.source_path === sourcePath, 'Release manifest source path must match');
 assert(manifest.current_path === currentPath, 'Release manifest current alias path must match');
-assert(manifest.source_commit === '8af4355e01a0626ac8b221c651e97c7cb1603c67', 'Release manifest must pin the immutable source commit');
-assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/8af4355e01a0626ac8b221c651e97c7cb1603c67/core/v0.3.80/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
+assert(manifest.source_commit === '8f54ba89b1a27b073c0344a6ad750ad77ac3c706', 'Release manifest must pin the immutable source commit');
+assert(manifest.source_url === 'https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/8f54ba89b1a27b073c0344a6ad750ad77ac3c706/core/v0.3.82/Freesia-Messenger.js', 'Release manifest must use the immutable raw source URL');
 assert(manifest.sha256 === EXPECTED_SHA256, 'Release manifest SHA-256 must match');
 assert(manifest.size_bytes === EXPECTED_SIZE_BYTES, 'Release manifest byte length must match');
 assert(manifest.import_package_path === packagePath, 'Release manifest must point to the ESM import package');
@@ -89,9 +89,9 @@ assert(source.includes("loader.setChannel(nextChannel)"), 'Channel selector must
 assert(source.includes('await loader.checkRemote()'), 'Manual update must check the selected channel');
 assert(source.includes('await loader.loadRemote()'), 'Manual update must install through Remote Loader safeguards');
 assert(source.includes("const manualUpdateSupported = typeof updateLoader?.checkRemote === 'function'"), 'Manual update must remain available independently of channel-switch support');
-assert(source.includes('updateButton.disabled = !manualUpdateSupported || Boolean(updateInfo?.busy)'), 'Older Loaders must not have manual updates blocked merely because setChannel is unavailable');
-assert(source.includes('updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy)'), 'Channel selector must be disabled when the Loader cannot switch channels');
-assert(source.includes("state.loaderStateHandler = syncExtensionControls"), 'Loader status changes must refresh the folded channel status');
+assert(source.includes("setExtensionProperty(updateButton, 'disabled', !manualUpdateSupported || Boolean(updateInfo?.busy)"), 'Older Loaders must not have manual updates blocked merely because setChannel is unavailable');
+assert(source.includes("setExtensionProperty(updateChannel, 'disabled', !channelSupported || Boolean(updateInfo?.busy)"), 'Channel selector must be disabled when the Loader cannot switch channels');
+assert(source.includes("if (state.enabled || state.extensionUpdating) syncExtensionControls()"), 'Loader status changes must refresh the folded channel status');
 assert(source.includes("HOST_WIN.removeEventListener('freesia-messenger-loader-state-change', state.loaderStateHandler)"), 'Loader state listener must be removed on Core destroy');
 assert(source.includes('fm-keyboard-open'), 'Mobile keyboard state class must be present');
 assert(source.includes('padding-bottom: var(--fm-safe-bottom)'), 'Mobile footer must use the keyboard-aware safe-area variable');

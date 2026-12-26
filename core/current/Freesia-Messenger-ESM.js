@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // Freesia Messenger · 通讯侠 · v0.3.80
+  // Freesia Messenger · 通讯侠 · v0.3.82
   // Independent floating phone shell for JS-Slash-Runner.
 
   const SCRIPT_WIN = window;
@@ -103,6 +103,11 @@
     toastTimer: null,
     extensionEntry: null,
     loaderStateHandler: null,
+    extensionVisibilityObserver: null,
+    extensionIntersectionObserver: null,
+    extensionVisibilityHandler: null,
+    extensionVisible: false,
+    extensionUpdating: false,
     mountObserver: null,
     clockTimer: null,
     currentApp: null,
@@ -462,7 +467,7 @@
               <div class="fm-home-note">
                 <span class="fm-note-icon">${ICONS.sparkle}</span>
                 <span class="fm-note-copy"><strong>让故事在消息之外继续发生</strong><small>YOUR STORY, BEYOND THE CHAT</small></span>
-                <span class="fm-note-version">MESSENGER 0.3.80</span>
+                <span class="fm-note-version">MESSENGER 0.3.82</span>
               </div>
             </section>
             <section class="fm-app-view" data-fm-view="app" hidden>
@@ -4440,7 +4445,7 @@ function contactMessageRows(context) {
     markProactiveRead();
     syncChatEntryState();
     void summarizePhoneMemory({ automatic: true });
-    void checkProactive().finally(syncExtensionControls);
+    void checkProactive().finally(() => { if (state.enabled) syncExtensionControls(); });
   }
 
   function dismissMessageRetryNotice(messageId) {
@@ -6211,8 +6216,7 @@ function renderApiModelSettingsPage() {
     if (!next) {
       if (state.memoryRunning) { state.memoryRunning = null; state.generationEpoch += 1; state.messageBusy = false; try { getTavernContext()?.stopGeneration?.(); } catch {} }
       state.minimized = false;
-      if (state.proactiveTimer) HOST_WIN.clearInterval(state.proactiveTimer);
-      state.proactiveTimer = null;
+      stopMessengerTimers();
       closeWindow();
       clearPhoneStoryContext();
       state.proactiveStatus = '通讯侠已停用';
@@ -6221,7 +6225,7 @@ function renderApiModelSettingsPage() {
       state.proactiveStatus = '';
       state.extensionStatus = '通讯侠已启用。';
       refreshPhoneStoryContext();
-      if (!state.proactiveTimer) state.proactiveTimer = HOST_WIN.setInterval(proactiveWake, 15000);
+      startMessengerTimers();
       proactiveWake();
     }
     syncChatEntryState();
@@ -7013,40 +7017,94 @@ function renderApiModelSettingsPage() {
     const count = new Set(sent.filter(m => new Date(m.createdAt).toDateString() === new Date(now).toDateString()).map(m=>m.proactiveBatch)).size;
     const format = t => t ? new Date(t).toLocaleString(undefined, {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}) : '暂无';
     let due = Math.max(last + state.proactive.interval*60000, latest + state.proactive.cooldown*60000);
-    let next = !state.proactive.enabled ? '已关闭' : !state.realTimeEnabled ? '暂停：真实时间未开启' : !key ? '等待单聊' : state.proactiveRunning ? '检测中' : state.proactive.limit && count >= state.proactive.limit ? '今日已达上限' : !last ? '等待首次调度' : due <= now ? '已到期，等待空闲' : format(due);
+    let next = !state.enabled ? '通讯侠已停用' : !state.proactive.enabled ? '已关闭' : !state.realTimeEnabled ? '暂停：真实时间未开启' : !key ? '等待单聊' : state.proactiveRunning ? '检测中' : state.proactive.limit && count >= state.proactive.limit ? '今日已达上限' : !last ? '等待首次调度' : due <= now ? '已到期，等待空闲' : format(due);
     return { info, key, last: format(last), latest: format(latest), next, count, result: state.proactiveResults.get(key) || '暂无本次运行结果', name: info.ok ? displayNameForNotice(info.characterName) : '未进入单聊' };
   }
 
 
-  function syncExtensionControls() {
-    const entry = state.extensionEntry;
-    if (!entry?.isConnected || state.destroyed) return;
-    const setText = (key, value) => {
-      const el = entry.querySelector('[data-fm-ext-status="' + key + '"]');
-      if (el && el.textContent !== String(value)) el.textContent = String(value);
+  // Keep all reflected attributes and text idempotent. Even setting the same
+  // value can enqueue a MutationObserver record in the host document.
+  function setExtensionProperty(el, key, value) {
+    if (el && el[key] !== value) el[key] = value;
+  }
+
+  function setExtensionAttribute(el, key, value) {
+    const next = String(value);
+    if (el && el.getAttribute(key) !== next) el.setAttribute(key, next);
+  }
+
+  function isExtensionPanelVisible() {
+    const content = state.extensionEntry?.querySelector('.fm-extension-content');
+    if (state.destroyed || HOST_DOC.hidden || !content?.isConnected || !content.getClientRects().length) return false;
+    const drawer = content.closest('.inline-drawer-content');
+    if (drawer && (!drawer.getClientRects().length || drawer.getBoundingClientRect().height <= 0)) return false;
+    const style = HOST_WIN.getComputedStyle(content);
+    return style.visibility !== 'hidden' && style.visibility !== 'collapse';
+  }
+
+  function watchExtensionVisibility() {
+    const content = state.extensionEntry.querySelector('.fm-extension-content');
+    const onVisibility = () => {
+      const visible = isExtensionPanelVisible();
+      if (visible === state.extensionVisible) return;
+      state.extensionVisible = visible;
+      if (visible) syncExtensionControls();
     };
+    state.extensionVisibilityHandler = onVisibility;
+    // Observe only the drawer and its ancestors, never the entire host subtree
+    // or our own control writes. Covers host-driven drawer and extension tabs.
+    if (typeof HOST_WIN.MutationObserver === 'function') {
+      state.extensionVisibilityObserver = new HOST_WIN.MutationObserver(onVisibility);
+      for (let el = content; el; el = el.parentElement) {
+        state.extensionVisibilityObserver.observe(el, {
+          attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden'],
+        });
+      }
+    }
+    // Also handle visibility changes caused by host CSS/media-query layout.
+    if (typeof HOST_WIN.IntersectionObserver === 'function') {
+      state.extensionIntersectionObserver = new HOST_WIN.IntersectionObserver(onVisibility);
+      state.extensionIntersectionObserver.observe(content);
+    }
+    HOST_DOC.addEventListener('visibilitychange', onVisibility);
+    onVisibility();
+  }
+
+  function syncExtensionControls() {
+    if (state.destroyed) return;
+    // The phone's own status is independent of the Tavern settings drawer.
+    const phoneStatus = state.enabled && state.root?.classList.contains('fm-visible')
+      ? state.root.querySelector('[data-fm-proactive-status]') : null;
+    const visible = isExtensionPanelVisible();
+    state.extensionVisible = visible;
+    if (!visible && !phoneStatus) return;
+    const snap = extensionSnapshot();
+    if (phoneStatus) setExtensionProperty(phoneStatus, 'textContent', !state.realTimeEnabled ? '请先开启真实时间感知。' : !state.proactive.enabled ? '主动联络已关闭。' : snap.result === '暂无本次运行结果' ? '仅脚本运行且页面可用时检测；恢复前台后检查是否到期。' : snap.result);
+    if (!visible) return;
+    const entry = state.extensionEntry;
+    const setText = (key, value) => setExtensionProperty(entry.querySelector('[data-fm-ext-status="' + key + '"]'), 'textContent', String(value));
     setText('enabled-label', state.enabled ? '已启用' : '已停用');
     const toggleButton = entry.querySelector('[data-fm-ext-action="toggle-enabled"]');
     if (toggleButton) {
       const label = state.enabled ? '关闭通讯侠' : '启用通讯侠';
       const labelNode = toggleButton.querySelector('[data-fm-ext-status="toggle-enabled"]');
-      if (labelNode && labelNode.textContent !== label) labelNode.textContent = label;
-      toggleButton.title = label;
-      toggleButton.setAttribute('aria-label', label);
-      toggleButton.setAttribute('aria-pressed', String(state.enabled));
-      toggleButton.disabled = state.backupBusy;
+      setExtensionProperty(labelNode, 'textContent', label);
+      setExtensionAttribute(toggleButton, 'title', label);
+      setExtensionAttribute(toggleButton, 'aria-label', label);
+      setExtensionAttribute(toggleButton, 'aria-pressed', state.enabled);
+      setExtensionProperty(toggleButton, 'disabled', state.backupBusy);
     }
     const config = { time:state.realTimeEnabled, active:state.proactive.enabled, sync:state.phoneStorySyncEnabled, notify:state.proactive.notify };
     Object.entries(config).forEach(([key,value]) => {
       const el = entry.querySelector('[data-fm-ext-field="' + key + '"]');
-      if (el) el.checked = value;
+      setExtensionProperty(el, 'checked', value);
     });
     Object.keys(proactiveFieldOptions).forEach(key => {
       const el = entry.querySelector('[data-fm-ext-field="' + key + '"]');
-      if (el) el.value = String(state.proactive[key]);
+      setExtensionProperty(el, 'value', String(state.proactive[key]));
     });
     const mobileSize = entry.querySelector('[data-fm-ext-field="mobile-size"]');
-    if (mobileSize) mobileSize.value = state.mobileWindowSize;
+    setExtensionProperty(mobileSize, 'value', state.mobileWindowSize);
     const updateChannel = entry.querySelector('[data-fm-ext-field="update-channel"]');
     const updateLoader = HOST_WIN.__FREESIA_MESSENGER_REMOTE_LOADER_V1__;
     let updateInfo = null;
@@ -7055,11 +7113,12 @@ function renderApiModelSettingsPage() {
     const manualUpdateSupported = typeof updateLoader?.checkRemote === 'function' &&
       typeof updateLoader?.getInfo === 'function' && typeof updateLoader?.loadRemote === 'function';
     if (updateChannel) {
-      if (updateInfo?.channel === 'stable' || updateInfo?.channel === 'test') updateChannel.value = updateInfo.channel;
-      updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy);
+      if (updateInfo?.channel === 'stable' || updateInfo?.channel === 'test') setExtensionProperty(updateChannel, 'value', updateInfo.channel);
+      setExtensionProperty(updateChannel, 'disabled', !channelSupported || Boolean(updateInfo?.busy) || state.extensionUpdating);
     }
     const updateButton = entry.querySelector('[data-fm-ext-action="update"]');
-    if (updateButton) updateButton.disabled = !manualUpdateSupported || Boolean(updateInfo?.busy);
+    setExtensionProperty(updateButton, 'disabled', !manualUpdateSupported || Boolean(updateInfo?.busy) || state.extensionUpdating);
+    setExtensionProperty(updateButton?.querySelector('span'), 'textContent', state.extensionUpdating ? '后台检查中…' : '立即检查更新');
     const channelLabel = updateInfo?.channel === 'test' ? 'Test' : 'Stable';
     const candidateLabel = updateInfo?.availableVersion && updateInfo.availableVersion !== updateInfo.currentVersion
       ? '已发现 v' + updateInfo.availableVersion + '，点击立即检查更新安装。'
@@ -7073,16 +7132,13 @@ function renderApiModelSettingsPage() {
           : updateInfo?.busy ? 'Remote Loader 正在检查或安装更新…'
             : '当前：' + channelLabel + ' 通道。' + candidateLabel);
     const fields = entry.querySelector('[data-fm-ext-active-fields]');
-    if (fields) fields.hidden = !state.proactive.enabled;
-    const snap = extensionSnapshot();
+    setExtensionProperty(fields, 'hidden', !state.proactive.enabled);
     for (const key of ['name','last','latest','next','count','result']) setText(key, snap[key]);
-    const phoneStatus = state.root?.querySelector('[data-fm-proactive-status]');
-    if (phoneStatus) phoneStatus.textContent = !state.enabled ? '通讯侠已停用。' : !state.realTimeEnabled ? '请先开启真实时间感知。' : !state.proactive.enabled ? '主动联络已关闭。' : snap.result === '暂无本次运行结果' ? '仅脚本运行且页面可用时检测；恢复前台后检查是否到期。' : snap.result;
     setText('feedback', state.extensionStatus || (state.enabled ? '悬浮球是唯一窗口入口；关闭窗口不会停止主动联络。' : '通讯侠已停用；重新启用后悬浮球恢复。'));
     setText('api', state.apiTesting ? '测试中…' : 'API 连接测试');
     for (const key of ['check','api','import','export']) {
       const el = entry.querySelector('[data-fm-ext-action="' + key + '"]');
-      if (el) el.disabled = extensionBusy() || !snap.info.ok || (key === 'check' && (!state.enabled || !state.proactive.enabled || !state.realTimeEnabled)) || (key === 'api' && !state.enabled);
+      setExtensionProperty(el, 'disabled', extensionBusy() || !snap.info.ok || (key === 'check' && (!state.enabled || !state.proactive.enabled || !state.realTimeEnabled)) || (key === 'api' && !state.enabled));
     }
   }
 
@@ -7109,7 +7165,7 @@ function renderApiModelSettingsPage() {
     let loaderInfo = null;
     try { loaderInfo = loader?.getInfo?.() || null; } catch {}
     return [
-      '通讯侠 v0.3.80 运行诊断',
+      '通讯侠 v0.3.82 运行诊断',
       '时间：' + new Date().toLocaleString(),
       '环境：' + HOST_WIN.navigator.userAgent,
       '窗口控制器：' + (win ? '已创建' : '未创建'),
@@ -7192,13 +7248,13 @@ function renderApiModelSettingsPage() {
     const select = (key, label) => '<label class="fm-ext-row"><span>' + label + '</span><select class="text_pole" data-fm-ext-field="' + key + '">' + proactiveFieldOptions[key].map(v => '<option value="' + v + '">' + (v === 0 ? '不限' : v + (key === 'limit' ? ' 轮' : ' 分钟')) + '</option>').join('') + '</select></label>';
     const status = (key, label) => '<div class="fm-ext-row"><span>' + label + '</span><span data-fm-ext-status="' + key + '">—</span></div>';
     entry.innerHTML = '<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>通讯侠 · Freesia Messenger</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><div class="fm-extension-content">' +
-      '<div class="fm-ext-row"><small>v0.3.80 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
+      '<div class="fm-ext-row"><small>v0.3.82 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
       '<div class="fm-ext-primary">' + button('toggle-enabled', state.enabled ? '关闭通讯侠' : '启用通讯侠', state.enabled ? 'fa-power-off' : 'fa-play') + '</div>' +
       '<b>快捷设置</b><div class="fm-ext-checks">' + check('time', '真实时间感知') + check('active', 'Char 主动联络') + check('sync', '通讯记录同步正文') + '</div>' +
       '<div class="fm-ext-section" data-fm-ext-active-fields>' + select('interval', '检测间隔') + select('cooldown', '发信冷却') + select('limit', '每日联络上限') + check('notify', '主动消息通知') + '</div>' +
       '<div class="fm-ext-section"><b>窗口显示</b><label class="fm-ext-row"><span>移动端窗口尺寸</span><select class="text_pole" data-fm-ext-field="mobile-size"><option value="full">全屏（100%）</option><option value="90">90%（留白）</option></select></label><p>仅影响移动端窗口，PC 端窗口保持原样。</p></div>' +
       '<div class="fm-ext-section"><b>通讯状态</b>' + status('name', '当前联络对象') + status('last', '上次检测') + status('next', '下次检测') + status('latest', '上次主动联络') + status('count', '今日联络轮数') + '<p data-fm-ext-status="result" role="status"></p></div>' +
-       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.80</span></div>' +
+       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.82</span></div>' +
       '<label class="fm-ext-row"><span>更新通道</span><select class="text_pole" data-fm-ext-field="update-channel"><option value="stable">Stable · 正式版</option><option value="test">Test · 测试版</option></select></label>' +
       '<button type="button" class="menu_button" data-fm-ext-action="update"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i><span>立即检查更新</span></button>' +
       '<p>选择 Stable 正式版或 Test 测试版；选择会保存在本设备。切换后 Loader 会重新检查，点击“立即检查更新”可安装所选通道的已校验版本。</p>' +
@@ -7211,7 +7267,7 @@ function renderApiModelSettingsPage() {
       const key = target.getAttribute('data-fm-ext-field');
       if (target.matches('[data-fm-ext-file]')) {
         const file = target.files?.[0];
-        target.value = '';
+        setExtensionProperty(target, 'value', '');
         if (file) void importExtensionBackup(file);
         return;
       }
@@ -7225,22 +7281,22 @@ function renderApiModelSettingsPage() {
         let currentChannel = 'stable';
         try { if (loader?.getInfo?.()?.channel === 'test') currentChannel = 'test'; } catch {}
         if (!loader || typeof loader.setChannel !== 'function' || typeof loader.getInfo !== 'function') {
-          target.value = currentChannel;
+          setExtensionProperty(target, 'value', currentChannel);
           state.extensionStatus = '当前通过 GitHub ESM 入口加载；刷新酒馆即可获取已发布的更新。';
         } else if (nextChannel === currentChannel) {
-          target.value = currentChannel;
+          setExtensionProperty(target, 'value', currentChannel);
         } else {
           try {
             const changed = loader.setChannel(nextChannel);
             const actualChannel = loader.getInfo()?.channel === 'test' ? 'test' : 'stable';
-            target.value = actualChannel;
+            setExtensionProperty(target, 'value', actualChannel);
             if (changed && actualChannel === nextChannel) {
               void loader.checkRemote().then(() => syncExtensionControls()).catch(error => {
                 extensionErrorNotice('通道检查失败：' + String(error?.message || error));
               });
             }
           } catch (error) {
-            target.value = currentChannel;
+            setExtensionProperty(target, 'value', currentChannel);
             extensionErrorNotice('切换更新通道失败：' + String(error?.message || error));
           }
         }
@@ -7273,8 +7329,9 @@ function renderApiModelSettingsPage() {
              extensionErrorNotice('当前安装方式没有可用的 Remote Loader；GitHub ESM 入口会在刷新酒馆时加载已发布版本。');
              return;
            }
-           actionButton.disabled = true;
-           actionButton.querySelector('span')?.replaceChildren(HOST_DOC.createTextNode('后台检查中…'));
+           if (state.extensionUpdating) return;
+           state.extensionUpdating = true;
+           syncExtensionControls();
            try {
              // checkRemote is diagnostic-only; loadRemote retains the existing confirmation and rollback gates.
              await loader.checkRemote();
@@ -7291,10 +7348,7 @@ function renderApiModelSettingsPage() {
              }
              console.error('[Freesia Messenger] 手动更新失败。', error);
            } finally {
-             if (actionButton.isConnected) {
-               actionButton.disabled = false;
-               actionButton.querySelector('span')?.replaceChildren(HOST_DOC.createTextNode('立即检查更新'));
-             }
+             state.extensionUpdating = false;
              syncExtensionControls();
            }
          })();
@@ -7304,14 +7358,18 @@ function renderApiModelSettingsPage() {
       else if (action === 'diagnostic') void copyExtensionDiagnostic();
       else if (action === 'help') {
         const help = entry.querySelector('[data-fm-ext-help]');
-        help.hidden = !help.hidden;
+        setExtensionProperty(help, 'hidden', !help.hidden);
       }
     });
     host.appendChild(entry);
     state.extensionEntry = entry;
-    state.loaderStateHandler = syncExtensionControls;
+    // Loader must stay capable of checking/installing updates even when the
+    // feature is disabled, but autonomous status notifications need no UI work.
+    state.loaderStateHandler = () => {
+      if (state.enabled || state.extensionUpdating) syncExtensionControls();
+    };
     HOST_WIN.addEventListener('freesia-messenger-loader-state-change', state.loaderStateHandler);
-    syncExtensionControls();
+    watchExtensionVisibility();
     return true;
   }
 
@@ -8308,9 +8366,23 @@ function renderApiModelSettingsPage() {
     return style;
   }
 
+  function startMessengerTimers() {
+    if (state.destroyed || !state.enabled) return;
+    if (state.clockTimer === null) state.clockTimer = HOST_WIN.setInterval(updateClock, 30000);
+    if (state.proactiveTimer === null) state.proactiveTimer = HOST_WIN.setInterval(proactiveWake, 15000);
+    if (state.themeTimer === null) state.themeTimer = HOST_WIN.setInterval(refreshAppearance, 1800);
+  }
+
+  function stopMessengerTimers() {
+    for (const key of ['clockTimer', 'proactiveTimer', 'themeTimer']) {
+      if (state[key] !== null) HOST_WIN.clearInterval(state[key]);
+      state[key] = null;
+    }
+  }
+
   function destroy() {
     if (state.destroyed) return;
-    HOST_WIN.clearInterval(state.proactiveTimer);
+    stopMessengerTimers();
     HOST_DOC.removeEventListener('visibilitychange', proactiveWake);
     HOST_WIN.removeEventListener('focus', proactiveWake);
     if (state.messageBusy || state.messageSending || state.momentsBusy || state.momentPostSending || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy) {
@@ -8341,12 +8413,14 @@ function renderApiModelSettingsPage() {
     state.syncGenerationHandler = null;
     state.mountObserver?.disconnect();
     state.mountObserver = null;
-    if (state.clockTimer) HOST_WIN.clearInterval(state.clockTimer);
-    if (state.themeTimer) HOST_WIN.clearInterval(state.themeTimer);
     if (state.toastTimer) HOST_WIN.clearTimeout(state.toastTimer);
-    state.themeTimer = null;
     state.toastTimer = null;
-    state.clockTimer = null;
+    state.extensionVisibilityObserver?.disconnect();
+    state.extensionIntersectionObserver?.disconnect();
+    if (state.extensionVisibilityHandler) HOST_DOC.removeEventListener('visibilitychange', state.extensionVisibilityHandler);
+    state.extensionVisibilityObserver = null;
+    state.extensionIntersectionObserver = null;
+    state.extensionVisibilityHandler = null;
     state.root?.removeEventListener('click', handleRootClick);
     state.root?.removeEventListener('submit', handleRootSubmit);
     state.root?.removeEventListener('input', handleRootInput);
@@ -8382,7 +8456,7 @@ function renderApiModelSettingsPage() {
   }
 
   const api = {
-    version: '0.3.80',
+    version: '0.3.82',
     open: () => openWindow(true),
     close: closeWindow,
     destroy,
@@ -8470,13 +8544,11 @@ function renderApiModelSettingsPage() {
   refreshPhoneStoryContext();
   updateClock();
   syncMaskShortcut();
-  state.clockTimer = HOST_WIN.setInterval(updateClock, 30000);
-  if (state.enabled) state.proactiveTimer = HOST_WIN.setInterval(proactiveWake, 15000);
+  startMessengerTimers();
   HOST_DOC.addEventListener('visibilitychange', proactiveWake);
   HOST_WIN.addEventListener('focus', proactiveWake);
   proactiveWake();
   refreshAppearance();
-  state.themeTimer = HOST_WIN.setInterval(refreshAppearance, 1800);
   notifySuccessfulVersionUpdate();
 
   // Listen to the script iframe's own exit lifecycle without embedding the protector trigger token.
@@ -8485,5 +8557,5 @@ function renderApiModelSettingsPage() {
   window.addEventListener(FRAME_EXIT_EVENT, handleFrameExit, { once: true });
   window.addEventListener('beforeunload', handleFrameExit, { once: true });
 
-  console.info('[Freesia Messenger] 通讯侠 v0.3.80 已启动。');
+  console.info('[Freesia Messenger] 通讯侠 v0.3.82 已启动。');
 })();

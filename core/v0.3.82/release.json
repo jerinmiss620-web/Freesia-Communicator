@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "project": "Freesia Messenger",
+  "channel": "stable-esm-import",
+  "version": "0.3.82",
+  "source_path": "core/v0.3.82/Freesia-Messenger.js",
+  "source_commit": "8f54ba89b1a27b073c0344a6ad750ad77ac3c706",
+  "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/8f54ba89b1a27b073c0344a6ad750ad77ac3c706/core/v0.3.82/Freesia-Messenger.js",
+  "current_path": "core/current/Freesia-Messenger-ESM.js",
+  "import_package_path": "install/Freesia-Messenger-GitHub-ESM-Import-v0.3.82.json",
+  "import_statement": "import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@main/core/current/Freesia-Messenger-ESM.js'",
+  "changelog_path": "core/v0.3.82/CHANGELOG.md",
+  "sha256": "a730d0309b72b5248ae4acc714e337180cf6156d1bd077ab6fe44341041abb58",
+  "size_bytes": 596702
+}

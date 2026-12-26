@@ -10,7 +10,7 @@ const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.u
 assert.equal(manifest.latest_version, '0.3.81');
 assert.equal(manifest.release.version, '0.3.81');
 assert.equal(release.version, '0.3.81');
-assert.equal(stable.latest_version, '0.3.80', 'Stable pointer must remain unchanged');
+assert.equal(stable.latest_version, '0.3.82', 'Stable-only hotfix must preserve the pinned Test snapshot');
 new Script(source, { filename: manifest.release.source_path });
 
 function section(start, end) {

@@ -54,19 +54,19 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
   assert(source.includes('通讯侠已更新至 v'), label + ' must show a success notice on actual ESM upgrades');
   assert(source.includes('if (loaderInstalling) return;'), label + ' must avoid duplicate Loader success notices');
   assert(source.includes('checkRemote is diagnostic-only; loadRemote retains the existing confirmation and rollback gates.'), label + ' must retain confirmation and rollback gates');
-  assert(source.includes('state.loaderStateHandler = syncExtensionControls'), label + ' must refresh channel status on Loader events');
+  assert((source.includes('state.loaderStateHandler = syncExtensionControls') || source.includes('if (state.enabled || state.extensionUpdating) syncExtensionControls()')), label + ' must refresh channel status on Loader events');
   assert(source.includes("HOST_WIN.removeEventListener('freesia-messenger-loader-state-change', state.loaderStateHandler)"), label + ' must clean up the Loader event listener');
   assert(source.includes("const manualUpdateSupported = typeof updateLoader?.checkRemote === 'function'"), label + ' must separate manual update support from channel switching');
-  assert(source.includes('updateButton.disabled = !manualUpdateSupported || Boolean(updateInfo?.busy)'), label + ' must keep manual update available on older Loaders');
-  assert(source.includes('updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy)'), label + ' must disable unsupported channel selection');
+  assert((source.includes('updateButton.disabled = !manualUpdateSupported || Boolean(updateInfo?.busy)') || source.includes("setExtensionProperty(updateButton, 'disabled', !manualUpdateSupported || Boolean(updateInfo?.busy)")), label + ' must keep manual update available on older Loaders');
+  assert((source.includes('updateChannel.disabled = !channelSupported || Boolean(updateInfo?.busy)') || source.includes("setExtensionProperty(updateChannel, 'disabled', !channelSupported || Boolean(updateInfo?.busy)")), label + ' must disable unsupported channel selection');
   const actualSha256 = (await import('node:crypto')).createHash('sha256').update(source, 'utf8').digest('hex');
   assert.equal(manifest.release.size_bytes, Buffer.byteLength(source, 'utf8'), label + ' release byte length must match source');
   assert.equal(manifest.release.sha256, actualSha256, label + ' release SHA-256 must match source');
 }
 
-assert.equal(stable.latest_version, '0.3.80', 'Stable must point to the latest formal release');
+assert.equal(stable.latest_version, '0.3.82', 'Stable must point to the latest formal release');
 assert.equal(test.latest_version, '0.3.81', 'Test must point to the latest Test release');
-assert(test.latest_version.localeCompare(stable.latest_version, undefined, { numeric: true }) > 0, 'Test must remain ahead of Stable');
+assert(stable.latest_version.localeCompare(test.latest_version, undefined, { numeric: true }) > 0, 'This Stable-only hotfix must not promote or rewrite Test');
 assert.equal(test.adoptable_releases.length, 10, 'Remote Loader v0.1.9 must retain exactly 10 selected adoptable releases');
 assert(test.adoptable_releases.some(x => x.version === '0.3.78'), 'Previous Stable v0.3.78 must remain adoptable from Test');
 assert(test.adoptable_releases.some(x => x.version === '0.3.79'), 'Previous Test v0.3.79 must remain adoptable');
