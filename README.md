@@ -4,7 +4,12 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 
 ## 当前正式版本：Core v0.3.82
 
-## 当前测试版本：Core v0.3.81（Test，未随本次正式版更新）
+## 当前测试版本：Core v0.3.83（Test，基于 Stable v0.3.82）
+
+- **线下赴约（Face to Face）**：私聊回复 / 主动联络内可提出具体邀约；只在 User 明确确认后关闭通讯侠并调用酒馆原生生成。继承线上剧情时间、见面时间、地点、约定及通讯记录；未来见面须显式确认跳至约定时刻。通讯设备时间仅在开启真实时间感知时作为参考，不覆盖已知剧情时间。
+- [v0.3.83 测试快照](core/v0.3.83/Freesia-Messenger.js) · [更新记录](core/v0.3.83/CHANGELOG.md) · [发布清单](core/v0.3.83/release.json) · [固定 Test ESM 入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.83-Test.json)。Bootstrap 用户直接切 Test 通道，不必更换安装包。
+- 本轮首发支持当前酒馆单人 Char；独立联系人、群聊及无原生生成接口的宿主暂不显示赴约入口。Stable 及原安装入口不变，真实 ST / TT 验收待完成。
+
 
 - [v0.3.81 测试快照](core/v0.3.81/Freesia-Messenger.js) · [更新记录](core/v0.3.81/CHANGELOG.md) · [发布清单](core/v0.3.81/release.json)
 - API 与模型：读取酒馆当前 API 的模型列表，也可单独读取已保存 Connection Profiles 的模型；通讯侠可独立指定模型，不改变酒馆全局 API / 模型。
