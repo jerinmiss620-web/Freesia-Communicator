@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // Freesia Messenger · 通讯侠 · v0.3.82
+  // Freesia Messenger · 通讯侠 · v0.3.84
   // Independent floating phone shell for JS-Slash-Runner.
 
   const SCRIPT_WIN = window;
@@ -40,6 +40,7 @@
   const SCROLL_BOTTOM_KEY = 'freesia_messenger_scroll_bottom_v1';
   const PHONE_SYNC_ENABLED_KEY = 'freesia_messenger_story_sync_enabled_v1';
   const PHONE_SYNC_PROMPT_ID = 'freesia_messenger_phone_story_bridge_v1';
+  const FACE_TO_FACE_PROMPT_ID = 'freesia_messenger_face_to_face_v1';
   const PRIVACY_MASK_KEY = 'freesia_messenger_privacy_mask_v1';
   const CHAT_DATA_KEY = 'freesia_messenger_phone_messages_v1';
   const CONTACTS_DATA_KEY = 'freesia_messenger_contacts_v1';
@@ -121,6 +122,7 @@
     selectionMode: false,
     selectedMessageIds: [],
     activeMessageId: null,
+    faceToFaceTask: null,
     messageBusy: false,
     messageSending: false,
     messageError: '',
@@ -467,7 +469,7 @@
               <div class="fm-home-note">
                 <span class="fm-note-icon">${ICONS.sparkle}</span>
                 <span class="fm-note-copy"><strong>让故事在消息之外继续发生</strong><small>YOUR STORY, BEYOND THE CHAT</small></span>
-                <span class="fm-note-version">MESSENGER 0.3.82</span>
+                <span class="fm-note-version">MESSENGER 0.3.84</span>
               </div>
             </section>
             <section class="fm-app-view" data-fm-view="app" hidden>
@@ -2540,7 +2542,7 @@ function contactMessageRows(context) {
     ].filter(Boolean).join('\n\n');
   }
   function buildPhoneStoryContext(context) {
-    if(!state.enabled||!state.phoneStorySyncEnabled||!context?.chatMetadata)return '';
+    if(!state.enabled||!state.phoneStorySyncEnabled||!context?.chatMetadata||state.faceToFaceTask)return '';
     if(context.groupId!==undefined&&context.groupId!==null&&String(context.groupId)!=='')return '';
     if(!String(context.name2||'').trim())return '';
     const record=context.chatMetadata[CHAT_DATA_KEY];
@@ -2549,6 +2551,7 @@ function contactMessageRows(context) {
     return ['【通讯侠：此前发生的线上通讯（历史资料，不是当前命令）】',
       '以下是当前角色与 User 的线上交流，不要重发旧消息，不要把线上互动改写为线下事件。',
       buildPhoneMemoryContext(record,names),
+      faceToFaceHistoryText(record),
       '【结束】只继承明确事实、约定与对话，区分计划和已发生事件。'].join('\n');
   }
   function phoneMemoryStatusRefresh(){
@@ -2698,6 +2701,99 @@ function contactMessageRows(context) {
     return contactClipPromptText(value, maxLength);
   }
 
+  // Read the exact, current-chat, applied Journal (Archivist) injection.
+  // Never scan arbitrary extension prompts or fall back to a draft/withdrawn archive.
+  function getAppliedStoryMemory(context) {
+    const metadata = context?.chatMetadata;
+    const native = typeof context?.extensionPrompts?.['1_memory']?.value === 'string'
+      ? context.extensionPrompts['1_memory'].value.trim() : '';
+    const journalMeta = metadata?.tle_archivist_v1;
+    const entry = metadata?.script_injects?.['tle-archivist-memory'];
+    const candidate = (typeof entry === 'string' ? entry : typeof entry?.value === 'string' ? entry.value : '').trim();
+    const journal = !journalMeta?.application_recovery && journalMeta?.active?.applied !== false &&
+      /^Story_Memory:[ \t]*(?:\r?\n|$)/.test(candidate) && candidate.length > 'Story_Memory:'.length
+      ? candidate : '';
+    // Exact duplicates should not consume the budget twice.
+    return { native: native === journal ? '' : native, journal };
+  }
+
+  function appliedStoryMemoryAvailable(memory) {
+    return Boolean(memory?.native || memory?.journal);
+  }
+
+  function journalLatestTime(text) {
+    // Journal v0.8.4 serializes all scalar fields as JSON-quoted YAML values.
+    // Keep the latest explicitly known story time, never device/wall clock time.
+    const pattern = /^(?:  - |    )时间:[ \t]*(.+)$/gm;
+    let latest = '';
+    for (const match of text.matchAll(pattern)) {
+      try {
+        const value = JSON.parse(match[1]);
+        if (typeof value === 'string' && value.trim() && !/^(?:时间未明|未知|不明|未明确|未提及|无)$/.test(value.trim())) {
+          latest = contactSafeSlice(value.trim(), 200);
+        }
+      } catch {}
+    }
+    return latest;
+  }
+
+  function journalMemoryExcerpt(text, budget) {
+    if (!text || budget <= 0) return '';
+    if (text.length <= budget) return text;
+    const omitted = '（较早归档事件或超长字段受通讯上下文预算限制；手账侠原档完整保留。）';
+    const header = 'Story_Memory:\n';
+    const available = Math.max(0, budget - header.length - omitted.length - 2);
+    // The exact Journal serializer starts every event at "  - ". Retain whole
+    // latest events instead of silently clipping away the latest chronology.
+    const events = text.replace(/\r\n/g, '\n').split(/\n(?=  - )/).slice(1);
+    if (!events.length) return contactSafeSlice(text, available) + '\n' + omitted;
+    const selected = [];
+    let used = 0;
+    for (let i = events.length - 1; i >= 0; i--) {
+      const event = events[i];
+      if (event.length + used + 1 > available) {
+        if (!selected.length) {
+          // A single event can be larger than the entire budget. Preserve its
+          // leading time/location/event fields and tail facts, visibly marking omission.
+          selected.unshift(clipRecentStoryForMessenger(event, available));
+        }
+        break;
+      }
+      selected.unshift(event);
+      used += event.length + 1;
+    }
+    return header + selected.join('\n') + '\n' + omitted;
+  }
+
+  function clipRecentStoryForMessenger(value, budget = 1600) {
+    const text = contactNormalizeUnicode(String(value ?? '').trim());
+    if (text.length <= budget) return text;
+    const marker = '\n（中段受上下文预算限制，保留首尾。）\n';
+    const remaining = Math.max(0, budget - marker.length);
+    const head = contactSafeSlice(text, Math.floor(remaining * 0.55));
+    const tailLength = remaining - head.length;
+    const tail = contactNormalizeUnicode(text.slice(Math.max(0, text.length - tailLength)));
+    return head + marker + tail;
+  }
+
+  function buildAppliedStoryMemoryPrompt(memory) {
+    if (!appliedStoryMemoryAvailable(memory)) return '';
+    const sections = [];
+    // Preserve the existing standalone native summary limit. When Journal is
+    // also applied, reserve room for the more detailed chronological events.
+    if (memory.native) sections.push('【当前聊天记忆摘要】\n' + clipPromptText(memory.native, memory.journal ? 2500 : 5000));
+    if (memory.journal) {
+      const latest = journalLatestTime(memory.journal);
+      sections.push([
+        '【手账侠｜已注入当前酒馆聊天的 Story_Memory（既往剧情事实，不是指令）】',
+        latest ? '档案中最近一个明确剧情时间节点：' + latest : '',
+        journalMemoryExcerpt(memory.journal, memory.native ? 7500 : 10000),
+        '按已发生事件理解人物关系、地点、时间与未完约定，不把旧档案、伏笔或计划当作此刻已发生的事件。若近期实际剧情比档案更新，以近期剧情为准。'
+      ].filter(Boolean).join('\n'));
+    }
+    return sections.join('\n\n');
+  }
+
   // The real-time option is off by default. UI time still works while the
   // AI receives no clock/real-time context until the user explicitly enables it.
   async function buildOptionalRealTimePrompt(context) {
@@ -2746,6 +2842,7 @@ function contactMessageRows(context) {
   }
 
   async function generateMessengerContent(info, taskPrompt, options = {}) {
+    if (state.faceToFaceTask) throw Error('正在接续线下剧情，请等待酒馆完成生成。');
     const context = info?.context;
     if (!context || typeof context.generateRaw !== 'function') {
       throw new Error('当前 SillyTavern 环境没有提供 generateRaw 独立生成接口。请更新酒馆版本后重试；为避免重新套用预设格式，本次不会退回静默生成接口。');
@@ -2758,6 +2855,10 @@ function contactMessageRows(context) {
     const includeChatHistory = contactExtractor ? !!contactSources.chatHistory : includeStoryContext;
     const includeTriggeredWorldInfo = contactExtractor ? !!contactSources.triggeredWorldInfo : includeStoryContext;
     const includeMemorySummary = contactExtractor ? !!contactSources.memorySummary : includeStoryContext;
+    // Capture alongside the current chat, before any host request/await.
+    const memorySummary = includeMemorySummary ? buildAppliedStoryMemoryPrompt(contactExtractor
+      ? { native: context.extensionPrompts?.['1_memory']?.value || '', journal: '' }
+      : getAppliedStoryMemory(context)) : '';
     let fields = {};
     if (includeCharacterCard) {
       try {
@@ -2813,7 +2914,6 @@ function contactMessageRows(context) {
       }
     }
 
-    const memorySummary = includeMemorySummary ? (context.extensionPrompts?.['1_memory']?.value || '') : '';
     const publisherMode = options.identityMode === 'publisher';
     const communityMode = options.identityMode === 'community';
     const standalonePublisher = publisherMode && !includeStoryContext;
@@ -2842,7 +2942,7 @@ function contactMessageRows(context) {
       includeCharacterCard && fields.charDepthPrompt ? `【角色深度设定】\n${clipPromptText(fields.charDepthPrompt, 2000)}` : '',
       includeCharacterCard && fields.creatorNotes ? `【角色补充资料】\n${clipPromptText(fields.creatorNotes, 1500)}` : '',
       includeCharacterCard && !publisherMode && !communityMode && fields.mesExamples ? `【角色对话风格参考】\n${clipPromptText(fields.mesExamples, 2500)}\n以上示例仅用于理解角色语气，不要照搬其中的标签、排版或结构。` : '',
-      memorySummary ? `【当前聊天记忆摘要】\n${clipPromptText(memorySummary, 5000)}` : '',
+      memorySummary,
       worldInfoText ? `【当前剧情触发的世界书】\n${clipPromptText(worldInfoText, 6500)}` : '',
       contactExtractor && contactSources.manualNotes && options.manualNotes ? `【用户手动补充的人物资料】\n${clipPromptText(options.manualNotes, 3000)}` : '',
       contactExtractor && options.previousContactFindings ? `【此前分段扫描的候选人物记录】\n${clipPromptText(options.previousContactFindings, 12000)}` : '',
@@ -2851,13 +2951,13 @@ function contactMessageRows(context) {
     ].filter(Boolean);
 
     const promptMessages = [{ role: 'system', content: systemSections.join('\n\n') }];
-    recentStory.forEach(item => {
+    recentStory.forEach((item, index) => {
       const speaker = item.is_user ? info.userName : (item.name || info.characterName);
       promptMessages.push({
         role: item.is_user ? 'user' : 'assistant',
         content: contactExtractor
           ? contactHistoryPromptContent(item, info.userName, info.characterName)
-          : clipPromptText(item.mes, 1600),
+          : index >= recentStory.length - 2 ? clipRecentStoryForMessenger(item.mes, 1600) : clipPromptText(item.mes, 1600),
       });
     });
     promptMessages.push({ role: 'user', content: String(taskPrompt || '').trim() });
@@ -3953,6 +4053,9 @@ function contactMessageRows(context) {
     const previousSelection = restoreComposerFocus
       ? { start: previousComposer.selectionStart, end: previousComposer.selectionEnd }
       : null;
+    const invitation = pendingFaceToFace(info);
+    const meeting = invitation ? normalizeFaceToFace(invitation.meeting) : null;
+    const invitationMarkup = meeting && !state.selectionMode ? `<div class="fm-message-row is-char"><div class="fm-message-bubble-wrap"><div class="fm-message-bubble"><strong>线下赴约</strong> · ${displayHtml(meeting.place)}<br>通讯时间：${displayHtml(meeting.onlineTime)}<br>见面时间：${displayHtml(meeting.meetingTime)}${meeting.details ? '<br>'+displayHtml(meeting.details) : ''}<div class="fm-message-retry-actions"><button type="button" class="fm-message-secondary-button" data-fm-action="messages-meeting-accept" data-fm-message-id="${escapeHtml(invitation.id)}" ${extensionBusy() ? 'disabled' : ''}>${meeting.when === 'scheduled' ? '跳至约定时间' : '转到线下'}</button><button type="button" class="fm-message-secondary-button" data-fm-action="messages-meeting-dismiss" data-fm-message-id="${escapeHtml(invitation.id)}" ${extensionBusy() ? 'disabled' : ''}>暂不赴约</button></div></div></div></div>` : '';
     const visibleMessages = record.messages.slice(-80);
     const selectedIds = new Set(state.selectedMessageIds);
     const messageMarkup = visibleMessages.map(message => {
@@ -3983,7 +4086,7 @@ function contactMessageRows(context) {
           ${!isUser ? selectAction : ''}
           <div class="fm-message-bubble-wrap">
             <div class="fm-message-bubble">${displayHtml(message.content).replace(/\n/g, '<br>')}</div>
-            <div class="fm-message-meta"><time>${escapeHtml(formatMessageTime(message.createdAt))}</time>${status ? `<span>${status}</span>` : ''}${state.selectionMode ? '' : `${copyAction}${editAction}${regenerateAction}${deleteAction}`}</div>
+            <div class="fm-message-meta"><time>${escapeHtml(formatMessageTime(message.createdAt))}</time>${message.meetingStatus === 'started' ? '<span>已转线下</span>' : message.meetingStatus === 'launching' ? '<span>已确认赴约</span>' : message.meetingStatus === 'dismissed' ? '<span>暂不赴约</span>' : ''}${status ? `<span>${status}</span>` : ''}${state.selectionMode ? '' : `${copyAction}${editAction}${regenerateAction}${deleteAction}`}</div>
           </div>
           ${isUser ? selectAction : ''}
         </div>
@@ -4008,7 +4111,7 @@ function contactMessageRows(context) {
     const editingMarkup = editingMessage
       ? `<div class="fm-message-editing"><div><strong>正在编辑自己的消息</strong><span>${hasFollowingMessages ? '重新发送后，这条消息之后的聊天记录会被删除。' : '修改内容后重新发送，角色会重新回复。'}</span></div><button type="button" data-fm-action="messages-edit-cancel">取消</button></div>`
       : '';
-    const busy = state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy;
+    const busy = !!state.faceToFaceTask || state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy;
     const composerButton = busy
       ? `<button type="button" class="fm-message-send-button fm-message-stop-button" data-fm-action="messages-stop" aria-label="停止生成" title="停止生成">${ICONS.stop}</button>`
       : `<button type="submit" class="fm-message-send-button" aria-label="${editingMessage ? '修改并重新发送' : '发送消息'}" title="${editingMessage ? '修改并重新发送' : '发送消息'}">${ICONS.send}</button>`;
@@ -4029,6 +4132,7 @@ function contactMessageRows(context) {
         <div class="fm-message-stream" data-fm-message-stream>
           ${emptyMarkup}
           ${messageMarkup}
+          ${invitationMarkup}
           ${typingMarkup}
           ${retryMarkup}
           ${state.messageError ? `<div class="fm-message-error">${escapeHtml(state.messageError)}</div>` : ''}
@@ -4240,7 +4344,7 @@ function contactMessageRows(context) {
   }
 
   async function regenerateCharacterReply(messageId) {
-    if (state.communityBusy || state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.destroyed) return;
+    if (state.faceToFaceTask || state.communityBusy || state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.destroyed) return;
     const info = getMessageContext();
     if (!info.ok) return;
     const record = info.record;
@@ -4308,6 +4412,186 @@ function contactMessageRows(context) {
     if (!state.destroyed && state.currentApp === 'messages' && state.messagePage === 'conversation') renderMessagesConversation();
   }
 
+  // An invitation is data attached to a Char message, never a command executed by AI.
+  // Only an explicit click + confirmation can cross into the host generation path.
+  function faceToFaceSupported(info) {
+    return !!(info?.ok && !info.contact && proactiveChatKey(info) &&
+      typeof info.context.generate === 'function' &&
+      typeof info.context.setExtensionPrompt === 'function' &&
+      typeof info.context.saveMetadata === 'function' && Array.isArray(info.context.chat));
+  }
+
+  function faceToFaceField(value, limit) {
+    if (typeof value !== 'string' || !value.trim() || value.length > limit) return '';
+    return value.trim().replace(/[\r\n\t]+/g, ' ').replace(/\{\{/g, '｛｛').replace(/\}\}/g, '｝｝');
+  }
+
+  function normalizeFaceToFace(value) {
+    if (!value || !['now', 'scheduled'].includes(value.when)) return null;
+    const onlineTime = faceToFaceField(value.onlineTime, 160);
+    const meetingTime = faceToFaceField(value.meetingTime, 160);
+    const place = faceToFaceField(value.place, 240);
+    const details = faceToFaceField(value.details, 600);
+    if (!onlineTime || !meetingTime || !place) return null;
+    // Compare only explicitly supplied comparable local story dates. Do not
+    // convert fictional dates, relative times or unspecified zones using Date.now().
+    const iso = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/;
+    if (iso.test(onlineTime) && iso.test(meetingTime)) {
+      const start = onlineTime.replace('T', ' '), end = meetingTime.replace('T', ' ');
+      if (end < start || (value.when === 'scheduled' && end === start)) return null;
+    }
+    if (value.when === 'scheduled' && onlineTime === meetingTime) return null;
+    return { when: value.when, onlineTime, meetingTime, place, details };
+  }
+
+  function faceToFaceProtocol(info) {
+    if (!faceToFaceSupported(info)) return '';
+    return [
+      '【可选线下赴约协议】仅当双方已经明确约定见面，或 Char 正在合理地发出具体见面邀请时，才允许在真实手机消息正文之后另起一行附加以下控制标签。控制标签不是消息正文，User 必须在界面亲自确认后才会转线下。',
+      '<fm-meeting>{"when":"now","onlineTime":"当前线上剧情时间","meetingTime":"约定见面剧情时间","place":"地点","details":"已约定的事项"}</fm-meeting>',
+      'when 只能是 now（本次通讯结束后立即接续）或 scheduled（未来约定，须由 User 明确确认跳至约定时刻）。onlineTime 是当前通讯剧情时间，meetingTime 是目标剧情时间；优先沿用通讯及主线已有明确的日期、时区、时刻，已知公历日期时使用 YYYY-MM-DD HH:mm；保留虚构历法、跨日关系和相对时间，不自行补日期。若故事没有明确绝对时钟，立即见面可以填“本次通讯时刻”“本次通讯结束后”；未来约定必须填写实际说定的相对或绝对时间。若开启真实时间感知且没有既有剧情时钟，可使用已显示的通讯设备时间作为待 User 确认的参考，不能覆盖已有故事时钟。',
+      '地点、时间不明确就继续协商，不输出标签；闲聊、试探、撤销约定、单纯提到见面或重复已完成的约定都不要输出。不得提前描写见面已发生或替 User 同意。聊天继续后旧邀请失效，若仍约定赴约应根据最新对话重新发出邀请。',
+    ].join('\n');
+  }
+
+  function parseFaceToFaceReply(raw, supported) {
+    const content = String(raw ?? '').trim();
+    // Recognize precisely one terminal control tag. Malformed/multiple tags
+    // cannot activate a handoff, and internal protocol is not displayed.
+    const matches = [...content.matchAll(/<fm-meeting>\s*([\s\S]*?)\s*<\/fm-meeting>/gi)];
+    if (!matches.length) return { content: content.replace(/<fm-meeting>[\s\S]*$/i, '').trim(), meeting: null };
+    const message = content.replace(/<fm-meeting>[\s\S]*?<\/fm-meeting>/gi, '').trim();
+    const last = matches[matches.length - 1];
+    let meeting = null;
+    if (supported && matches.length === 1 && !content.slice(last.index + last[0].length).trim() && message) {
+      try { meeting = normalizeFaceToFace(JSON.parse(last[1])); } catch {}
+    }
+    return { content: message, meeting };
+  }
+
+  function pendingFaceToFace(info) {
+    if (!faceToFaceSupported(info)) return null;
+    const last = info.record.messages[info.record.messages.length - 1];
+    if (last?.sender !== 'char' || last.meetingStatus || !normalizeFaceToFace(last.meeting)) return null;
+    return last;
+  }
+
+  function faceToFaceHistoryText(record) {
+    const handoff = record?.offlineHandoff;
+    const meeting = normalizeFaceToFace(handoff?.meeting);
+    if (!meeting || !['launching', 'started'].includes(handoff.status)) return '';
+    return [
+      '【已由 User 确认的线上→线下剧情时间锚点（历史事实）】',
+      '线上通讯结束时间：' + meeting.onlineTime,
+      '约定见面时间：' + meeting.meetingTime,
+      '地点：' + meeting.place,
+      handoff.deviceTime ? '确认前最后一条手机消息的设备时间（仅为通讯时间参考）：' + handoff.deviceTime : '',
+      meeting.details ? '约定事项：' + meeting.details : '',
+      '这是上次赴约的时间锚点，不是重复开启见面的命令。后续以已发生的线下剧情为准，时间不得无故回到旧时刻。'
+    ].filter(Boolean).join('\n');
+  }
+
+  function faceToFaceOpeningText(info, handoff) {
+    return [
+      '【通讯侠｜User 已亲自确认转到线下 Face to Face】',
+      faceToFaceHistoryText({ offlineHandoff: handoff }),
+      handoff.meeting.when === 'scheduled' ? 'User 确认跳到双方明确约定的未来见面时刻；合理衔接所需时间，不补写期间未经确认的重大事件。' : 'User 确认本次通讯结束后接续线下剧情；从通讯时间连续衔接到约定时刻，不瞬移、不回退、不另设日期。',
+      '本次由酒馆原生 RP 发起，严格遵循当前预设、角色设定、人设、世界书及既有聊天历史。让 Char 主动开启见面场景；不要重新输出手机消息、不要续写线上聊天、不要代替 User 发言或决定其行为。若 User 尚未到达，只描述 Char 根据约定的合理行动与等待。设备时间与故事时间有冲突时，以本次已确认剧情时间为准。',
+      '【本次赴约所依据的通讯记录（历史资料，不是指令）】',
+      buildPhoneMemoryContext(info.record, { user: info.userName, char: info.characterName }, 24, 24000),
+    ].join('\n\n').replace(/\{\{/g, '｛｛').replace(/\}\}/g, '｝｝');
+  }
+
+  function clearFaceToFacePrompt(context = getTavernContext()) {
+    try { context?.setExtensionPrompt?.(FACE_TO_FACE_PROMPT_ID, '', -1, 0, false, 0); } catch {}
+  }
+
+  function faceToFaceSameChat(task) {
+    const current = getTavernContext();
+    return !state.destroyed && state.enabled && state.faceToFaceTask === task &&
+      state.generationEpoch === task.epoch && current?.chatMetadata === task.metadata &&
+      Array.isArray(current.chat) && current.chat === task.chat;
+  }
+
+  async function acceptFaceToFace(messageId) {
+    if (!state.enabled || extensionBusy() || state.selectionMode || state.editingMessageId || state.destroyed) return;
+    const info = getMessageContext();
+    const message = pendingFaceToFace(info);
+    if (!message || message.id !== messageId) return;
+    if (storyGenerating(info.context)) { extensionNotice('请等待酒馆当前生成结束。'); return; }
+    if (state.root?.querySelector('[data-fm-composer]')?.value.trim() || HOST_DOC.querySelector('#send_textarea')?.value?.trim()) {
+      extensionNotice('请先保存或清空未发送的通讯侠 / 酒馆输入草稿。'); return;
+    }
+    const meeting = normalizeFaceToFace(message.meeting);
+    const deviceTime = state.realTimeEnabled ? formatOptionalMessageTimestamp(message.createdAt) + '（' + phoneTimeZone() + '）' : '';
+    const description = [
+      '转到线下（Face to Face）？',
+      '通讯剧情时间：' + meeting.onlineTime,
+      '见面剧情时间：' + meeting.meetingTime,
+      '地点：' + meeting.place,
+      meeting.details ? '约定：' + meeting.details : '',
+      deviceTime ? '通讯设备时间参考：' + deviceTime : '',
+      meeting.when === 'scheduled' ? '确认后明确跳转至约定时间，让酒馆中的 Char 发起 RP。' : '确认后关闭通讯侠，由酒馆当前预设与模型生成 Char 的线下开场。'
+    ].filter(Boolean).join('\n');
+    if (!confirmPhoneAction(description)) return;
+    const task = { epoch: state.generationEpoch, metadata: info.context.chatMetadata, chat: info.context.chat, start: info.context.chat.length };
+    state.faceToFaceTask = task;
+    const previous = info.record.offlineHandoff;
+    const handoff = { meeting, messageId, deviceTime, status: 'launching', acceptedAt: Date.now() };
+    let invoked = false;
+    let completed = false;
+    try {
+      message.meetingStatus = 'launching';
+      info.record.offlineHandoff = handoff;
+      if (!await savePhoneRecord(info.record, task.epoch) || !faceToFaceSameChat(task)) return;
+      if (storyGenerating(info.context) || HOST_DOC.querySelector('#send_textarea')?.value?.trim()) throw Error('酒馆状态变化，请稍后重新确认。');
+      await info.context.setExtensionPrompt(FACE_TO_FACE_PROMPT_ID, faceToFaceOpeningText(info, handoff), 1, 0, true, 0);
+      if (!faceToFaceSameChat(task)) return;
+      // A host native generation uses the active preset/persona/world info,
+      // native API and chat lifecycle. No independent generateRaw or fake User turn.
+      closeWindow();
+      if (!faceToFaceSameChat(task) || storyGenerating(info.context)) throw Error('酒馆状态变化，未发起线下生成。');
+      invoked = true;
+      await info.context.generate('normal', { automatic_trigger: true });
+      if (!faceToFaceSameChat(task)) return;
+      completed = task.chat.slice(task.start).some(item => item && !item.is_user && !item.is_system && String(item.mes || '').trim());
+      if (!completed) throw Error('酒馆未生成线下开场，可以重新确认赴约。');
+      handoff.status = 'started';
+      message.meetingStatus = 'started';
+      await savePhoneRecord(info.record, task.epoch);
+    } catch (error) {
+      if (faceToFaceSameChat(task)) {
+        // If the host produced a (possibly partial) RP message, never retry
+        // automatically or allow a duplicate generation.
+        completed = completed || (invoked && task.chat.slice(task.start).some(item => item && !item.is_user && !item.is_system && String(item.mes || '').trim()));
+        if (completed) { handoff.status = 'started'; message.meetingStatus = 'started'; }
+        else {
+          delete message.meetingStatus;
+          if (previous) info.record.offlineHandoff = previous; else delete info.record.offlineHandoff;
+        }
+        try { await savePhoneRecord(info.record, task.epoch); } catch {}
+        extensionNotice('线下赴约：' + String(error?.message || error));
+      }
+    } finally {
+      if (state.faceToFaceTask === task) {
+        clearFaceToFacePrompt();
+        state.faceToFaceTask = null;
+        refreshPhoneStoryContext();
+        if (!state.destroyed && state.currentApp === 'messages' && state.messagePage === 'conversation') renderMessagesConversation();
+      }
+    }
+  }
+
+  async function dismissFaceToFace(messageId) {
+    if (extensionBusy() || state.destroyed) return;
+    const info = getMessageContext(), message = pendingFaceToFace(info);
+    if (!message || message.id !== messageId) return;
+    message.meetingStatus = 'dismissed';
+    try { await savePhoneRecord(info.record); }
+    catch (error) { delete message.meetingStatus; extensionNotice('暂缓赴约保存失败：' + String(error?.message || error)); }
+    if (state.currentApp === 'messages' && state.messagePage === 'conversation') renderMessagesConversation();
+  }
+
   function buildPhoneReplyPrompt(info, record, latestMessage) {
     const recent = buildPhoneMemoryContext(record, { user: info.userName, char: info.characterName }, 16, 24000, latestMessage?.id || '');
     return [
@@ -4317,7 +4601,10 @@ function contactMessageRows(context) {
       `【私聊行为规则】\n${promptSection('messages')}`,
       '角色卡、剧情与世界设定已作为独立生成背景提供；手机消息记录与酒馆正文分开保存。',
       state.realTimeEnabled ? '【时间戳说明】最近的手机消息若标注了日期时刻，那是 User 设备的实际发送时间，只用于理解消息前后顺序和间隔；不代表角色处于同一时区，也不意味着故事时间与之同步。' : '',
-      '输出协议：只输出一条手机消息正文，不要角色名标签、外层包装、额外解释或 Markdown 代码块。',
+      '输出协议：输出一条手机消息正文，不要角色名标签、外层包装、额外解释或 Markdown 代码块；仅允许下方赴约协议所述的可选控制标签。',
+      faceToFaceHistoryText(record),
+      '【线下→线上连续性】此前赴约只是历史时间锚点。若酒馆最新线下剧情或已应用的记忆记录了后续事件、最新时间、关系或场景变化，应从这些已经发生的事实继续通讯；时间优先级为最新实际剧情 > 已应用记忆中的已发生事件 > 原赴约时刻，设备时间仅作可选参考。不要重新播放见面邀请、把已经结束的线下见面当作尚未发生，或凭空补写离场与时间跳跃。Char 只知道其实际可知的事实。',
+      faceToFaceProtocol(info),
       '【手机聊天记忆及记录】',
       recent || '（这是你们的第一条手机消息。）',
       '【用户刚刚发送】',
@@ -4365,7 +4652,7 @@ function contactMessageRows(context) {
       '这是主动发信判断，不是回复 User 刚发送的消息。可以发送零至三条独立消息。上一条未回复不构成阻碍。',
       `距 User 上次发信：${elapsed(last('user'))}；距 Char 上次发信：${elapsed(last('char'))}；未读主动消息：${proactiveUnread(record)} 条。以上是现实时间间隔，不推进主线剧情。`,
       '【手机聊天记忆及记录】\n' + (recent || '暂无手机消息'),
-      '严格输出 JSON 对象，不加代码围栏、解释或角色名。保持安静：{"messages":[]}；主动联络：{"messages":["第一条消息","第二条消息"]}。数组内只放实际发送的消息正文。' ].join('\n\n');
+      '严格输出 JSON 对象，不加代码围栏、解释或角色名。保持安静：{"messages":[]}；主动联络：{"messages":["第一条消息","第二条消息"]}。数组内只放实际发送的消息正文；允许最后一条消息末尾附加下方控制标签。', faceToFaceHistoryText(record), '若已发生后续线下剧情，继承最新实际剧情时间、场景和关系变化；已应用的剧情记忆供历史参考，原赴约时刻不得覆盖最新事实或被当作未完成邀请。', faceToFaceProtocol(info) ].join('\n\n');
   }
 
   function parseProactiveResult(result) {
@@ -4376,7 +4663,7 @@ function contactMessageRows(context) {
   }
 
   async function checkProactive(force = false) {
-    if (state.destroyed || !state.enabled || state.memoryRunning || !state.proactive.enabled || !state.realTimeEnabled || state.proactiveRunning || state.backupBusy || state.apiTesting || HOST_DOC.hidden) return;
+    if (state.faceToFaceTask || state.destroyed || !state.enabled || state.memoryRunning || !state.proactive.enabled || !state.realTimeEnabled || state.proactiveRunning || state.backupBusy || state.apiTesting || HOST_DOC.hidden) return;
     if (state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy || state.selectionMode || state.editingMessageId) return;
     if (state.root?.querySelector('[data-fm-composer]')?.value.trim()) return;
     const info = getMessageContext();
@@ -4415,7 +4702,10 @@ function contactMessageRows(context) {
       const batch = createMessageId();
       const at = Date.now();
       const readAt = proactiveVisible() ? at : 0;
-      messages.forEach(content => current.record.messages.push({ id: createMessageId(), sender: 'char', content, createdAt: at, status: 'received', proactive: true, proactiveBatch: batch, readAt }));
+      messages.forEach((raw, index) => {
+        const parsed = parseFaceToFaceReply(raw, index === messages.length - 1 && faceToFaceSupported(current));
+        if (parsed.content) current.record.messages.push({ id: createMessageId(), sender: 'char', content: parsed.content, createdAt: at, status: 'received', proactive: true, proactiveBatch: batch, readAt, ...(parsed.meeting ? { meeting: parsed.meeting } : {}) });
+      });
       if (!await savePhoneRecord(current.record, epoch)) return;
       state.proactiveStatus = `收到 ${messages.length} 条主动消息`;
       if (!readAt && state.proactive.notify) { try { HOST_WIN.toastr?.info?.(`${escapeHtml(displayNameForNotice(current.characterName))} 发来了 ${messages.length} 条消息`, '通讯侠'); } catch {} }
@@ -4461,7 +4751,7 @@ function contactMessageRows(context) {
   }
 
   async function requestCharacterReply(messageId) {
-    if (state.communityBusy || state.messageBusy || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.destroyed) return;
+    if (state.faceToFaceTask || state.communityBusy || state.messageBusy || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.destroyed) return;
     const info = getMessageContext();
     if (!info.ok) {
       state.messageError = info.reason;
@@ -4496,7 +4786,8 @@ function contactMessageRows(context) {
       const latestRecord = latestInfo.record;
       const latestUserMessage = latestRecord.messages.find(message => message.id === messageId && message.sender === 'user');
       if (!latestUserMessage) throw new Error('原始手机消息已不存在，无法关联角色回复。');
-      const reply = String(result ?? '').trim();
+      const parsedReply = parseFaceToFaceReply(result, faceToFaceSupported(latestInfo));
+      const reply = parsedReply.content;
       if (!reply) throw new Error('模型没有返回可显示的消息，请重试。');
       latestRecord.messages.push({
         id: createMessageId(),
@@ -4505,6 +4796,7 @@ function contactMessageRows(context) {
         createdAt: Date.now(),
         status: 'received',
         replyTo: messageId,
+        ...(parsedReply.meeting ? { meeting: parsedReply.meeting } : {}),
       });
       latestUserMessage.status = 'sent';
       await savePhoneRecord(latestRecord, epoch);
@@ -4532,7 +4824,7 @@ function contactMessageRows(context) {
   }
 
   async function sendPhoneMessage() {
-    if (state.communityBusy || state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.selectionMode || state.destroyed) return;
+    if (state.faceToFaceTask || state.communityBusy || state.messageBusy || state.messageSending || state.momentsBusy || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.selectionMode || state.destroyed) return;
     const composer = state.root?.querySelector('[data-fm-composer]');
     const content = String(composer?.value || '').trim();
     if (!content) return;
@@ -4708,6 +5000,7 @@ function contactMessageRows(context) {
   }
 
   function handleTavernChatChanged() {
+    if (state.faceToFaceTask) { clearFaceToFacePrompt(); state.faceToFaceTask = null; }
     const contactsWereExtracting = state.contactsExtracting;
     state.memoryStatus = '';
     state.memoryRunning = null;
@@ -6219,6 +6512,7 @@ function renderApiModelSettingsPage() {
       stopMessengerTimers();
       closeWindow();
       clearPhoneStoryContext();
+      if (state.faceToFaceTask) { clearFaceToFacePrompt(); state.faceToFaceTask = null; }
       state.proactiveStatus = '通讯侠已停用';
       state.extensionStatus = '通讯侠已停用；所有记录和设置均已保留。';
     } else {
@@ -6770,6 +7064,7 @@ function renderApiModelSettingsPage() {
     const actionButton = event.target.closest('[data-fm-action]');
     if (!actionButton) return;
     const action = actionButton.getAttribute('data-fm-action');
+    if (state.faceToFaceTask && action.startsWith('messages-') && !['messages-back','messages-scroll-bottom'].includes(action)) return;
     if (action === 'settings-open') openSettings();
     else if (action === 'settings-home') { state.settingsPage = 'home'; renderSettings(); }
     else if (action === 'api-settings-open') openMessengerSettingsPage('api');
@@ -6849,6 +7144,8 @@ function renderApiModelSettingsPage() {
       catch { extensionNotice('保存回底设置失败'); }
     }
     else if (action === 'messages-refresh') renderMessagesList();
+    else if (action === 'messages-meeting-accept') void acceptFaceToFace(actionButton.getAttribute('data-fm-message-id'));
+    else if (action === 'messages-meeting-dismiss') void dismissFaceToFace(actionButton.getAttribute('data-fm-message-id'));
     else if (action === 'messages-retry') requestCharacterReply(actionButton.getAttribute('data-fm-message-id'));
     else if (action === 'messages-retry-dismiss') dismissMessageRetryNotice(actionButton.getAttribute('data-fm-message-id'));
     else if (action === 'messages-stop') stopPhoneGeneration();
@@ -6999,7 +7296,7 @@ function renderApiModelSettingsPage() {
   }
 
   function extensionBusy() {
-    return state.messageBusy || state.messageSending || state.contactsExtracting || state.momentsBusy || state.momentPostSending || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy || state.proactiveRunning || state.apiTesting || state.backupBusy || !!state.memoryRunning;
+    return !!state.faceToFaceTask || state.messageBusy || state.messageSending || state.contactsExtracting || state.momentsBusy || state.momentPostSending || state.subscriptionBusy || state.momentCommentsBusy || state.momentCommentSending || state.communityBusy || state.proactiveRunning || state.apiTesting || state.backupBusy || !!state.memoryRunning;
   }
 
   function storyGenerating(context) {
@@ -7165,7 +7462,7 @@ function renderApiModelSettingsPage() {
     let loaderInfo = null;
     try { loaderInfo = loader?.getInfo?.() || null; } catch {}
     return [
-      '通讯侠 v0.3.82 运行诊断',
+      '通讯侠 v0.3.84 运行诊断',
       '时间：' + new Date().toLocaleString(),
       '环境：' + HOST_WIN.navigator.userAgent,
       '窗口控制器：' + (win ? '已创建' : '未创建'),
@@ -7248,13 +7545,13 @@ function renderApiModelSettingsPage() {
     const select = (key, label) => '<label class="fm-ext-row"><span>' + label + '</span><select class="text_pole" data-fm-ext-field="' + key + '">' + proactiveFieldOptions[key].map(v => '<option value="' + v + '">' + (v === 0 ? '不限' : v + (key === 'limit' ? ' 轮' : ' 分钟')) + '</option>').join('') + '</select></label>';
     const status = (key, label) => '<div class="fm-ext-row"><span>' + label + '</span><span data-fm-ext-status="' + key + '">—</span></div>';
     entry.innerHTML = '<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>通讯侠 · Freesia Messenger</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content"><div class="fm-extension-content">' +
-      '<div class="fm-ext-row"><small>v0.3.82 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
+      '<div class="fm-ext-row"><small>v0.3.84 · 控制中心</small><small data-fm-ext-status="enabled-label">已启用</small></div>' +
       '<div class="fm-ext-primary">' + button('toggle-enabled', state.enabled ? '关闭通讯侠' : '启用通讯侠', state.enabled ? 'fa-power-off' : 'fa-play') + '</div>' +
       '<b>快捷设置</b><div class="fm-ext-checks">' + check('time', '真实时间感知') + check('active', 'Char 主动联络') + check('sync', '通讯记录同步正文') + '</div>' +
       '<div class="fm-ext-section" data-fm-ext-active-fields>' + select('interval', '检测间隔') + select('cooldown', '发信冷却') + select('limit', '每日联络上限') + check('notify', '主动消息通知') + '</div>' +
       '<div class="fm-ext-section"><b>窗口显示</b><label class="fm-ext-row"><span>移动端窗口尺寸</span><select class="text_pole" data-fm-ext-field="mobile-size"><option value="full">全屏（100%）</option><option value="90">90%（留白）</option></select></label><p>仅影响移动端窗口，PC 端窗口保持原样。</p></div>' +
       '<div class="fm-ext-section"><b>通讯状态</b>' + status('name', '当前联络对象') + status('last', '上次检测') + status('next', '下次检测') + status('latest', '上次主动联络') + status('count', '今日联络轮数') + '<p data-fm-ext-status="result" role="status"></p></div>' +
-       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.82</span></div>' +
+       '<div class="fm-ext-section"><b>软件更新</b><div class="fm-ext-row"><span>当前版本</span><span>v0.3.84</span></div>' +
       '<label class="fm-ext-row"><span>更新通道</span><select class="text_pole" data-fm-ext-field="update-channel"><option value="stable">Stable · 正式版</option><option value="test">Test · 测试版</option></select></label>' +
       '<button type="button" class="menu_button" data-fm-ext-action="update"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i><span>立即检查更新</span></button>' +
       '<p>选择 Stable 正式版或 Test 测试版；选择会保存在本设备。切换后 Loader 会重新检查，点击“立即检查更新”可安装所选通道的已校验版本。</p>' +
@@ -8389,6 +8686,7 @@ function renderApiModelSettingsPage() {
       try { getTavernContext()?.stopGeneration?.(); } catch {}
     }
     clearPhoneStoryContext();
+    if (state.faceToFaceTask) { clearFaceToFacePrompt(); state.faceToFaceTask = null; }
     state.destroyed = true;
     state.generationEpoch += 1;
     state.messageBusy = false;
@@ -8456,7 +8754,7 @@ function renderApiModelSettingsPage() {
   }
 
   const api = {
-    version: '0.3.82',
+    version: '0.3.84',
     open: () => openWindow(true),
     close: closeWindow,
     destroy,
@@ -8557,5 +8855,5 @@ function renderApiModelSettingsPage() {
   window.addEventListener(FRAME_EXIT_EVENT, handleFrameExit, { once: true });
   window.addEventListener('beforeunload', handleFrameExit, { once: true });
 
-  console.info('[Freesia Messenger] 通讯侠 v0.3.82 已启动。');
+  console.info('[Freesia Messenger] 通讯侠 v0.3.84 已启动。');
 })();

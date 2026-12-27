@@ -2,13 +2,18 @@
 
 SillyTavern / Tavern Helper 的独立通讯面板。
 
-## 当前正式版本：Core v0.3.82
+## 当前正式版本：Core v0.3.84
+
+- **手账侠记忆互通**：自动只读复用当前聊天已注入的 Story_Memory，配合最新可见酒馆剧情和线上记忆继续通讯；不读取草稿、已撤离档案或规划，不重复生成摘要、不增加后台轮询。保留最近明确时间节点及完整事件；超出预算时优先保留最新事件。
+- **线下赴约（Face to Face）**：用户确认 Test v0.3.83 的原生 RP 开场以及重 Roll 有效，纳入 Stable。回到通讯侠时优先继承最新已发生的线下剧情，不把旧见面时刻当作当前时间。
+- [v0.3.84 更新记录](core/v0.3.84/CHANGELOG.md) · [发布清单](core/v0.3.84/release.json)
+
 
 ## 当前测试版本：Core v0.3.83（Test，基于 Stable v0.3.82）
 
 - **线下赴约（Face to Face）**：私聊回复 / 主动联络内可提出具体邀约；只在 User 明确确认后关闭通讯侠并调用酒馆原生生成。继承线上剧情时间、见面时间、地点、约定及通讯记录；未来见面须显式确认跳至约定时刻。通讯设备时间仅在开启真实时间感知时作为参考，不覆盖已知剧情时间。
-- [v0.3.83 测试快照](core/v0.3.83/Freesia-Messenger.js) · [更新记录](core/v0.3.83/CHANGELOG.md) · [发布清单](core/v0.3.83/release.json) · [固定 Test ESM 入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.83-Test.json)。Bootstrap 用户直接切 Test 通道，不必更换安装包。
-- 本轮首发支持当前酒馆单人 Char；独立联系人、群聊及无原生生成接口的宿主暂不显示赴约入口。Stable 及原安装入口不变，真实 ST / TT 验收待完成。
+- [v0.3.83 测试快照](core/v0.3.83/Freesia-Messenger.js) · [更新记录](core/v0.3.83/CHANGELOG.md) · [发布清单](core/v0.3.83/release.json) · [固定 Test ESM 入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.83-Test.json)。保留此前 Test 入口供版本回溯；新功能使用 Stable 0.3.84。
+- 本轮首发支持当前酒馆单人 Char；独立联系人、群聊及无原生生成接口的宿主暂不显示赴约入口。用户已确认原生线下 RP 与重 Roll 有效；其它宿主组合仍待实机覆盖。
 
 
 - [v0.3.81 测试快照](core/v0.3.81/Freesia-Messenger.js) · [更新记录](core/v0.3.81/CHANGELOG.md) · [发布清单](core/v0.3.81/release.json)
@@ -39,14 +44,14 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 #### 方式 A：Permanent Bootstrap（推荐用于远程更新）
 
 - 导入 [Permanent Bootstrap 1.0.9 Stable](install/Freesia-Messenger-Permanent-Bootstrap-1.0.9.json) 并启用。
-- 单入口更新链：Bootstrap 1.0.9 → Remote Loader 0.1.9 → Core 0.3.82。
+- 单入口更新链：Bootstrap 1.0.9 → Remote Loader 0.1.9 → Core 0.3.84。
 - 用户只需管理 Bootstrap；不需要另外导入或启用 Loader。
 - Bootstrap 先检查远程 Loader；已验证缓存只作为离线回退，并保留上一版本以便恢复。
 - 自动更新可在通讯侠现有扩展设置中关闭；手动更新仍保留确认流程。
 
 #### 方式 B：GitHub 静态 ES Module 引入
 
-- 首次安装导入 [GitHub ESM Import JSON v0.3.82](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.82.json) 一次。
+- 首次安装导入 [GitHub ESM Import JSON v0.3.84](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.84.json) 一次。
 - 酒馆助手 JSON 只保留一条静态 `import`，不内嵌通讯侠本体。
 - 已安装该入口的用户无需重复导入；后续更新 `core/current/Freesia-Messenger-ESM.js` 后刷新酒馆即可。
 
@@ -60,14 +65,14 @@ import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@
 |---|---|
 | [Permanent Bootstrap 1.0.9](install/Freesia-Messenger-Permanent-Bootstrap-1.0.9.json) | 单入口远程更新安装包 |
 | [当前正式本体](core/current/Freesia-Messenger-ESM.js) | GitHub ESM 入口加载的完整源码 |
-| [v0.3.82 版本快照](core/v0.3.82/Freesia-Messenger.js) | 不可变正式版本 |
-| [v0.3.82 更新记录](core/v0.3.82/CHANGELOG.md) | 静置 UI 空转整改、可见性门禁、DOM 判等 |
-| [v0.3.82 发布清单](core/v0.3.82/release.json) | 固定源码 Commit、SHA-256 和字节长度 |
-| [v0.3.82 ESM 导入入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.82.json) | GitHub 静态 import 包 |
+| [v0.3.84 版本快照](core/v0.3.84/Freesia-Messenger.js) | 不可变正式版本 |
+| [v0.3.84 更新记录](core/v0.3.84/CHANGELOG.md) | 线下赴约、手账侠记忆互通、双向剧情连续性 |
+| [v0.3.84 发布清单](core/v0.3.84/release.json) | 固定源码 Commit、SHA-256 和字节长度 |
+| [v0.3.84 ESM 导入入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.84.json) | GitHub 静态 import 包 |
 | [CSS 样式隔离契约](docs/CSS-SCOPE-CONTRACT.md) | 内部 Toggle 与酒馆扩展面板原生控件的边界规则 |
 | [Bootstrap 1.0.9 更新说明](bootstrap/CHANGELOG-1.0.9.md) | 远程更新链迁移修复 |
 
-| [v0.3.62 上一正式版快照](core/v0.3.62/Freesia-Messenger.js) | 保留用于 Stable 回滚 |
+| [v0.3.82 上一正式版快照](core/v0.3.82/Freesia-Messenger.js) | 保留用于 Stable 回滚 |
 
 ## Core v0.3.78 · API 设置布局与兼容性整合
 

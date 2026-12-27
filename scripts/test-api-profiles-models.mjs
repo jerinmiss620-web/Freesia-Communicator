@@ -17,7 +17,7 @@ assert.equal(manifest.release.sha256, release.sha256);
 assert.equal(manifest.release.size_bytes, release.size_bytes);
 assert.equal(release.sha256, createHash('sha256').update(source, 'utf8').digest('hex'));
 assert.equal(release.size_bytes, Buffer.byteLength(source, 'utf8'));
-assert.equal(stable.latest_version, '0.3.82', 'Stable must remain pinned during the Test feature release');
+assert.equal(stable.latest_version, '0.3.84', 'Stable contains the accepted Face to Face and Journal integration');
 assert(manifest.adoptable_releases.length <= 10, 'Test rollback list must stay within ten releases');
 assert(!manifest.adoptable_releases.some(item => item.version === '0.3.71'), 'Oldest unpinned Test snapshot should be dropped to retain the ten-release cap');
 

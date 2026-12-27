@@ -64,9 +64,9 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
   assert.equal(manifest.release.sha256, actualSha256, label + ' release SHA-256 must match source');
 }
 
-assert.equal(stable.latest_version, '0.3.82', 'Stable must point to the latest formal release');
+assert.equal(stable.latest_version, '0.3.84', 'Stable must point to the latest formal release');
 assert.equal(test.latest_version, '0.3.83', 'Test must point to the latest Test release');
-assert(stable.latest_version.localeCompare(test.latest_version, undefined, { numeric: true }) < 0, 'New feature remains in Test until host acceptance');
+assert(stable.latest_version.localeCompare(test.latest_version, undefined, { numeric: true }) > 0, 'Accepted Face to Face plus Journal compatibility is now Stable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.81') && test.adoptable_releases.some(x => x.version === '0.3.82'), 'Retain previous Test and current Stable rollback');
 assert.equal(test.adoptable_releases.length, 10, 'Remote Loader v0.1.9 must retain exactly 10 selected adoptable releases');
 assert(test.adoptable_releases.some(x => x.version === '0.3.78'), 'Previous Stable v0.3.78 must remain adoptable from Test');

@@ -10,7 +10,7 @@ const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.u
 assert.equal(manifest.latest_version, '0.3.83');
 assert.equal(manifest.release.version, '0.3.83');
 assert.equal(release.version, '0.3.83');
-assert.equal(stable.latest_version, '0.3.82', 'Stable must remain pinned during the Test feature release');
+assert.equal(stable.latest_version, '0.3.84', 'Stable contains the accepted Face to Face and Journal integration');
 new Script(source, { filename: manifest.release.source_path });
 
 function section(start, end) {
