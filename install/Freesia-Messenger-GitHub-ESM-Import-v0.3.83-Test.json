@@ -1,0 +1,17 @@
+{
+  "type": "script",
+  "enabled": true,
+  "name": "Freesia 通讯侠 v0.3.83 · Test（线下赴约）",
+  "id": "6ba49b66-ace8-4db4-acbd-292b6dde4ced",
+  "content": "import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@0d8be7b5f162aa6f5c08988dad4f8a256bc75cf7/core/v0.3.83/Freesia-Messenger.js'",
+  "info": "通讯侠 Test v0.3.83 · 线下赴约。固定测试源码引入入口；与正式版 ESM 使用相同脚本 ID。请勿同时启用 Bootstrap 和 ESM。恢复正式版时重新导入正式版 ESM 入口。",
+  "button": {
+    "enabled": false,
+    "buttons": []
+  },
+  "data": {},
+  "export_with": {
+    "data": true,
+    "button": true
+  }
+}
