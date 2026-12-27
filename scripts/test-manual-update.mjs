@@ -65,19 +65,18 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
 }
 
 assert.equal(stable.latest_version, '0.3.82', 'Stable must point to the latest formal release');
-assert.equal(test.latest_version, '0.3.81', 'Test must point to the latest Test release');
-assert(stable.latest_version.localeCompare(test.latest_version, undefined, { numeric: true }) > 0, 'This Stable-only hotfix must not promote or rewrite Test');
+assert.equal(test.latest_version, '0.3.83', 'Test must point to the latest Test release');
+assert(stable.latest_version.localeCompare(test.latest_version, undefined, { numeric: true }) < 0, 'New feature remains in Test until host acceptance');
+assert(test.adoptable_releases.some(x => x.version === '0.3.81') && test.adoptable_releases.some(x => x.version === '0.3.82'), 'Retain previous Test and current Stable rollback');
 assert.equal(test.adoptable_releases.length, 10, 'Remote Loader v0.1.9 must retain exactly 10 selected adoptable releases');
 assert(test.adoptable_releases.some(x => x.version === '0.3.78'), 'Previous Stable v0.3.78 must remain adoptable from Test');
 assert(test.adoptable_releases.some(x => x.version === '0.3.79'), 'Previous Test v0.3.79 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.80'), 'Previous Stable v0.3.80 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.70'), 'Previous Stable v0.3.70 must remain adoptable from Test');
 assert(test.adoptable_releases.some(x => x.version === '0.3.62'), 'Previous Stable v0.3.62 must remain adoptable from Test');
-assert(test.adoptable_releases.some(x => x.version === '0.3.77'), 'Previous Test v0.3.77 must remain adoptable');
 assert(!test.adoptable_releases.some(x => x.version === '0.3.75'), 'Old unpinned Test v0.3.75 must be dropped to retain the ten-release cap');
 assert(!test.adoptable_releases.some(x => x.version === '0.3.74'), 'Old unpinned Test v0.3.74 must remain outside the ten-release cap');
 assert(!test.adoptable_releases.some(x => x.version === '0.3.71'), 'Oldest unpinned Test v0.3.71 must be dropped to retain the ten-release cap');
-assert(test.adoptable_releases.some(x => x.version === '0.3.76'), 'Previous Test v0.3.76 must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.52'), 'Current TT v0.3.52 installations must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.41'), 'Legacy v0.3.41 installations must remain adoptable');
 assert(test.adoptable_releases.some(x => x.version === '0.3.42'), 'Legacy v0.3.42 installations must remain adoptable');
