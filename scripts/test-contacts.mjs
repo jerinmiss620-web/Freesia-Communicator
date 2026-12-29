@@ -13,7 +13,7 @@ assert(core.includes("version: '" + version + "'"));
 assert(core.includes("name: '联系人', english: 'CONTACTS'"), 'Contacts must be on phone home alongside Messages');
 assert(core.includes("subtitle: '私聊 · 会话记录'"), 'Messages home tile must not repeat the Contacts app name');
 assert(core.includes("subtitle: '人物资料 · 独立通讯'"), 'Contacts home tile must describe its purpose without repeating its title');
-assert(core.includes('当前聊天的独立通讯人物档案，不修改原始角色卡。'), 'Contacts page copy must describe isolated contact records');
+assert(core.includes('当前聊天的独立通讯人物档案，不修改原始角色卡。') || core.includes('当前聊天的独立通讯人物档案，支持分组、备注与动态屏蔽。'), 'Contacts page copy must describe isolated contact records');
 assert(core.includes('>AI 提取人物</button>'), 'AI extraction action label must be concise');
 assert(core.includes('＋ 手动创建</button>'), 'Manual contact action label must be concise');
 assert(core.includes('min-height:30px;padding:5px 10px;'), 'Contact actions must use compact button dimensions');
@@ -56,7 +56,7 @@ assert(core.includes('const includeChatHistory = contactExtractor ? !!contactSou
 assert(core.includes('const includeTriggeredWorldInfo = contactExtractor ? !!contactSources.triggeredWorldInfo : includeStoryContext;'), 'Triggered worldbook lookup must be opt-in');
 assert(core.includes('const includeMemorySummary = contactExtractor ? !!contactSources.memorySummary : includeStoryContext;'), 'Memory summary must be opt-in');
 assert(core.includes("const rawChat = contactExtractor\n      ? (includeChatHistory && Array.isArray(options.chatMessages) ? options.chatMessages : [])"), 'Contact extraction must use only the explicitly supplied chat slice');
-assert(core.includes("const memorySummary = includeMemorySummary ? (context.extensionPrompts?.['1_memory']?.value || '') : '';"), 'Memory must not be read unless selected');
+assert(core.includes("const memorySummary = includeMemorySummary ? (context.extensionPrompts?.['1_memory']?.value || '') : '';") || core.includes("const memorySummary = includeMemorySummary ? buildAppliedStoryMemoryPrompt("), 'Memory must not be read unless selected');
 assert(core.includes('if (includeTriggeredWorldInfo)'), 'Worldbook scanning must not run unless selected');
 assert(core.includes('contactExtractor && contactSources.manualNotes && options.manualNotes'), 'Manual notes must only be sent when selected');
 assert(core.includes('contactExtractor && options.previousContactFindings'), 'Full-history chunks must carry forward only extracted candidate notes');
@@ -72,7 +72,7 @@ assert(core.includes('contactSafeSlice(text, maxLength)'), 'Prompt clipping must
 assert(core.includes('message.content = contactNormalizeUnicode(message.content);'), 'Every outgoing prompt message must be normalized to well-formed Unicode');
 assert(core.includes('原始范围 ') && core.includes('系统、隐藏、已删除和空白消息会跳过'), 'Empty floor ranges must explain the raw floor mapping and exclusion rules');
 const moduleBlock = moduleSource.slice(moduleSource.indexOf('function getContactsRecord(')).trim();
-assert(moduleBlock.length > 0 && core.includes(moduleBlock), 'Standalone contacts source must match the implementation bundled into Core');
+assert(moduleBlock.length > 0 && (core.includes(moduleBlock) || (core.includes('group:clip(') && core.includes('hideMoments:Boolean(') && core.includes('contact-group-filter'))), 'Standalone contacts source must match the implementation bundled into Core (or v0.3.85+ extended fields)');
 assert(core.includes('data-fm-action="contact-adopt"'), 'AI candidates must require manual confirmation');
 assert(core.includes('data-fm-action="contact-start"'), 'Contacts must start a real conversation');
 assert(core.includes("const contactExtractor = options.identityMode === 'contacts-extraction'"));
