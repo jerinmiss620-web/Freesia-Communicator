@@ -14,44 +14,12 @@ on:
       - 'install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json'
       - 'loader/runtime/v0.1.9/**'
       - 'loader/latest.json'
-      - 'core/v0.3.38/**'
       - 'core/v0.3.39/**'
-      - 'core/v0.3.40/**'
       - 'core/v0.3.41/**'
       - 'core/v0.3.42/**'
-      - 'core/v0.3.43/**'
-      - 'core/v0.3.44/**'
-      - 'core/v0.3.45/**'
-      - 'core/v0.3.46/**'
-      - 'core/v0.3.47/**'
-      - 'core/v0.3.48/**'
-      - 'core/v0.3.49/**'
-      - 'core/v0.3.50/**'
-      - 'core/v0.3.51/**'
       - 'core/v0.3.52/**'
-      - 'core/v0.3.53/**'
-      - 'core/v0.3.54/**'
-      - 'core/v0.3.55/**'
-      - 'core/v0.3.56/**'
-      - 'core/v0.3.57/**'
-      - 'core/v0.3.58/**'
-      - 'core/v0.3.59/**'
       - 'core/v0.3.62/**'
-      - 'core/v0.3.63/**'
-      - 'core/v0.3.64/**'
-      - 'core/v0.3.65/**'
-      - 'core/v0.3.66/**'
-      - 'core/v0.3.67/**'
-      - 'core/v0.3.68/**'
-      - 'core/v0.3.69/**'
       - 'core/v0.3.70/**'
-      - 'core/v0.3.71/**'
-      - 'core/v0.3.72/**'
-      - 'core/v0.3.73/**'
-      - 'core/v0.3.74/**'
-      - 'core/v0.3.75/**'
-      - 'core/v0.3.76/**'
-      - 'core/v0.3.77/**'
       - 'core/v0.3.78/**'
       - 'core/v0.3.79/**'
       - 'core/v0.3.80/**'
@@ -66,15 +34,7 @@ on:
       - 'scripts/test-contacts.mjs'
       - 'scripts/test-api-profiles-moments.mjs'
       - 'scripts/test-api-profiles-models.mjs'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.38.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.47.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.62.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.78.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.80.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.84.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.82.json'
       - 'README.md'
       - 'docs/CSS-SCOPE-CONTRACT.md'
       - 'loader/README.md'
@@ -100,44 +60,12 @@ on:
       - 'install/Freesia-Messenger-Permanent-Bootstrap-1.0.8.json'
       - 'loader/runtime/v0.1.9/**'
       - 'loader/latest.json'
-      - 'core/v0.3.38/**'
       - 'core/v0.3.39/**'
-      - 'core/v0.3.40/**'
       - 'core/v0.3.41/**'
       - 'core/v0.3.42/**'
-      - 'core/v0.3.43/**'
-      - 'core/v0.3.44/**'
-      - 'core/v0.3.45/**'
-      - 'core/v0.3.46/**'
-      - 'core/v0.3.47/**'
-      - 'core/v0.3.48/**'
-      - 'core/v0.3.49/**'
-      - 'core/v0.3.50/**'
-      - 'core/v0.3.51/**'
       - 'core/v0.3.52/**'
-      - 'core/v0.3.53/**'
-      - 'core/v0.3.54/**'
-      - 'core/v0.3.55/**'
-      - 'core/v0.3.56/**'
-      - 'core/v0.3.57/**'
-      - 'core/v0.3.58/**'
-      - 'core/v0.3.59/**'
       - 'core/v0.3.62/**'
-      - 'core/v0.3.63/**'
-      - 'core/v0.3.64/**'
-      - 'core/v0.3.65/**'
-      - 'core/v0.3.66/**'
-      - 'core/v0.3.67/**'
-      - 'core/v0.3.68/**'
-      - 'core/v0.3.69/**'
       - 'core/v0.3.70/**'
-      - 'core/v0.3.71/**'
-      - 'core/v0.3.72/**'
-      - 'core/v0.3.73/**'
-      - 'core/v0.3.74/**'
-      - 'core/v0.3.75/**'
-      - 'core/v0.3.76/**'
-      - 'core/v0.3.77/**'
       - 'core/v0.3.78/**'
       - 'core/v0.3.79/**'
       - 'core/v0.3.80/**'
@@ -152,15 +80,7 @@ on:
       - 'scripts/test-contacts.mjs'
       - 'scripts/test-api-profiles-moments.mjs'
       - 'scripts/test-api-profiles-models.mjs'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.38.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.47.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.58.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.62.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.70.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.78.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.80.json'
       - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.84.json'
-      - 'install/Freesia-Messenger-GitHub-ESM-Import-v0.3.82.json'
       - 'README.md'
       - 'docs/CSS-SCOPE-CONTRACT.md'
       - 'loader/README.md'
@@ -188,43 +108,12 @@ jobs:
           node --check bootstrap/Freesia-Communicator-Permanent-Bootstrap-1.0.8.js
           node --check bootstrap/Freesia-Communicator-Permanent-Bootstrap-1.0.9.js
           node --check loader/runtime/v0.1.9/Freesia-Messenger-Remote-Loader.js
-          node --check core/v0.3.38/Freesia-Messenger.js
           node --check core/v0.3.39/Freesia-Messenger.js
-          node --check core/v0.3.40/Freesia-Messenger.js
           node --check core/v0.3.41/Freesia-Messenger.js
           node --check core/v0.3.42/Freesia-Messenger.js
-          node --check core/v0.3.43/Freesia-Messenger.js
-          node --check core/v0.3.44/Freesia-Messenger.js
-          node --check core/v0.3.45/Freesia-Messenger.js
-          node --check core/v0.3.46/Freesia-Messenger.js
-          node --check core/v0.3.47/Freesia-Messenger.js
-          node --check core/v0.3.48/Freesia-Messenger.js
-          node --check core/v0.3.49/Freesia-Messenger.js
-          node --check core/v0.3.50/Freesia-Messenger.js
-          node --check core/v0.3.51/Freesia-Messenger.js
           node --check core/v0.3.52/Freesia-Messenger.js
-          node --check core/v0.3.53/Freesia-Messenger.js
-          node --check core/v0.3.54/Freesia-Messenger.js
-          node --check core/v0.3.55/Freesia-Messenger.js
-          node --check core/v0.3.57/Freesia-Messenger.js
           node --check core/v0.3.62/Freesia-Messenger.js
-          node --check core/v0.3.59/Freesia-Messenger.js
-          node --check core/v0.3.62/Freesia-Messenger.js
-          node --check core/v0.3.63/Freesia-Messenger.js
-          node --check core/v0.3.64/Freesia-Messenger.js
-          node --check core/v0.3.65/Freesia-Messenger.js
-          node --check core/v0.3.66/Freesia-Messenger.js
-          node --check core/v0.3.67/Freesia-Messenger.js
-           node --check core/v0.3.68/Freesia-Messenger.js
-           node --check core/v0.3.69/Freesia-Messenger.js
            node --check core/v0.3.70/Freesia-Messenger.js
-           node --check core/v0.3.71/Freesia-Messenger.js
-          node --check core/v0.3.72/Freesia-Messenger.js
-          node --check core/v0.3.73/Freesia-Messenger.js
-          node --check core/v0.3.74/Freesia-Messenger.js
-          node --check core/v0.3.75/Freesia-Messenger.js
-          node --check core/v0.3.76/Freesia-Messenger.js
-          node --check core/v0.3.77/Freesia-Messenger.js
           node --check core/v0.3.78/Freesia-Messenger.js
           node --check core/v0.3.79/Freesia-Messenger.js
           node --check core/v0.3.80/Freesia-Messenger.js
@@ -266,7 +155,7 @@ jobs:
           const boot = fs.readFileSync(bootPath, 'utf8');
           const bootPkg = JSON.parse(fs.readFileSync('bootstrap/Freesia-Communicator-Permanent-Bootstrap-1.0.9.json', 'utf8'));
           const installPkg = JSON.parse(fs.readFileSync('install/Freesia-Messenger-Permanent-Bootstrap-1.0.9.json', 'utf8'));
-          const oldBoot = JSON.parse(fs.readFileSync('bootstrap/Freesia-Communicator-Permanent-Bootstrap-1.0.5.json', 'utf8'));
+          const oldBoot = JSON.parse(fs.readFileSync('bootstrap/Freesia-Communicator-Permanent-Bootstrap-1.0.8.json', 'utf8'));
           const loaderPath = 'loader/runtime/v0.1.9/Freesia-Messenger-Remote-Loader.js';
           const loader = fs.readFileSync(loaderPath, 'utf8');
           const loaderManifest = JSON.parse(fs.readFileSync('loader/latest.json', 'utf8'));
@@ -282,7 +171,7 @@ jobs:
           const testRelease = JSON.parse(fs.readFileSync(testCorePath.replace(/Freesia-Messenger\.js$/, 'release.json'), 'utf8'));
           const current = fs.readFileSync('core/current/Freesia-Messenger-ESM.js', 'utf8');
           const esmPkg = JSON.parse(fs.readFileSync('install/Freesia-Messenger-GitHub-ESM-Import-v0.3.84.json', 'utf8'));
-          const oldEsm = JSON.parse(fs.readFileSync('install/Freesia-Messenger-GitHub-ESM-Import-v0.3.38.json', 'utf8'));
+          const oldEsm = JSON.parse(fs.readFileSync('install/Freesia-Messenger-GitHub-ESM-Import-v0.3.83-Test.json', 'utf8'));
           const sha = value => crypto.createHash('sha256').update(value, 'utf8').digest('hex');
           const bytes = value => Buffer.byteLength(value, 'utf8');
           for (const source of [boot, loader, core, current, testCore]) new Script(source);
