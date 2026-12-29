@@ -25,6 +25,7 @@ on:
       - 'core/v0.3.80/**'
       - 'core/v0.3.83/**'
       - 'core/v0.3.84/**'
+      - 'core/v0.3.85/**'
       - 'core/v0.3.82/**'
       - 'core/v0.3.81/**'
       - 'core/current/Freesia-Messenger-ESM.js'
@@ -71,6 +72,7 @@ on:
       - 'core/v0.3.80/**'
       - 'core/v0.3.83/**'
       - 'core/v0.3.84/**'
+      - 'core/v0.3.85/**'
       - 'core/v0.3.82/**'
       - 'core/v0.3.81/**'
       - 'core/current/Freesia-Messenger-ESM.js'
@@ -121,6 +123,7 @@ jobs:
           node --check core/v0.3.82/Freesia-Messenger.js
           node --check core/v0.3.83/Freesia-Messenger.js
           node --check core/v0.3.84/Freesia-Messenger.js
+          node --check core/v0.3.85/Freesia-Messenger.js
           node --check scripts/test-contacts.mjs
           node --check scripts/test-api-profiles-moments.mjs
           node --check scripts/test-api-profiles-models.mjs
@@ -141,6 +144,8 @@ jobs:
         run: node scripts/test-face-to-face.mjs
       - name: Journal memory and RP continuity regression
         run: node scripts/test-journal-memory.mjs
+      - name: v0.3.85 feature suite regression
+        run: node scripts/test-v0385-features.mjs
       - name: Stable ESM release integrity
         run: node scripts/verify-release.mjs
       - name: Stable release integrity and migration contracts
@@ -224,7 +229,7 @@ jobs:
           assert.equal(coreRelease.size_bytes, coreManifest.release.size_bytes);
           assert.equal(current, core, 'Current ESM source must match the immutable Core snapshot');
           assert.equal(testManifest.channel, 'test');
-          assert.equal(testManifest.latest_version, '0.3.83');
+          assert.equal(testManifest.latest_version, '0.3.85');
           assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.81') && testManifest.adoptable_releases.some(x => x.version === '0.3.82'), 'Retain previous Test and previous Stable rollback');
           assert.equal(testManifest.adoptable_releases.length, 10, 'Remote Loader v0.1.9 must retain exactly ten selected rollback releases');
            assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.78'), 'Previous Stable Core v0.3.78 must remain adoptable from Test');
@@ -250,7 +255,7 @@ jobs:
           assert.equal(testManifest.release.size_bytes, bytes(testCore));
           assert.ok(testCore.includes("version: '" + testManifest.latest_version + "'"));
           assert.ok(testCore.includes('通讯侠 v' + testManifest.latest_version + ' 已启动'));
-          assert.ok(coreManifest.latest_version.localeCompare(testManifest.latest_version, undefined, { numeric: true }) > 0, 'Accepted Face to Face plus Journal compatibility is now Stable');
+          assert.ok(testManifest.latest_version.localeCompare(coreManifest.latest_version, undefined, { numeric: true }) > 0, 'Test v0.3.85 is ahead of Stable v0.3.84 pending ST/TT verification');
           assert.equal(esmPkg.id, oldEsm.id, 'ESM import script ID must be preserved');
           assert.match(esmPkg.content, /core\/current\/Freesia-Messenger-ESM\.js/);
           assert.match(fs.readFileSync('README.md', 'utf8'), /Permanent Bootstrap 1\.0\.9 Stable/);
@@ -303,5 +308,5 @@ jobs:
           assert.ok(core.includes("setExtensionProperty(updateChannel, 'disabled', !channelSupported || Boolean(updateInfo?.busy)"));
           assert.ok(testCore.includes('data-fm-ext-field="update-channel"'));
           assert.ok(testManifest.adoptable_releases.some(x => x.version === '0.3.52'), 'TT v0.3.52 must remain adoptable');
-          console.log('Stable Bootstrap 1.0.9 / Loader 0.1.9 / Core 0.3.84 and retained Test v0.3.83 verified silent-update, CSS-scope and channel integrity checks passed.');
+          console.log('Stable Bootstrap 1.0.9 / Loader 0.1.9 / Core 0.3.84 and Test v0.3.85 verified silent-update, CSS-scope and channel integrity checks passed.');
           NODE

@@ -1,0 +1,17 @@
+{
+  "type": "script",
+  "enabled": true,
+  "name": "Freesia 通讯侠 v0.3.85 · Test（全功能联动升级）",
+  "id": "6ba49b66-ace8-4db4-acbd-292b6dde4ced",
+  "content": "import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@514ef8379cc53533888c061d77abbb8f92810155/core/v0.3.85/Freesia-Messenger.js'",
+  "info": "通讯侠 Test v0.3.85 · 动态深度联动、群聊、备忘录、跨 App 转发、配图/语音/撤回/礼物、联系人分组/动态权限、全局搜索与导出。固定测试源码引入入口；与正式版 ESM 使用相同脚本 ID。请勿同时启用 Bootstrap 和 ESM。",
+  "button": {
+    "enabled": false,
+    "buttons": []
+  },
+  "data": {},
+  "export_with": {
+    "data": true,
+    "button": true
+  }
+}

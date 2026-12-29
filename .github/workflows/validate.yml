@@ -33,6 +33,8 @@ jobs:
         run: node scripts/test-manual-update.mjs
       - name: Test idle extension panel and timer lifecycle
         run: node scripts/test-extension-idle.mjs
+      - name: Test v0.3.85 feature suite (Moments deep sync, groups, memos, sharing, media/voice/recall/gift, search & export)
+        run: node scripts/test-v0385-features.mjs
       - name: Verify manifests, hashes, lengths and syntax
         run: node scripts/verify-release.mjs
 

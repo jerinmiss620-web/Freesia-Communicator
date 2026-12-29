@@ -4,14 +4,14 @@ import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
 const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-const release = JSON.parse(await readFile(new URL('../core/v0.3.83/release.json', import.meta.url), 'utf8'));
-const source = await readFile(new URL('../core/v0.3.83/Freesia-Messenger.js', import.meta.url), 'utf8');
+const release = JSON.parse(await readFile(new URL('../core/v0.3.85/release.json', import.meta.url), 'utf8'));
+const source = await readFile(new URL('../core/v0.3.85/Freesia-Messenger.js', import.meta.url), 'utf8');
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 
-assert.equal(manifest.latest_version, '0.3.83');
-assert.equal(manifest.release.version, '0.3.83');
-assert.equal(release.version, '0.3.83');
-assert.equal(release.source_path, 'core/v0.3.83/Freesia-Messenger.js');
+assert.equal(manifest.latest_version, '0.3.85');
+assert.equal(manifest.release.version, '0.3.85');
+assert.equal(release.version, '0.3.85');
+assert.equal(release.source_path, 'core/v0.3.85/Freesia-Messenger.js');
 assert.equal(manifest.release.source_commit, release.source_commit);
 assert.equal(manifest.release.sha256, release.sha256);
 assert.equal(manifest.release.size_bytes, release.size_bytes);

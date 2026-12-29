@@ -2,21 +2,21 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.83",
+  "latest_version": "0.3.85",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.83",
-    "source_path": "core/v0.3.83/Freesia-Messenger.js",
-    "source_commit": "0d8be7b5f162aa6f5c08988dad4f8a256bc75cf7",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/0d8be7b5f162aa6f5c08988dad4f8a256bc75cf7/core/v0.3.83/Freesia-Messenger.js",
-    "sha256": "983c1a1f82fe68c29a9bfe2868ca03668c58f909c77066729a706782653a3a45",
-    "size_bytes": 611674,
-    "changelog_path": "core/v0.3.83/CHANGELOG.md"
+    "version": "0.3.85",
+    "source_path": "core/v0.3.85/Freesia-Messenger.js",
+    "source_commit": "514ef8379cc53533888c061d77abbb8f92810155",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/514ef8379cc53533888c061d77abbb8f92810155/core/v0.3.85/Freesia-Messenger.js",
+    "sha256": "2578b12d7f889523d8de852b01c35e1b817fdbf9cf8e437b3a1f65efb29f607e",
+    "size_bytes": 701528,
+    "changelog_path": "core/v0.3.85/CHANGELOG.md"
   },
-  "status": "Test v0.3.83：线上邀约、User 亲自确认、剧情时间继承、酒馆原生线下 RP 接续。",
+  "status": "Test v0.3.85：动态深度联动、群聊、备忘录、跨 App 转发、配图/语音/撤回/礼物、联系人分组/动态权限、全局搜索与 Markdown 导出。",
   "notes": "保留 TT v0.3.52、固定旧版 v0.3.41 / v0.3.42、Stable v0.3.62 / v0.3.70 / v0.3.78 / v0.3.80 / v0.3.82 及 Test v0.3.79 / v0.3.81；移除最旧的未固定测试回滚条目 v0.3.76 / v0.3.77，保持 10 个回滚版本。Stable 与 Bootstrap/Loader 不变。",
   "adoptable_releases": [
     {

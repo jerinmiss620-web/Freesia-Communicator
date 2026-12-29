@@ -3,13 +3,13 @@ import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
 const manifest = JSON.parse(await readFile(new URL('../channels/test.json', import.meta.url), 'utf8'));
-const release = JSON.parse(await readFile(new URL('../core/v0.3.83/release.json', import.meta.url), 'utf8'));
+const release = JSON.parse(await readFile(new URL('../core/v0.3.85/release.json', import.meta.url), 'utf8'));
 const source = await readFile(new URL('../' + manifest.release.source_path, import.meta.url), 'utf8');
 const stable = JSON.parse(await readFile(new URL('../latest.json', import.meta.url), 'utf8'));
 
-assert.equal(manifest.latest_version, '0.3.83');
-assert.equal(manifest.release.version, '0.3.83');
-assert.equal(release.version, '0.3.83');
+assert.equal(manifest.latest_version, '0.3.85');
+assert.equal(manifest.release.version, '0.3.85');
+assert.equal(release.version, '0.3.85');
 assert.equal(stable.latest_version, '0.3.84', 'Stable contains the accepted Face to Face and Journal integration');
 new Script(source, { filename: manifest.release.source_path });
 
@@ -54,7 +54,7 @@ assert.match(decision, /IGNORE/);
 
 const postFlow = section('async function requestCharCommentOnMomentPost(', 'async function submitMomentComment(');
 assert.match(postFlow, /authorType: 'user'/);
-assert.match(postFlow, /charCommentStatus: 'pending'/);
+assert.match(postFlow, /charCommentStatus: state\.momentsPostVisibility === 'contacts-only' \? 'ignored' : 'pending'/);
 assert.match(postFlow, /decision\.decision === 'comment'/);
 assert.match(source, /data-fm-moment-post-form/);
 assert.match(source, /moments-retry-char-post-comment/);
@@ -68,4 +68,4 @@ assert.doesNotMatch(commentRetry, /post\.authorType !== 'char'/, 'User comments 
 
 assert.match(source, /const COMMUNITY_DATA_KEY = 'freesia_messenger_community_v1'/, 'Community storage remains present and independent');
 assert.match(source, /state\.momentPostSending/);
-console.log('PASS: v0.3.83 Connection Profile discovery, Chat/Text request fallback, iPhone-style API settings, User Moments and Stable pointer isolation.');
+console.log('PASS: v0.3.85 Connection Profile discovery, Chat/Text request fallback, iPhone-style API settings, User Moments (with visibility) and Stable pointer isolation.');
