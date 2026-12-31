@@ -2,21 +2,21 @@
   "schema_version": 1,
   "project": "Freesia Messenger",
   "channel": "test",
-  "latest_version": "0.3.85",
+  "latest_version": "0.3.86",
   "minimum_loader_version": "0.1.9",
   "release": {
     "schema_version": 1,
     "project": "Freesia Messenger",
     "channel": "test",
-    "version": "0.3.85",
-    "source_path": "core/v0.3.85/Freesia-Messenger.js",
-    "source_commit": "514ef8379cc53533888c061d77abbb8f92810155",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/514ef8379cc53533888c061d77abbb8f92810155/core/v0.3.85/Freesia-Messenger.js",
-    "sha256": "2578b12d7f889523d8de852b01c35e1b817fdbf9cf8e437b3a1f65efb29f607e",
-    "size_bytes": 701528,
-    "changelog_path": "core/v0.3.85/CHANGELOG.md"
+    "version": "0.3.86",
+    "source_path": "core/v0.3.86/Freesia-Messenger.js",
+    "source_commit": "93bb53f4bf29b9bd1e9b8a0154ebd032bd7971ca",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Freesia-Communicator/93bb53f4bf29b9bd1e9b8a0154ebd032bd7971ca/core/v0.3.86/Freesia-Messenger.js",
+    "sha256": "42eb04a32875abec91e0fc7f08affeef63d351d3df85e84922904c6561ae992e",
+    "size_bytes": 714357,
+    "changelog_path": "core/v0.3.86/CHANGELOG.md"
   },
-  "status": "Test v0.3.85：动态深度联动、群聊、备忘录、跨 App 转发、配图/语音/撤回/礼物、联系人分组/动态权限、全局搜索与 Markdown 导出。",
+  "status": "Test v0.3.86：移除撤回、新增角色主动发红包/送礼物与零钱余额账单、升级模拟照片卡片。",
   "notes": "保留 TT v0.3.52、固定旧版 v0.3.41 / v0.3.42、Stable v0.3.62 / v0.3.70 / v0.3.78 / v0.3.80 / v0.3.82 及 Test v0.3.79 / v0.3.81；移除最旧的未固定测试回滚条目 v0.3.76 / v0.3.77，保持 10 个回滚版本。Stable 与 Bootstrap/Loader 不变。",
   "adoptable_releases": [
     {

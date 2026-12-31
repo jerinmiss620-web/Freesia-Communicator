@@ -9,7 +9,14 @@ SillyTavern / Tavern Helper 的独立通讯面板。
 - [v0.3.84 更新记录](core/v0.3.84/CHANGELOG.md) · [发布清单](core/v0.3.84/release.json)
 
 
-## 当前测试版本：Core v0.3.85（Test，基于 Stable v0.3.84）
+## 当前测试版本：Core v0.3.86（Test，基于 Stable v0.3.84）
+
+- **移除撤回功能**：取消消息「撤」按钮、撤回状态渲染及偷看逻辑，避免界面割裂与 AI 能力不对等。
+- **角色主动发红包 / 送礼物 + 零钱余额与账单**：私聊与主动联络支持 `[FM_TRANSFER:金额|备注]`、`[FM_GIFT:delivery|gift|品名|备注]`、`[FM_GIFT_ACTION:accept|decline]`；User 可在红包卡片内直接领取/退回并自动记入 `WALLET_DATA_KEY` 零钱余额与收支流水，在 `＋ → 礼物/转账` 或红包卡片上点击即可查看账单、快捷充值或自定义余额。
+- **模拟照片 / 图片卡片升级**：私聊与动态中的图片卡片升级为带「图片 / 配图」徽章、「文字模拟照片」标注与画框预览的卡片；支持在 AI 回复任意位置解析 `[FM_PHOTO:画面描述]`。
+- [v0.3.86 测试快照](core/v0.3.86/Freesia-Messenger.js) · [更新记录](core/v0.3.86/CHANGELOG.md) · [发布清单](core/v0.3.86/release.json) · [固定 Test ESM 入口](install/Freesia-Messenger-GitHub-ESM-Import-v0.3.86-Test.json)。Stable `v0.3.84` 保持不变。
+
+## 此前测试版本：Core v0.3.85（Test，基于 Stable v0.3.84）
 
 - **动态深度联动**：动态生成改用完整私聊记忆 + 线下赴约历史 + 手账侠最新剧情时间节点 + 联系人名单；新增「紧贴剧情 / 混合日常 / 纯生活」焦点切换与「动态回流私聊与正文」开关；评论互动补全同楼历史评论与私聊上下文。
 - **群聊（`GROUPS`）**：自由拉取当前角色与已提取联系人组建 2–5 人小群，独立保存记录并支持多角色接梗。

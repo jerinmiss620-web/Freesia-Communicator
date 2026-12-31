@@ -1,0 +1,17 @@
+{
+  "type": "script",
+  "enabled": true,
+  "name": "Freesia 通讯侠 v0.3.86 · Test（零钱红包 · 照片卡片）",
+  "id": "6ba49b66-ace8-4db4-acbd-292b6dde4ced",
+  "content": "import 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Freesia-Communicator@93bb53f4bf29b9bd1e9b8a0154ebd032bd7971ca/core/v0.3.86/Freesia-Messenger.js'",
+  "info": "通讯侠 Test v0.3.86 · 移除撤回、新增角色主动发红包与零钱余额账单、升级模拟照片卡片。固定测试源码引入入口；与正式版 ESM 使用相同脚本 ID。请勿同时启用 Bootstrap 和 ESM。",
+  "button": {
+    "enabled": false,
+    "buttons": []
+  },
+  "data": {},
+  "export_with": {
+    "data": true,
+    "button": true
+  }
+}

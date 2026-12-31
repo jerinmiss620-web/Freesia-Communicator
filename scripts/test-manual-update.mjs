@@ -65,8 +65,8 @@ for (const [label, source, manifest] of [['Stable', stableSource, stable], ['Tes
 }
 
 assert.equal(stable.latest_version, '0.3.84', 'Stable must point to the latest formal release');
-assert.equal(test.latest_version, '0.3.85', 'Test must point to the latest Test release');
-assert(test.latest_version.localeCompare(stable.latest_version, undefined, { numeric: true }) > 0, 'Test v0.3.85 is ahead of Stable v0.3.84 pending real ST/TT verification');
+assert.equal(test.latest_version, '0.3.86', 'Test must point to the latest Test release');
+assert(test.latest_version.localeCompare(stable.latest_version, undefined, { numeric: true }) > 0, 'Test v0.3.86 is ahead of Stable v0.3.84 pending real ST/TT verification');
 assert(test.adoptable_releases.some(x => x.version === '0.3.81') && test.adoptable_releases.some(x => x.version === '0.3.82'), 'Retain previous Test and current Stable rollback');
 assert.equal(test.adoptable_releases.length, 10, 'Remote Loader v0.1.9 must retain exactly 10 selected adoptable releases');
 assert(test.adoptable_releases.some(x => x.version === '0.3.78'), 'Previous Stable v0.3.78 must remain adoptable from Test');

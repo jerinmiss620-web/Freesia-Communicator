@@ -3,15 +3,15 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
-const source = (await readFile(new URL('../core/v0.3.85/Freesia-Messenger.js', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+const source = (await readFile(new URL('../core/v0.3.86/Freesia-Messenger.js', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 const prev = (await readFile(new URL('../core/v0.3.84/Freesia-Messenger.js', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 const contactsModule = (await readFile(new URL('../src/contacts-runtime.js', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 
 // 1. Syntax & version
-new Script(source, { filename: 'core/v0.3.85/Freesia-Messenger.js' });
-assert(source.includes("version: '0.3.85'"));
-assert(source.includes('通讯侠 v0.3.85 已启动'));
-assert(source.includes('Freesia Messenger · 通讯侠 · v0.3.85'));
+new Script(source, { filename: 'core/v0.3.86/Freesia-Messenger.js' });
+assert(source.includes("version: '0.3.86'"));
+assert(source.includes('通讯侠 v0.3.86 已启动'));
+assert(source.includes('Freesia Messenger · 通讯侠 · v0.3.86'));
 
 // 2. Preserve all storage keys from v0.3.84 + add new keys
 function storageKeys(text) {
@@ -24,8 +24,12 @@ function storageKeys(text) {
 const before = storageKeys(prev);
 const after = storageKeys(source);
 for (const [k, v] of before) assert.equal(after.get(k), v, 'Existing storage key changed: ' + k);
-for (const k of ['MOMENTS_FOCUS_KEY', 'MOMENTS_SYNC_ENABLED_KEY', 'GROUPS_DATA_KEY', 'MEMOS_DATA_KEY']) {
+for (const k of ['MOMENTS_FOCUS_KEY', 'MOMENTS_SYNC_ENABLED_KEY', 'GROUPS_DATA_KEY', 'MEMOS_DATA_KEY', 'WALLET_DATA_KEY']) {
   assert(after.has(k), 'Missing new storage key: ' + k);
+}
+// Recall feature must be cleanly removed
+for (const banned of ['messages-recall', 'recallPhoneMessage', 'toggleRecallPeek', 'fm-message-recall-button', 'fm-recalled-note']) {
+  assert(!source.includes(banned), 'Removed recall artifact must not remain: ' + banned);
 }
 
 // 3. Preserve CSS isolation contract
@@ -101,11 +105,43 @@ const fmtEnd = source.indexOf('  function phoneMemoryLine(', fmtStart);
 const formatMessageForPrompt = new Script(
   '(() => {' + source.slice(fmtStart, fmtEnd) + '\nreturn formatMessageForPrompt;})()'
 ).runInNewContext({});
-assert(formatMessageForPrompt({ recalled: true, content: 'secret' }).includes('已撤回'));
-assert(formatMessageForPrompt({ photo: '冷掉的拿铁', content: '看' }).includes('[图片：冷掉的拿铁]'));
+assert(formatMessageForPrompt({ photo: '冷掉的拿铁', content: '看' }).includes('发送了一张照片/图片，画面内容：冷掉的拿铁'));
 assert(formatMessageForPrompt({ voiceSec: 12, content: '马上到' }).includes('[语音 12秒]'));
-assert(formatMessageForPrompt({ gift: { kind: 'transfer', amount: '52', note: '奶茶钱', status: 'accepted' } }).includes('已收下'));
+assert(formatMessageForPrompt({ gift: { kind: 'transfer', amount: '52', note: '奶茶钱', status: 'accepted' } }).includes('已领取/收下'));
 assert(formatMessageForPrompt({ share: { kindLabel: '公众号文章', source: '瓜田速递', title: '深夜大瓜' } }).includes('深夜大瓜'));
+
+// 7b. Execute v0.3.86 wallet & interactive reply tag parser
+const wStart = source.indexOf('  function parseMoneyAmount(');
+const wEnd = source.indexOf('  async function respondToCharGift(', wStart);
+const walletApi = new Script(
+  '(() => {' + source.slice(wStart, wEnd) + '\nreturn { parseMoneyAmount, formatYuan, parseInteractiveReplyTags, renderPhotoCardHtml };})()'
+).runInNewContext({
+  ICONS: { camera: '<svg></svg>' },
+  escapeHtml: s => String(s),
+  displayHtml: s => String(s),
+  getTavernContext: () => null,
+  WALLET_DATA_KEY: 'freesia_messenger_wallet_v1',
+  state: { destroyed: false, generationEpoch: 1 },
+  createMessageId: () => 'id1',
+});
+assert.equal(walletApi.parseMoneyAmount('¥52.5'), 52.5);
+assert.equal(walletApi.formatYuan(52.5), '52.50');
+const t1 = walletApi.parseInteractiveReplyTags('[FM_TRANSFER:66.6|买杯奶茶] 拿去花');
+assert.equal(t1.gift.kind, 'transfer');
+assert.equal(t1.gift.amount, '66.60');
+assert.equal(t1.gift.note, '买杯奶茶');
+assert.equal(t1.content, '拿去花');
+const t2 = walletApi.parseInteractiveReplyTags('看这个 [FM_PHOTO:雨夜街头便利店的暖黄灯光] 刚拍的');
+assert.equal(t2.photo, '雨夜街头便利店的暖黄灯光');
+assert.equal(t2.content, '看这个  刚拍的');
+const t3 = walletApi.parseInteractiveReplyTags('[FM_GIFT:delivery|杨枝甘露|少冰] 放门口了');
+assert.equal(t3.gift.kind, 'delivery');
+assert.equal(t3.gift.title, '杨枝甘露');
+const cardHtml = walletApi.renderPhotoCardHtml('窗外的云', '图片');
+assert(cardHtml.includes('文字模拟照片') && cardHtml.includes('<strong>图片</strong>') && cardHtml.includes('窗外的云'));
+assert(source.includes('data-fm-action="messages-gift-respond"'));
+assert(source.includes('data-fm-action="wallet-open"'));
+assert(source.includes('fm-wallet-balance-box'));
 
 // 8. Execute group reply parser
 const gpStart = source.indexOf('  function parseGroupReplies(');
@@ -134,7 +170,7 @@ assert(source.includes('fm-moment-extra-fields'));
 assert(source.includes('data-fm-moment-visibility'));
 
 // 10. Check LF-only and record hash/size
-assert(!source.includes('\r'), 'core/v0.3.85/Freesia-Messenger.js must use strict LF line endings');
+assert(!source.includes('\r'), 'core/v0.3.86/Freesia-Messenger.js must use strict LF line endings');
 const sha256 = createHash('sha256').update(source, 'utf8').digest('hex');
-console.log('PASS: v0.3.85 all features verified (Moments sync, focus modes, visibility, backflow, comments, share, photo/voice/gift/recall, groups, memos, search/export, CSS scope).');
-console.log('v0.3.85 SHA-256:', sha256, 'Bytes:', Buffer.byteLength(source, 'utf8'));
+console.log('PASS: v0.3.86 all features verified (recall removed, wallet/red-packets, upgraded photo cards, Moments sync, groups, memos, search/export, CSS scope).');
+console.log('v0.3.86 SHA-256:', sha256, 'Bytes:', Buffer.byteLength(source, 'utf8'));
